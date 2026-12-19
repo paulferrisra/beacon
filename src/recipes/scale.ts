@@ -1,13 +1,18 @@
 /**
- * Fork: scale the quantity at the start of an ingredient line.
- * "1 1/2 cups flour" ×2 → "3 cups flour"; "2–3 cloves" ×2 → "4–6 cloves";
- * "1,5 dl mjölk" ×2 → "3 dl mjölk". Only the leading amount changes, so
- * "Juice of 1 lemon" stays as written.
+ * Fork: scale the quantities in an ingredient line.
+ * "1 1/2 cups flour" ×2 → "3 cups flour"; "2–3 cloves" and "4 to 6 tbsp" scale
+ * both ends; "1,5 dl mjölk" ×2 → "3 dl mjölk". A second measure after the
+ * unit scales too: "4 tablespoons/20 grams", "1 cup (240 ml)". Amounts that
+ * aren't quantities stay as written: "Juice of 1 lemon", and a pack size right
+ * after the count ("1 (400-gram) block tofu" ×2 → "2 (400-gram) block").
  */
 
 const UNICODE: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
 const NUMBER = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?(?:\s*[¼½¾⅓⅔⅛⅜⅝⅞])?|[¼½¾⅓⅔⅛⅜⅝⅞])`;
-const LEADING = new RegExp(String.raw`^(\s*)(${NUMBER})(\s*[-–]\s*(${NUMBER}))?`);
+const RANGE = String.raw`(\s*[-–]\s*|\s+(?:to|or|till|eller)\s+)(${NUMBER})`;
+const LEADING = new RegExp(String.raw`^(\s*)(${NUMBER})(?:${RANGE})?`);
+// A second measure: after "/" or "(", followed by a unit ("/20 to 30 grams", "(240 ml)").
+const ALTERNATE = new RegExp(String.raw`([/(]\s*)(${NUMBER})(?:${RANGE})?(?=\s*[A-Za-zÅÄÖåäö])`, 'g');
 
 export function parseAmount(raw: string): number | null {
   const textValue = raw.trim();
@@ -42,17 +47,37 @@ export function formatAmount(value: number, decimalComma: boolean): string {
   return decimalComma ? out.replace('.', ',') : out;
 }
 
+function scaleRange(first: string, sep: string | undefined, second: string | undefined, factor: number): string | null {
+  const a = parseAmount(first);
+  if (a == null || a === 0) return null;
+  const comma = /\d,\d/.test(first + (second ?? ''));
+  let out = formatAmount(a * factor, comma);
+  if (sep && second) {
+    const b = parseAmount(second);
+    out += b == null ? `${sep}${second}` : `${sep}${formatAmount(b * factor, comma)}`;
+  }
+  return out;
+}
+
 export function scaleIngredient(line: string, factor: number): string {
   if (factor === 1) return line;
   const match = line.match(LEADING);
   if (!match) return line;
-  const first = parseAmount(match[2]);
-  if (first == null || first === 0) return line;
-  const comma = /\d,\d/.test(match[0]);
-  let scaled = formatAmount(first * factor, comma);
-  if (match[4]) {
-    const second = parseAmount(match[4]);
-    if (second != null) scaled += `–${formatAmount(second * factor, comma)}`;
+  const lead = scaleRange(match[2], match[3], match[4], factor);
+  if (lead == null) return line;
+  let rest = line.slice(match[0].length);
+  // A pack size straight after the count stays as it is.
+  let kept = '';
+  const pack = rest.match(/^\s*\([^)]*\)/);
+  if (pack) {
+    kept = pack[0];
+    rest = rest.slice(pack[0].length);
   }
-  return `${match[1]}${scaled}${line.slice(match[0].length)}`;
+  rest = rest.replace(ALTERNATE, (whole, open: string, first: string, sep?: string, second?: string, offset?: number, all?: string) => {
+    // "(15 oz each)" is per item, not a total.
+    if (open.startsWith('(') && typeof offset === 'number' && all && /^[^)]*\beach\b/.test(all.slice(offset))) return whole;
+    const scaled = scaleRange(first, sep, second, factor);
+    return scaled == null ? whole : `${open}${scaled}`;
+  });
+  return `${match[1]}${lead}${kept}${rest}`;
 }

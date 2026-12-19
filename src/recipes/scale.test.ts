@@ -22,6 +22,21 @@ describe('scaleIngredient (fork)', () => {
     expect(scaleIngredient('2 eggs', 1)).toBe('2 eggs');
   });
 
+  it('scales "to" ranges and the second measure', () => {
+    expect(scaleIngredient('4 to 6 tablespoons/20 to 30 grams nutritional yeast', 2))
+      .toBe('8 to 12 tablespoons/40 to 60 grams nutritional yeast');
+    expect(scaleIngredient('1 cup (240 ml) milk', 2)).toBe('2 cup (480 ml) milk');
+    expect(scaleIngredient('200g/7oz plain flour', 0.5)).toBe('100g/3½oz plain flour');
+    expect(scaleIngredient('2 tablespoons/30 milliliters olive oil', 3)).toBe('6 tablespoons/90 milliliters olive oil');
+    expect(scaleIngredient('2 eller 3 dl vatten', 2)).toBe('4 eller 6 dl vatten');
+  });
+
+  it('keeps pack sizes and per-item weights', () => {
+    expect(scaleIngredient('1 (14-ounce/400-gram) block extra-firm tofu', 2)).toBe('2 (14-ounce/400-gram) block extra-firm tofu');
+    expect(scaleIngredient('2 cans (15 oz each) chickpeas', 2)).toBe('4 cans (15 oz each) chickpeas');
+    expect(scaleIngredient('1 lemon, zest and juice (about 3 tbsp)', 2)).toBe('2 lemon, zest and juice (about 3 tbsp)');
+  });
+
   it('parses amounts', () => {
     expect(parseAmount('3/4')).toBe(0.75);
     expect(parseAmount('2 1/4')).toBe(2.25);
