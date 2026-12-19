@@ -92,9 +92,11 @@ describe('Kid Display screen saver', () => {
   it('mounts that saver in the Kid Display branch with the same hold as the dashboard', () => {
     const app = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../App.tsx'), 'utf8');
     const branch = app.slice(app.indexOf('if (focusMember)'), app.indexOf('Focus member requested'));
-    expect(branch).toContain('<FocusView');
+    // Fork: Kid Display is KidPersonDisplay, and the dashboard saver also
+    // pauses while cooking and goes back to the dashboard.
+    expect(branch).toContain('<KidPersonDisplay');
     expect(branch).toContain('<DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} />');
     expect(branch).toContain('<IntercomCall onActivityChange={onIntercomActivity} />');
-    expect(app).toContain('<DisplayScreenSaver settings={settings} suppressed={intercomActive} />');
+    expect(app).toMatch(/<ScreenSaver\b(?:(?!\/>)[\s\S])*suppressed=\{intercomActive\}/);
   });
 });

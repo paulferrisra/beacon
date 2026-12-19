@@ -10,6 +10,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
+    // Node 25+ has its own localStorage, which hides jsdom's and breaks every
+    // test that stores settings. Turn it off in the test workers.
+    execArgv: ['--no-experimental-webstorage'],
     css: false,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     coverage: {

@@ -57,6 +57,9 @@ const COPY = {
   grocyMissingEnabled: { labelKey: 'settings.integrations.grocyMissingLabel', descriptionKey: 'settings.integrations.grocyMissingSublabel' },
   anylistEnabled: { labelKey: 'settings.integrations.anylistLabel', descriptionKey: 'settings.integrations.anylistSublabel' },
   defaultGroceryList: { labelKey: 'settings.integrations.defaultGroceryListLabel', descriptionKey: 'settings.integrations.defaultGroceryListSublabel' },
+  listsOrder: { label: 'Lists order', description: 'Fork: Lists board column order, as list ids. Lists not named go at the end.' },
+  listsHidden: { label: 'Hidden lists', description: 'Fork: lists kept but off the Lists board until shown again.' },
+  dashboardTaskLists: { label: 'Dashboard task lists', description: "Fork: lists whose items show in the dashboard's Tasks card." },
   groceryListIds: { labelKey: 'settings.integrations.groceryListsLabel', descriptionKey: 'settings.integrations.groceryListsSublabel' },
   shoppingEntity: { labelKey: 'settings.integrations.shoppingEntityLabel', descriptionKey: 'settings.integrations.shoppingEntitySublabel' },
   musicDefaultPlayer: { labelKey: 'settings.integrations.defaultPlayerLabel', descriptionKey: 'settings.integrations.defaultPlayerSublabel' },
@@ -355,6 +358,8 @@ function loadEnglish(source) {
 function evaluate(expr, options, constants) {
   if (expr === '[]') return [];
   if (expr === '{}') return {};
+  const strings = /^\[\s*('[^']*'(?:\s*,\s*'[^']*')*)\s*,?\s*\]$/.exec(expr);
+  if (strings) return strings[1].split(',').map((item) => item.trim().slice(1, -1));
   if (expr === 'true' || expr === 'false') return expr === 'true';
   if (/^-?\d+(\.\d+)?$/.test(expr)) return Number(expr);
   const quoted = /^'([^']*)'$/.exec(expr) || /^"([^"]*)"$/.exec(expr);

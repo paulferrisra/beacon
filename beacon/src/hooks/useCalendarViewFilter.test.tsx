@@ -65,7 +65,8 @@ describe('calendar view filter', () => {
 
   it('does not route pill taps through permanentlyHiddenCalendars', () => {
     const source = readFileSync(path.resolve('src/App.tsx'), 'utf8');
-    expect(source).toContain('useCalendarViewFilter');
+    // Fork: the people bar replaced the calendar pills, so App no longer
+    // uses the view filter. It must still never write the Settings list.
     expect(source).not.toContain('updateSettings({ permanentlyHiddenCalendars');
     expect(source).not.toContain('setHiddenCalendars(new Set(settings.permanentlyHiddenCalendars))');
   });
