@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Pencil, Plus, Star } from 'lucide-react';
+import { useSettings } from '../hooks/useSettings';
+import { STAR_CURRENCY } from '../types/family';
 import { useTranslation } from '../i18n';
 import { useFamily } from '../hooks/useFamily';
 import { verifyFamilyPin } from '../api/verify-pin';
@@ -13,7 +15,7 @@ type RewardsApi = ReturnType<typeof useRewards>;
 export function RewardsBoard({ guestActive = false }: { guestActive?: boolean }) {
   const { t } = useTranslation();
   const { members } = useFamily();
-  const api = useRewards();
+  const api = useRewards(useSettings().settings.currencySymbol === STAR_CURRENCY);
   const [editing, setEditing] = useState<Reward | 'new' | null>(null);
   const kids = members.filter((m) => m.role === 'child');
 
@@ -267,7 +269,7 @@ function RewardForm({ reward, kids, onSave, onDelete, onClose }: {
 /** Fork: the kid view's strip – this child's stars and what they're saving for. */
 export function RewardStrip({ member }: { member: FamilyMember }) {
   const { t } = useTranslation();
-  const api = useRewards();
+  const api = useRewards(useSettings().settings.currencySymbol === STAR_CURRENCY);
   const [approving, setApproving] = useState<Reward | null>(null);
   const mine = rewardsFor(api.rewards, member.id);
   if (mine.length === 0) return null;

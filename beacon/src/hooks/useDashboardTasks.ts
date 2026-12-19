@@ -12,7 +12,12 @@ export interface DashboardTodoItem {
   userId?: string;
 }
 
-export function useDashboardTasks(connected: boolean, groceryListIds: string[] = []) {
+/**
+ * Fork: `listIds` are the lists marked "Show on dashboard" on the Lists board –
+ * Home Assistant to-do entities (todo.*) and Beacon's own lists.
+ */
+export function useDashboardTasks(connected: boolean, listIds: string[] = ['beacon-todo']) {
+  const listKey = listIds.join('|');
   const localTasks = useLocalTasks();
   const { users, listByUser, completions } = useTaskmate(connected);
   const [haItems, setHaItems] = useState<Omit<DashboardTodoItem, 'userId'>[]>([]);
@@ -26,19 +31,13 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
         // Get the non-grocery HA todo entities
         const states = await haFetch('/api/states') as Array<{ entity_id: string; state: string; attributes: Record<string, unknown> }>;
 
-        const todoEntities = states.filter(s => {
-          if (!s.entity_id.startsWith('todo.') || s.state === 'unavailable') return false;
-          const name = s.attributes.friendly_name as string || s.entity_id;
-          // Use groceryListIds if configured, otherwise fall back to keyword classification
-          if (groceryListIds.length > 0) {
-            return !groceryListIds.includes(s.entity_id);
-          }
-          return !isGroceryEntity(name);
-        });
+        const wanted = new Set(listKey.split('|'));
+        const todoEntities = states.filter(s => (
+          s.entity_id.startsWith('todo.') && s.state !== 'unavailable' && wanted.has(s.entity_id)
+        ));
 
-        // Fetch items from up to 3 task lists
         const items: Omit<DashboardTodoItem, 'userId'>[] = [];
-        for (const entity of todoEntities.slice(0, 3)) {
+        for (const entity of todoEntities) {
           try {
             const result = await callHaService('todo', 'get_items', {
               entity_id: entity.entity_id,
@@ -65,18 +64,20 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
     fetchTasks();
     const interval = setInterval(fetchTasks, 60_000);
     return () => clearInterval(interval);
-  }, [connected, groceryListIds]);
+  }, [connected, listKey]);
 
   const items: DashboardTodoItem[] = useMemo(() => {
-    const local: DashboardTodoItem[] = localTasks
-      .getTasksForList('beacon-todo')
-      .filter(t => t.status === 'needs_action' || (t.completedAt ? isToday(t.completedAt) : false))
-      .map(t => ({
-        uid: t.id,
-        summary: t.summary,
-        status: t.status,
-        listId: 'beacon-todo',
-      }));
+    const local: DashboardTodoItem[] = listKey.split('|')
+      .filter((id) => id && !id.startsWith('todo.'))
+      .flatMap((id) => localTasks
+        .getTasksForList(id)
+        .filter(t => t.status === 'needs_action' || (t.completedAt ? isToday(t.completedAt) : false))
+        .map(t => ({
+          uid: t.id,
+          summary: t.summary,
+          status: t.status,
+          listId: id,
+        })));
 
     const fromHa: DashboardTodoItem[] = [];
     for (const i of haItems) {
@@ -101,11 +102,11 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
       seen.add(key);
       return true;
     });
-  }, [localTasks, haItems, listByUser, completions]);
+  }, [localTasks, haItems, listByUser, completions, listKey]);
 
   const toggleItem = useCallback(async (uid: string, currentStatus: string, listId?: string) => {
     // Check if it's a local item
-    const localItem = localTasks.getTasksForList('beacon-todo').find(t => t.id === uid);
+    const localItem = localTasks.tasks.find(t => t.id === uid);
     if (localItem) {
       localTasks.toggleTask(uid);
       return;
@@ -132,16 +133,6 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
   }, [localTasks, haItems]);
 
   return { items, toggleItem, users };
-}
-
-const GROCERY_KEYWORDS = [
-  'grocer', 'shopping', 'costco', 'walmart', 'target', 'store',
-  'pantry', 'fridge', 'freezer', 'inventory', 'meal',
-];
-
-function isGroceryEntity(name: string): boolean {
-  const lower = name.toLowerCase();
-  return GROCERY_KEYWORDS.some(kw => lower.includes(kw));
 }
 
 function isToday(iso: string): boolean {

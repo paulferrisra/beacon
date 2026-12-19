@@ -84,6 +84,12 @@ export interface BeaconSettings {
   anylistEnabled: boolean;
   defaultGroceryList: string;
   groceryListIds: string[];
+  /** Fork: Lists board column order (list ids). Lists not named go at the end. */
+  listsOrder: string[];
+  /** Fork: lists put away – kept, but off the board until shown again. */
+  listsHidden: string[];
+  /** Fork: lists whose items show in the dashboard's Tasks card. */
+  dashboardTaskLists: string[];
   shoppingEntity: string;
   musicDefaultPlayer: string;
   photoDirectory: string;
@@ -226,6 +232,9 @@ function buildDefaults(): BeaconSettings {
     anylistEnabled: false,
     defaultGroceryList: '',
     groceryListIds: [],
+    listsOrder: [],
+    listsHidden: [],
+    dashboardTaskLists: ['beacon-todo'],
     shoppingEntity: '',
     musicDefaultPlayer: '',
     photoDirectory: config.photo_directory,
@@ -262,7 +271,8 @@ function buildDefaults(): BeaconSettings {
     choresEnabled: true,
     choresResetTime: '00:00',
     streakDays: 7,
-    currencySymbol: '$',
+    // Fork: chores are worth stars, spent on Rewards.
+    currencySymbol: '\u2b50',
     payoutSchedule: 'weekly',
     kidSounds: true,
     kidCelebration: 'normal',

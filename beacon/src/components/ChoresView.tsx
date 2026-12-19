@@ -460,7 +460,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
               </div>
 
               <div className="form-field">
-                <label className="form-label">{t('chores.value')}</label>
+                <label className="form-label">{settings.currencySymbol === STAR_CURRENCY ? t('rewards.stars') : t('chores.value')}</label>
                 <div className="chores-value-input">
                   <span className="chores-value-prefix">
                     {settings.currencySymbol === STAR_CURRENCY ? STAR_CURRENCY : '$'}

@@ -4,7 +4,6 @@ import {
   House,
   Calendar,
   ListChecks,
-  ShoppingCart,
   ClipboardList,
   Trophy,
   Music,
@@ -43,8 +42,9 @@ export interface NavItem {
 /**
  * Fork: views reached from inside another view rather than the menu. Timer
  * opens from the + button, or from the running-timer chip at the bottom.
+ * Tasks and shopping are one Lists view now (the `grocery` item).
  */
-export const IN_OTHER_VIEWS = new Set<SidebarView>(['leaderboard', 'recipes', 'timer']);
+export const IN_OTHER_VIEWS = new Set<SidebarView>(['leaderboard', 'recipes', 'timer', 'tasks']);
 
 export const NAV_ITEMS: NavItem[] = [
   // Fork: to-do sits with chores; the timer sits under meals. Recipes and the
@@ -54,7 +54,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'calendar', icon: <Calendar size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.calendar' },
   { id: 'chores', icon: <ListChecks size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.chores' },
   { id: 'tasks', icon: <ClipboardList size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.tasks' },
-  { id: 'grocery', icon: <ShoppingCart size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.grocery' },
+  { id: 'grocery', icon: <ClipboardList size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.grocery' },
   { id: 'meals', icon: <UtensilsCrossed size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.meals' },
   { id: 'timer', icon: <TimerIcon size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.timer' },
   { id: 'recipes', icon: <ChefHat size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.recipes' },

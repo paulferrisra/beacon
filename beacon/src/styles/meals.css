@@ -273,11 +273,30 @@
 /* Fork: Lists → All lists. Every Home Assistant to-do list (Google Keep via Keep Sync) as a column. */
 .grocery-view-tabs { margin-bottom: 12px; }
 .lists-board { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; padding: 16px 20px 24px; overflow: auto; }
-.lists-board-header { display: flex; align-items: center; }
+.lists-board-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.lists-board-title { margin: 0; font-size: 24px; font-weight: 700; }
+.lists-board-tools { display: flex; gap: 8px; }
+.lists-board-tool, .lists-board-back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+.lists-board-back { border: 0; padding-left: 4px; }
+.lists-board-focus { max-width: 640px; width: 100%; }
+.list-column--big .list-column-name { font-size: 24px; }
+.list-column--big .list-item-text { font-size: 19px; }
+.list-column-name--button { padding: 0; border: 0; background: none; font: inherit; font-size: 18px; font-weight: 700; color: var(--text-primary); text-align: left; cursor: pointer; flex: 1; min-width: 0; }
+.list-column-tag { display: inline-flex; color: var(--text-muted); flex: none; }
+.list-menu { position: relative; flex: none; }
+.list-menu-button { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.list-menu-pop { position: absolute; right: 0; top: 38px; z-index: 30; min-width: 210px; padding: 6px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-surface, var(--bg-primary)); box-shadow: 0 10px 30px rgba(0,0,0,.25); display: flex; flex-direction: column; }
+.list-menu-pop button { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 15px; color: var(--text-primary); text-align: left; cursor: pointer; }
+.list-menu-pop button:hover { background: var(--bg-secondary, var(--bg-card)); }
+.lists-sheet-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lists-sheet-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; }
+.lists-new { display: flex; gap: 8px; }
+.lists-new .form-input { flex: 1; }
+.lists-new-note { margin: 12px 0 0; font-size: 14px; color: var(--text-muted); }
 .lists-board-note { color: var(--text-muted); margin: 0; }
 .lists-board-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; align-items: start; }
 .list-column { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: var(--bg-secondary, var(--bg-card)); min-width: 0; }
-.list-column-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.list-column-head { display: flex; align-items: center; gap: 8px; }
 .list-column-name { margin: 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .list-column-count { font-size: 14px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .list-column-add { display: flex; gap: 6px; }

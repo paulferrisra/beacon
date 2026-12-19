@@ -15,7 +15,7 @@ import {
  * Fork: rewards, redemptions and stars earned. Writes reload the latest copy
  * first, so two screens don't overwrite each other's changes.
  */
-export function useRewards() {
+export function useRewards(starMode = true) {
   const [rewards, setRewards] = useState<Reward[]>(() => normalizeRewards(loadDataSync(REWARDS_KEY, [])));
   const [redemptions, setRedemptions] = useState<Redemption[]>(() => normalizeRedemptions(loadDataSync(REDEMPTIONS_KEY, [])));
   const [earned, setEarned] = useState<Record<string, number>>({});
@@ -38,15 +38,19 @@ export function useRewards() {
     };
   }, [refresh]);
 
-  // One star per completed chore, all time.
+  // Stars earned, all time: each chore's star value in star mode (value_cents
+  // holds stars × 100), otherwise one star per chore.
   useEffect(() => {
     let cancelled = false;
     getEarningsForPeriod('1970-01-01', '2999-12-31').then((rows) => {
       if (cancelled) return;
-      setEarned(Object.fromEntries(rows.map((row) => [row.member_id, row.chore_count])));
+      setEarned(Object.fromEntries(rows.map((row) => [
+        row.member_id,
+        starMode ? Math.round(row.total_cents / 100) : row.chore_count,
+      ])));
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, [getEarningsForPeriod, completions]);
+  }, [getEarningsForPeriod, completions, starMode]);
 
   const saveReward = useCallback(async (reward: Omit<Reward, 'id'> & { id?: string }) => {
     const latest = normalizeRewards(await loadData(REWARDS_KEY, []));

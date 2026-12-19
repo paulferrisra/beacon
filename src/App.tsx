@@ -38,9 +38,7 @@ import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
 import { ScreenSaver } from './components/ScreenSaver';
 import { NightMode } from './components/NightMode';
-import { GroceryView } from './components/GroceryView';
 import { ListsBoard } from './components/ListsBoard';
-import { ViewTabs } from './components/ViewTabs';
 import { MealsTabs, type MealsTab } from './components/MealsTabs';
 import { MealsView } from './components/MealsView';
 import { OmniAdd } from './components/OmniAdd';
@@ -340,7 +338,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   useChorePrivileges(members, chores, familyLoaded && choresLoaded);
 
-  const dashboardTasks = useDashboardTasks(connected, settings.groceryListIds);
+  const dashboardTasks = useDashboardTasks(connected, settings.dashboardTaskLists ?? ['beacon-todo']);
 
   // Apply theme at App level so it stays active regardless of which view is shown.
   // Night mode forces the dark theme without rewriting the saved theme id.
@@ -393,8 +391,6 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const [cooking, setCooking] = useState(false);
   // Fork: Meals and Recipes share one menu item; this is which half shows.
   const [mealsTab, setMealsTab] = useState<MealsTab>('week');
-  // Fork: Shopping | All lists
-  const [listsTab, setListsTab] = useState<'shopping' | 'all'>('shopping');
   const [activeView, setActiveView] = useState<SidebarView>(() =>
     demoInitialView((settings.defaultView as SidebarView) || 'dashboard')
   );
@@ -1141,22 +1137,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onCooking={setCooking}
             tabs={<MealsTabs active="week" onChange={setMealsTab} />}
           />
-        ) : activeView === 'grocery' && listsTab === 'all' ? (
-          <ListsBoard
-            firstListId={settings.defaultGroceryList || undefined}
-            tabs={<ViewTabs tabs={[['shopping', t('grocery.shoppingTab')], ['all', t('lists.allTab')]]} active="all" onChange={setListsTab} label={t('nav.grocery')} />}
-          />
-        ) : activeView === 'grocery' ? (
-          <GroceryView
-            tabs={<ViewTabs tabs={[['shopping', t('grocery.shoppingTab')], ['all', t('lists.allTab')]]} active="shopping" onChange={setListsTab} label={t('nav.grocery')} />}
-            defaultListId={settings.defaultGroceryList || undefined}
-            mode="grocery"
-            groceryListIds={settings.groceryListIds}
-            grocyEnabled={settings.grocyEnabled}
-            connected={connected}
-          />
-        ) : activeView === 'tasks' ? (
-          <GroceryView mode="tasks" groceryListIds={settings.groceryListIds} />
+        ) : activeView === 'grocery' || activeView === 'tasks' ? (
+          <ListsBoard settings={settings} onUpdateSettings={updateSettings} />
         ) : activeView === 'timer' ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: 24 }}>
             <Timer />
