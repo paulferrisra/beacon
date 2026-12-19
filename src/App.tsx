@@ -14,11 +14,9 @@ import { WeekCalendar } from './components/WeekCalendar';
 import { MonthCalendar } from './components/MonthCalendar';
 import { DashboardView } from './components/DashboardView';
 import { EventModal, EventFormData } from './components/EventModal';
-import { FamilyFilter } from './components/FamilyFilter';
 import { IntercomCall } from './components/IntercomCall';
 import { SettingsView } from './components/SettingsView';
 import { readStoredCalendarLayout, useSettings } from './hooks/useSettings';
-import { hiddenCalendarIdsForView, useCalendarViewFilter } from './hooks/useCalendarViewFilter';
 import { useAppliedFonts } from './hooks/useAppliedFonts';
 import { ChoresView } from './components/ChoresView';
 import { Leaderboard } from './components/Leaderboard';
@@ -58,7 +56,10 @@ import { useNightScheduleActive } from './display/use-night-schedule';
 import { useLocalCalendar } from './hooks/useLocalCalendar';
 import { useDashboardTasks } from './hooks/useDashboardTasks';
 import OnboardingView from './components/OnboardingView';
-import { FocusView } from './components/focus/FocusView';
+import { KidPersonDisplay } from './person/KidPersonDisplay';
+import { PersonView } from './person/PersonView';
+import { PeopleBar } from './person/PeopleBar';
+import { filterForPerson } from './person/model';
 import { FocusMissingMember } from './components/focus/FocusMissingMember';
 import { getFocusMemberId, clearFocusMode, setDeviceFocusMember } from './focus';
 import { CalendarEvent, resolveCalendarColor, normalizeCalendarLayout, type CalendarLayout } from './types';
@@ -359,21 +360,21 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     setTheme(settings.themeId);
   }, [settings.themeId, setTheme]);
 
-  // Pill taps toggle this view filter. It persists like the dashboard's
-  // saved views and is not settings.permanentlyHiddenCalendars. That list
-  // stays a Settings-only choice: it removes the pill and hides the
-  // calendar on the dashboard as well as the calendar view. The first load
-  // moves ids that were already in the list into this filter.
-  const { hiddenCalendars, toggleCalendar: handleToggleCalendar } = useCalendarViewFilter(settingsLoaded);
+  // Fork: the people bar replaced the calendar pills, so the calendar view
+  // hides only the calendars hidden in Settings (permanentlyHiddenCalendars).
   const permanentlyHidden = useMemo(
     () => new Set(settings.permanentlyHiddenCalendars),
     [settings.permanentlyHiddenCalendars],
   );
-  const calendarsHiddenInView = useMemo(
-    () => hiddenCalendarIdsForView(hiddenCalendars, settings.permanentlyHiddenCalendars),
-    [hiddenCalendars, settings.permanentlyHiddenCalendars],
-  );
+  const calendarsHiddenInView = permanentlyHidden;
+  // Fork: the person picked in the people bar, the family card or the People
+  // page. It carries across Calendar, Chores and People. Not saved.
+  const [personFilter, setPersonFilter] = useState<string | null>(null);
 
+  const personScreenEvents = useMemo(
+    () => filterForPerson(screenEvents, personFilter, members),
+    [screenEvents, personFilter, members],
+  );
   const dashboardEvents = useMemo(
     () => screenEvents.filter((event) => !permanentlyHidden.has(event.calendarId)),
     [screenEvents, permanentlyHidden],
@@ -429,16 +430,21 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     setFocusMemberId(null);
   }, []);
 
-  // Fork: a person tapped on the shared screen. Not saved to the device: Done,
-  // or two minutes untouched, goes back to the family view.
-  const [visitMemberId, setVisitMemberId] = useState<string | null>(null);
-  const visitMember = !focusMember && visitMemberId ? members.find((m) => m.id === visitMemberId) : undefined;
+  // Two minutes untouched clears the person and leaves People for the dashboard.
+  const openPerson = useCallback((memberId: string) => {
+    setPersonFilter(memberId);
+    setActiveView('people');
+  }, []);
+  const personIdle = personFilter !== null || activeView === 'people';
   useEffect(() => {
-    if (!visitMemberId) return;
+    if (!personIdle) return;
     let timer = 0;
     const reset = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setVisitMemberId(null), VISIT_IDLE_MS);
+      timer = window.setTimeout(() => {
+        setPersonFilter(null);
+        setActiveView((view) => (view === 'people' ? 'dashboard' : view));
+      }, VISIT_IDLE_MS);
     };
     reset();
     const events = ['pointerdown', 'keydown', 'wheel'] as const;
@@ -447,7 +453,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       window.clearTimeout(timer);
       for (const name of events) window.removeEventListener(name, reset);
     };
-  }, [visitMemberId]);
+  }, [personIdle]);
 
   const handleEnterFocusMode = useCallback((memberId: string) => {
     setDeviceFocusMember(memberId);
@@ -860,6 +866,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       '3': 'chores',
       '4': 'grocery',
       '5': 'tasks',
+      '6': 'people',
       '7': 'music',
       '8': 'photos',
       '9': 'timer',
@@ -949,17 +956,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     );
   }
 
-  const shownFocus = focusMember ?? visitMember;
-  if (shownFocus) {
+  if (focusMember) {
     return (
       <I18nContext.Provider value={i18n}>
-        <FocusView
-          memberId={shownFocus.id}
+        <KidPersonDisplay
+          memberId={focusMember.id}
           settings={settings}
           events={dashboardEvents}
-          weather={weather}
-          onExit={focusMember ? handleExitFocus : () => setVisitMemberId(null)}
-          onDone={focusMember ? undefined : () => setVisitMemberId(null)}
+          onExit={handleExitFocus}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
@@ -1051,7 +1055,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
               photoDirectory={settings.photoDirectory}
               onOpenView={(view) => setActiveView(view)}
-              onOpenPerson={setVisitMemberId}
+              onOpenPerson={openPerson}
               grocyExpiringEnabled={settings.grocyExpiringEnabled}
               grocyMissingEnabled={settings.grocyMissingEnabled}
               guestActive={guest.active}
@@ -1081,7 +1085,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           </>
         ) : activeView === 'chores' ? (
           settings.choresEnabled ? (
-            <ChoresView guestActive={guest.active} />
+            <ChoresView guestActive={guest.active} person={personFilter} onPerson={setPersonFilter} onOpenPerson={openPerson} />
           ) : (
             <div className="chores-empty" style={{ padding: 48 }}>
               {t('app.choresDisabled')}
@@ -1137,6 +1141,16 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onCooking={setCooking}
             tabs={<MealsTabs active="week" onChange={setMealsTab} />}
           />
+        ) : activeView === 'people' && members.length > 0 ? (
+          <PersonView
+            memberId={(members.find((m) => m.id === personFilter) ?? members.find((m) => m.role === 'child') ?? members[0]).id}
+            members={members}
+            events={dashboardEvents}
+            timeFormat={settings.timeFormat === '24h' ? '24h' : '12h'}
+            currencySymbol={settings.currencySymbol || '$'}
+            guestActive={guest.active}
+            onSelect={setPersonFilter}
+          />
         ) : activeView === 'grocery' || activeView === 'tasks' ? (
           <ListsBoard settings={settings} onUpdateSettings={updateSettings} />
         ) : activeView === 'timer' ? (
@@ -1183,14 +1197,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               </div>
             </header>
 
-            {/* Family filter pills — above the calendar */}
+            {/* Fork: one person's events, from the people bar. */}
             <div className="filter-bar">
-              <FamilyFilter
-                calendars={screenCalendars}
-                hiddenCalendars={hiddenCalendars}
-                permanentlyHiddenCalendars={settings.permanentlyHiddenCalendars}
-                onToggle={handleToggleCalendar}
-              />
+              <PeopleBar members={members} selected={personFilter} onSelect={setPersonFilter} onOpenPerson={openPerson} />
             </div>
 
             {/* Calendar Body — two-column on desktop */}
@@ -1198,7 +1207,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               <div className="beacon-body-calendar">
                 {calendarLayout === 'month' ? (
                   <MonthCalendar
-                    events={screenEvents}
+                    events={personScreenEvents}
                     hiddenCalendars={calendarsHiddenInView}
                     onEventClick={handleEventClick}
                     onSlotClick={handleSlotClick}
@@ -1212,7 +1221,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
                   />
                 ) : (
                   <WeekCalendar
-                    events={screenEvents}
+                    events={personScreenEvents}
                     hiddenCalendars={calendarsHiddenInView}
                     onEventClick={handleEventClick}
                     onSlotClick={handleSlotClick}
@@ -1227,7 +1236,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
                 )}
               </div>
               <CalendarSidebar
-                events={calendarEvents}
+                events={filterForPerson(calendarEvents, personFilter, members)}
                 chores={settings.choresEnabled ? chartChores : []}
                 completedChoreIds={completedChoreIds}
                 onToggleChore={handleToggleChore}

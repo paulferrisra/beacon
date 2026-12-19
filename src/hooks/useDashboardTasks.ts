@@ -9,6 +9,7 @@ export interface DashboardTodoItem {
   summary: string;
   status: 'needs_action' | 'completed';
   listId: string;
+  listName?: string;
   userId?: string;
 }
 
@@ -51,6 +52,7 @@ export function useDashboardTasks(connected: boolean, listIds: string[] = ['beac
                 summary: item.summary,
                 status: item.status as 'needs_action' | 'completed',
                 listId: entity.entity_id,
+                listName: (entity.attributes.friendly_name as string) || entity.entity_id,
               });
             }
           } catch { /* skip failed lists */ }
@@ -77,6 +79,7 @@ export function useDashboardTasks(connected: boolean, listIds: string[] = ['beac
           summary: t.summary,
           status: t.status,
           listId: id,
+          listName: localTasks.lists.find((l) => l.id === id)?.name,
         })));
 
     const fromHa: DashboardTodoItem[] = [];

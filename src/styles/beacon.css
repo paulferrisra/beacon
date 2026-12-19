@@ -1196,7 +1196,7 @@ a:focus:not(:focus-visible) {
   z-index: 1;
   display: flex;
   min-height: 22px;
-  border: 1px solid #fff;
+  border: 1px solid var(--bg-surface);
   text-align: left;
   padding: 0;
 }
@@ -1584,7 +1584,7 @@ a:focus:not(:focus-visible) {
   border-radius: var(--radius-md, 8px);
   background: rgba(220, 38, 38, 0.1);
   border: 1px solid rgba(220, 38, 38, 0.35);
-  color: #dc2626;
+  color: var(--color-error);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -2468,7 +2468,8 @@ a:focus:not(:focus-visible) {
   text-align: left;
   cursor: pointer;
   font: inherit;
-  color: var(--text-primary);
+  /* Fork: the chip is painted a light pastel inline, so the text stays dark in every theme. */
+  color: rgba(0, 0, 0, 0.85);
   touch-action: manipulation;
 }
 
@@ -2641,7 +2642,7 @@ a:focus:not(:focus-visible) {
 
 .month-popover-event-time {
   font-size: 0.78rem;
-  color: var(--text-secondary);
+  color: rgba(0, 0, 0, 0.55);
 }
 
 /* Wall tablets: large tap targets. Short landscape phones keep the grid usable. */
@@ -2737,6 +2738,6 @@ a:focus:not(:focus-visible) {
 }
 
 .kid-task-photo-error {
-  color: var(--color-danger, #b42318);
+  color: var(--color-error);
   font-size: 0.85rem;
 }

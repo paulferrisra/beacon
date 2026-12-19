@@ -1,6 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { EDIT_DASHBOARD_EVENT } from '../home-control/edit-dashboard';
-import { useTheme } from '../hooks/useTheme';
 import {
   Settings as SettingsIcon,
   Palette,
@@ -329,7 +328,8 @@ export function SettingsView({
   onEnterFocusMode,
 }: SettingsViewProps) {
   const { t } = useTranslation();
-  const { setTheme: applyTheme } = useTheme();
+  // Fork: no theme hook here. A second one ignored night mode and switched the
+  // app to the light theme while Settings was open. App applies themeId.
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => demoSettingsSection('general'));
   const [editingMember, setEditingMember] = useState<string | null>(null);
   const [memberForm, setMemberForm] = useState<MemberForm>(EMPTY_FORM);
@@ -740,7 +740,7 @@ export function SettingsView({
                 key={entry.id}
                 type="button"
                 className={`settings-theme-card ${isActive ? 'settings-theme-card--active' : ''}`}
-                onClick={() => { onUpdateSettings({ themeId: entry.id }); applyTheme(entry.id); }}
+                onClick={() => { onUpdateSettings({ themeId: entry.id }); }}
               >
                 <div className="settings-theme-preview">
                   {entry.colors.map((color, i) => (

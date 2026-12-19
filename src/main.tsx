@@ -20,6 +20,7 @@ import './styles/weather.css';
 import './styles/home.css';
 import './styles/recipes.css';
 import './styles/focus.css';
+import './styles/person.css';
 import { initNativeBridge } from './native';
 import { applyStoredTheme } from './hooks/useTheme';
 import { bootstrapStoredFonts } from './fonts/apply';

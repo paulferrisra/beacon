@@ -7,7 +7,7 @@ export const dracula: Theme = {
     background: '#282A36',
     surface: '#44475A',
     text: '#F8F8F2',
-    textSecondary: '#6272A4',
+    textSecondary: '#9AA5CE',
     gridLines: '#44475A',
     accent: '#BD93F9',
     headerBg: '#44475A',

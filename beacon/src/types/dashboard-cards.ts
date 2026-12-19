@@ -14,6 +14,8 @@ export interface TodoItem {
   status: 'needs_action' | 'completed';
   userId?: string;
   listId?: string;
+  /** Fork: the list's name, for the dashboard lists card. */
+  listName?: string;
 }
 
 export type CardSize = 'sm' | 'md' | 'lg';

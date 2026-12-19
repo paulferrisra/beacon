@@ -32,6 +32,8 @@
                                 its own hue so a warning toast is never visually
                                 identical to the Beacon brand mark */
   --color-error: #ef4444;
+  /* Fork: several stylesheets read --color-danger; it was never defined. */
+  --color-danger: var(--color-error);
 
   /* Typography. Settings overrides these on :root at runtime.
      Every stack ends in the system UI font stack so a missing face

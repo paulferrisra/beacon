@@ -7,7 +7,7 @@ export const monokai: Theme = {
     background: '#272822',
     surface: '#3E3D32',
     text: '#F8F8F2',
-    textSecondary: '#75715E',
+    textSecondary: '#A59F85',
     gridLines: '#3E3D32',
     accent: '#A6E22E',
     headerBg: '#3E3D32',

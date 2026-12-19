@@ -38,7 +38,7 @@ describe('Sidebar hidden tabs', () => {
 
   it('gives a hidden tab\'s bottom-bar slot to the next tab and leaves it out of More', () => {
     const { mobile } = renderSidebar(['music', 'photos']);
-    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'Home', 'Calendar', 'Chores', 'More']);
+    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'People', 'Calendar', 'Chores', 'More']);
 
     fireEvent.click(within(mobile).getByRole('button', { name: 'More' }));
     const menu = mobile.querySelector('.mobile-more-menu') as HTMLElement;
@@ -50,7 +50,7 @@ describe('Sidebar hidden tabs', () => {
 
   it('drops the More button when it would be empty', () => {
     const { mobile } = renderSidebar(
-      ['home', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'music', 'photos', 'timer', 'weather'],
+      ['people', 'home', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'music', 'photos', 'timer', 'weather'],
       false,
     );
     expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'Calendar', 'Chores']);

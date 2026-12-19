@@ -866,7 +866,7 @@
 }
 
 .dash-card-edit-remove {
-  color: var(--color-red-full, #d9534f);
+  color: var(--color-error);
 }
 
 .dash-card-edit-resize {

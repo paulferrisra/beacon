@@ -12,12 +12,12 @@ import { useRewards } from './useRewards';
 type RewardsApi = ReturnType<typeof useRewards>;
 
 /** Fork: Chores → Rewards. A column per child with what they're saving for. */
-export function RewardsBoard({ guestActive = false }: { guestActive?: boolean }) {
+export function RewardsBoard({ guestActive = false, person = null }: { guestActive?: boolean; person?: string | null }) {
   const { t } = useTranslation();
   const { members } = useFamily();
   const api = useRewards(useSettings().settings.currencySymbol === STAR_CURRENCY);
   const [editing, setEditing] = useState<Reward | 'new' | null>(null);
-  const kids = members.filter((m) => m.role === 'child');
+  const kids = members.filter((m) => m.role === 'child' && (!person || m.id === person));
 
   return (
     <div className="rewards-board">

@@ -16,6 +16,8 @@ import { PeopleCard } from './PeopleCard';
 import { PhotoCard } from './PhotoCard';
 import { ChoreRingsCard } from './ChoreRingsCard';
 import { ShoppingGlanceCard } from './ShoppingGlanceCard';
+import { FamilyCard } from './FamilyCard';
+import { DashListsCard } from './DashListsCard';
 
 export const cardRegistry: Record<string, CardDefinition> = {
   'clock-weather': {
@@ -176,6 +178,26 @@ export const cardRegistry: Record<string, CardDefinition> = {
     displayNameKey: 'cards.choreRings.displayName',
     icon: '⭕',
     component: ChoreRingsCard,
+    defaultConfig: {},
+    defaultSize: 'sm',
+    allowedRegions: ['sidebar', 'main'],
+  },
+  // Fork: a tile per person (chores ring, home/out, next event) – opens their page.
+  family: {
+    type: 'family',
+    displayNameKey: 'cards.family.displayName',
+    icon: '👪',
+    component: FamilyCard,
+    defaultConfig: {},
+    defaultSize: 'sm',
+    allowedRegions: ['sidebar', 'main'],
+  },
+  // Fork: open items from lists marked "Show on dashboard".
+  'dash-lists': {
+    type: 'dash-lists',
+    displayNameKey: 'cards.dashLists.displayName',
+    icon: '📝',
+    component: DashListsCard,
     defaultConfig: {},
     defaultSize: 'sm',
     allowedRegions: ['sidebar', 'main'],

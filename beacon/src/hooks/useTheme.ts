@@ -66,6 +66,29 @@ function applyThemeToDOM(theme: Theme): void {
   // Determine light vs dark by checking luminance of background hex.
   const isDark = isColorDark(colors.background);
   root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  // Fork: native controls (select menus, pickers, scrollbars) follow the theme.
+  root.style.colorScheme = isDark ? 'dark' : 'light';
+  // Fork: tokens the stylesheets read but no theme set, so dark themes got the
+  // light defaults (or nothing). Mixed here in JS: the frame's WebView 106 has
+  // no CSS color-mix().
+  root.style.setProperty('--text-muted', mixHex(colors.textSecondary, colors.background, isDark ? 0.8 : 0.85));
+  root.style.setProperty('--text-light', mixHex(colors.textSecondary, colors.background, 0.65));
+  root.style.setProperty('--bg-page', colors.surface);
+  root.style.setProperty('--bg-hover', mixHex(colors.text, colors.background, isDark ? 0.1 : 0.06));
+  root.style.setProperty('--bg-tertiary', mixHex(colors.text, colors.surface, isDark ? 0.08 : 0.05));
+}
+
+/** `amount` of colour a blended into colour b, both #rrggbb. Falls back to a. */
+export function mixHex(a: string, b: string, amount: number): string {
+  const parse = (hex: string) => {
+    const h = hex.replace('#', '');
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  };
+  const x = parse(a);
+  const y = parse(b);
+  if (!x || !y) return a;
+  return `#${x.map((v, i) => Math.round(v * amount + y[i] * (1 - amount)).toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Rough luminance check for a hex color */

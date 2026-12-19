@@ -9,6 +9,7 @@ import { StreakBadge } from './StreakBadge';
 import { useChores } from '../hooks/useChores';
 import { useFamily } from '../hooks/useFamily';
 import { useSettings } from '../hooks/useSettings';
+import { PeopleBar } from '../person/PeopleBar';
 import { useTranslation } from '../i18n';
 import { guestCompletionBy } from '../display/guest-mode';
 import { KidTaskFields } from './focus/KidTaskFields';
@@ -177,7 +178,13 @@ function UnassignedChoreCard({
   );
 }
 
-export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
+export function ChoresView({ guestActive = false, person = null, onPerson, onOpenPerson }: {
+  guestActive?: boolean;
+  /** Fork: the person picked in the people bar, or null for everyone. */
+  person?: string | null;
+  onPerson?: (memberId: string | null) => void;
+  onOpenPerson?: (memberId: string) => void;
+}) {
   const { t } = useTranslation();
   const { members } = useFamily();
   // Fork: Chores | Rewards
@@ -277,7 +284,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
     }));
   };
 
-  const memberChoreGroups = members.map((member) => ({
+  const memberChoreGroups = members.filter((m) => !person || m.id === person).map((member) => ({
     member,
     chores: getChoresForMember(member.id),
     progress: getMemberProgress(member.id),
@@ -319,8 +326,14 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
         )}
       </header>
 
+      {onPerson && members.length > 0 && (
+        <div className="chores-people-bar">
+          <PeopleBar members={members} selected={person} onSelect={onPerson} onOpenPerson={onOpenPerson} />
+        </div>
+      )}
+
       {tab === 'rewards' ? (
-        <RewardsBoard guestActive={guestActive} />
+        <RewardsBoard guestActive={guestActive} person={person} />
       ) : members.length === 0 ? (
         <div className="chores-empty">
           {t('chores.addMembersFirst')}

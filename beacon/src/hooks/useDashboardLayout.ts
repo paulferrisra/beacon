@@ -55,8 +55,8 @@ function defaultLayoutFor(preset: DashboardPreset): DashboardRegionLayout {
       card('family-calendar', 'family-calendar', 'lg', { x: 0, y: 6, w: 24, h: 10 }),
     ],
     sidebar: [
-      card('people', 'people', 'sm', { x: 0, y: 0, w: 12, h: 4 }),
-      card('chore-rings', 'chore-rings', 'sm', { x: 0, y: 4, w: 12, h: 3 }),
+      card('family', 'family', 'sm', { x: 0, y: 0, w: 12, h: 5 }),
+      card('dash-lists', 'dash-lists', 'sm', { x: 0, y: 5, w: 12, h: 2 }),
       {
         ...card('home', 'home', 'md', { x: 0, y: 7, w: 12, h: 12 }),
         config: { show_heating: true, show_door: true, show_scenes: true, show_lights: true, show_prices: false },
@@ -95,10 +95,34 @@ export function widenRegions(regions: DashboardRegionLayout): DashboardRegionLay
   };
 }
 
+/**
+ * Fork, once per view: the family card takes the place of who's home and the
+ * chore rings, with the dashboard lists card under it. Views that already have
+ * a family card are left as they are.
+ */
+export function withFamilyCard(regions: DashboardRegionLayout): DashboardRegionLayout {
+  const all = [...regions.topbar, ...regions.main, ...regions.sidebar];
+  if (all.some((c) => c.type === 'family')) return regions;
+  const old = regions.sidebar.find((c) => c.type === 'people' || c.type === 'chore-rings');
+  if (!old) return regions;
+  const y = old.layout?.y ?? 0;
+  const rest = regions.sidebar
+    .filter((c) => c.type !== 'people' && c.type !== 'chore-rings')
+    .map((c) => ((c.layout?.y ?? 0) > y ? { ...c, layout: { ...c.layout!, y: (c.layout?.y ?? 0) + 7 } } : c));
+  return {
+    ...regions,
+    sidebar: [
+      card('family', 'family', 'sm', { x: 0, y, w: 12, h: 5 }),
+      ...(all.some((c) => c.type === 'dash-lists') ? [] : [card('dash-lists', 'dash-lists', 'sm', { x: 0, y: y + 5, w: 12, h: 2 })]),
+      ...rest,
+    ],
+  };
+}
+
 /** Migrates persisted dashboard layouts to the current multi-view grid shape. */
 export function migrate(stored: StoredDashboardLayoutV1 | StoredDashboardLayoutV2 | StoredDashboardLayoutV3, preset: DashboardPreset): StoredDashboardLayoutV3 {
   if ('version' in stored && stored.version === 3) {
-    return { ...stored, views: stored.views.map((view) => ({ ...view, regions: dedupeRegions(view.regions) })) };
+    return { ...stored, views: stored.views.map((view) => ({ ...view, regions: dedupeRegions(withFamilyCard(view.regions)) })) };
   }
   if ('version' in stored && stored.version === 2) {
     return {

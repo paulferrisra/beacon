@@ -263,7 +263,7 @@ export function LightTiles({
               key={id}
               type="button"
               className={`home-light ${on ? 'home-light--on' : ''}`}
-              // Brightness shows as how far the colour fills the tile.
+              // Brightness shows as the bar along the bottom of a lit tile.
               style={{ '--level': `${on ? (brightness > 0 ? Math.max(4, Math.round((brightness / 255) * 100)) : 100) : 0}%` } as CSSProperties}
               disabled={unavailable}
               aria-pressed={on}
@@ -301,7 +301,9 @@ export function LightTiles({
                 <span className="home-light-state">
                   {unavailable
                     ? t('home.unavailable')
-                    : on ? t('home.on') : t('home.off')}
+                    : on
+                      ? (dimmable && brightness > 0 ? `${t('home.on')} · ${Math.round((brightness / 255) * 100)}%` : t('home.on'))
+                      : t('home.off')}
                 </span>
               )}
             </button>

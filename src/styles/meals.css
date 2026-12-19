@@ -301,7 +301,7 @@
 .list-column-count { font-size: 14px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .list-column-add { display: flex; gap: 6px; }
 .list-column-input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); font: inherit; }
-.list-column-add-btn { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: var(--color-brand, var(--accent)); color: #fff; cursor: pointer; }
+.list-column-add-btn { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: var(--color-brand, var(--accent)); color: var(--color-on-accent, var(--color-ink)); cursor: pointer; }
 .list-column-add-btn:disabled { opacity: 0.4; cursor: default; }
 .list-column-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .list-column-empty { padding: 8px 2px; color: var(--text-muted); font-size: 15px; }
@@ -316,4 +316,4 @@
 .list-column-done-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .list-column-done-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text-muted); cursor: pointer; }
 .list-column-reset { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; font: inherit; font-size: 14px; color: var(--text-secondary, var(--text-muted)); cursor: pointer; }
-.list-column-reset--confirm { background: var(--color-brand, var(--accent)); border-color: transparent; color: #fff; font-weight: 700; }
+.list-column-reset--confirm { background: var(--color-brand, var(--accent)); border-color: transparent; color: var(--color-on-accent, var(--color-ink)); font-weight: 700; }
