@@ -45,10 +45,23 @@ function defaultLayoutFor(preset: DashboardPreset): DashboardRegionLayout {
     };
   }
   // 'default' and 'compact' both use the per-member family calendar as main content.
+  // Fork: the Today layout – next up above the calendar; who's home, chores
+  // and the Home card (no prices) down the side. Photo and shopping count
+  // cards can be added in Edit Dashboard.
   return {
     topbar,
-    main: [card('family-calendar', 'family-calendar', 'lg', { x: 0, y: 0, w: 24, h: 16 })],
-    sidebar,
+    main: [
+      card('next-up', 'next-up', 'md', { x: 0, y: 0, w: 24, h: 6 }),
+      card('family-calendar', 'family-calendar', 'lg', { x: 0, y: 6, w: 24, h: 10 }),
+    ],
+    sidebar: [
+      card('people', 'people', 'sm', { x: 0, y: 0, w: 12, h: 4 }),
+      card('chore-rings', 'chore-rings', 'sm', { x: 0, y: 4, w: 12, h: 3 }),
+      {
+        ...card('home', 'home', 'md', { x: 0, y: 7, w: 12, h: 12 }),
+        config: { show_heating: true, show_door: true, show_scenes: true, show_lights: true, show_prices: false },
+      },
+    ],
   };
 }
 

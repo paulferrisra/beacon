@@ -105,9 +105,10 @@ describe('migrate — persisted layouts survive the upgrade', () => {
   it('falls back to the preset when a v1 layout has no regions', () => {
     const migrated = migrate({ customized: false } as StoredDashboardLayoutV1, 'default');
 
-    expect(migrated.views[0].regions.main[0].type).toBe('family-calendar');
+    // Fork: the Today preset puts next up above the family calendar.
+    expect(migrated.views[0].regions.main.map((c) => c.type)).toEqual(['next-up', 'family-calendar']);
     // The preset is already 24-column, so it must not be widened again.
-    expect(migrated.views[0].regions.main[0].layout).toEqual({ x: 0, y: 0, w: 24, h: 16 });
+    expect(migrated.views[0].regions.main[1].layout).toEqual({ x: 0, y: 6, w: 24, h: 10 });
   });
 
   it('widens every view of a v2 layout', () => {

@@ -14,6 +14,7 @@ import { publishChoreWeekStart } from '../api/chore-week-start';
 import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensors/settings';
 import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
+import { DEFAULT_HOME_CONTROL, normalizeHomeControl, type HomeControlSettings } from '../home-control/settings';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
 
 // ---------------------------------------------------------------------------
@@ -101,6 +102,8 @@ export interface BeaconSettings {
    * last value.
    */
   homeSensors: HomeSensorPick[];
+  /** Home page (fork): lights, scenes, heating target and electricity prices. */
+  homeControl: HomeControlSettings;
 
   // Dashboard
   dashboardLayout: 'default' | 'classic' | 'compact';
@@ -230,6 +233,7 @@ function buildDefaults(): BeaconSettings {
     photoTransition: 'fade',
     homeSensorsEnabled: false,
     homeSensors: [],
+    homeControl: DEFAULT_HOME_CONTROL,
 
     dashboardLayout: 'default',
     advancedDashboard: false,
@@ -339,7 +343,7 @@ export function withMagicImportDefault(
 
 function withHomeSensors(settings: BeaconSettings): BeaconSettings {
   const normalized = normalizeHomeSensorSettings(settings);
-  return { ...settings, ...normalized };
+  return { ...settings, ...normalized, homeControl: normalizeHomeControl(settings.homeControl) };
 }
 
 function withUnstoredDefaults(

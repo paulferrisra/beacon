@@ -4,6 +4,8 @@ import { RefreshCw, ChevronDown, Droplets, Wind } from 'lucide-react';
 import { weatherIcon, conditionLabel } from '../types/weather-icons';
 import { haFetch, callHaService, hasToken } from '../api/ha-rest';
 import { getConfig } from '../config';
+import { resolveWeatherEntity } from '../weather-extra/useHourlyForecast';
+import { TodayHours } from '../weather-extra/TodayHours';
 import { useTranslation } from '../i18n';
 
 interface ForecastItem {
@@ -32,6 +34,8 @@ interface CurrentWeather {
   temperatureUnit: string;
   humidity?: number;
   windSpeed?: number;
+  /** Fork: Home Assistant's unit, not a hard-coded mph. */
+  windSpeedUnit?: string;
   windBearing?: number;
   pressure?: number;
   feelsLike?: number;
@@ -80,8 +84,13 @@ export function WeatherView() {
       const configEntity = getConfig().weather_entity;
       let entity: { entity_id: string; state: string; attributes: Record<string, unknown> } | null = null;
 
+      // Fork: prefer an entity that has an hourly forecast.
+      try {
+        entity = await resolveWeatherEntity();
+      } catch { /* fall through to upstream discovery */ }
+
       // Try configured entity first
-      if (configEntity) {
+      if (!entity && configEntity) {
         try {
           entity = await haFetch(`/api/states/${configEntity}`) as typeof entity;
         } catch { /* entity doesn't exist, fall through to discovery */ }
@@ -113,6 +122,7 @@ export function WeatherView() {
         temperatureUnit: (attrs.temperature_unit as string) ?? '°F',
         humidity: attrs.humidity as number | undefined,
         windSpeed: attrs.wind_speed as number | undefined,
+        windSpeedUnit: attrs.wind_speed_unit as string | undefined,
         windBearing: attrs.wind_bearing as number | undefined,
         pressure: attrs.pressure as number | undefined,
         feelsLike: attrs.apparent_temperature as number | undefined,
@@ -215,7 +225,7 @@ export function WeatherView() {
           {current.windSpeed != null && (
             <div className="weather-detail">
               <span className="weather-detail-label">{t('weatherView.wind')}</span>
-              <span className="weather-detail-value">{Math.round(current.windSpeed)} mph</span>
+              <span className="weather-detail-value">{Math.round(current.windSpeed)} {current.windSpeedUnit ?? 'mph'}</span>
             </div>
           )}
           {current.pressure != null && (
@@ -236,6 +246,9 @@ export function WeatherView() {
           <RefreshCw size={18} strokeWidth={1.5} />
         </button>
       </section>
+
+      {/* Fork: the rest of today, hour by hour */}
+      <TodayHours hours={hourly} />
 
       {/* 7-day forecast */}
       {forecast.length > 0 && (

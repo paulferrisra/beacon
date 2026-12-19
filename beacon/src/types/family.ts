@@ -19,6 +19,8 @@ export interface FamilyMember {
    * member records stay valid without this field.
    */
   privilegeEntityId?: string;
+  /** Fork: date of birth, YYYY-MM-DD. Drives the birthday countdown. */
+  birthday?: string;
   calendar_entity?: string; // HA calendar entity_id (primary calendar)
   /** Additional HA calendar entity_ids linked to this member (e.g. a
    *  kid's sports team calendar), so their events group under this member

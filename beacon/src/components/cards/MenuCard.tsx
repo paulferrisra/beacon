@@ -17,6 +17,8 @@ const MEAL_ICONS: Record<MealType, string> = {
 export function MenuCard({ context }: DashboardCardProps) {
   const { t } = useTranslation();
   const { todaysMenu, mealPlan, onPlanMeals, mealieMeals = [], mealieUnavailable = false } = context;
+  // Fork: dinner-only households see one row.
+  const mealTypes = context.homeControl?.dinnerOnly ? MEAL_TYPES.filter((type) => type === 'Dinner') : MEAL_TYPES;
   const [editing, setEditing] = useState<MealType | null>(null);
 
   const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
@@ -25,7 +27,7 @@ export function MenuCard({ context }: DashboardCardProps) {
     <section className="dash-sidebar-section">
       <h3 className="dash-sidebar-heading">{t('dashboard.menu')}</h3>
       <ul className="dash-menu-list">
-        {MEAL_TYPES.map((mealType) => {
+        {mealTypes.map((mealType) => {
           const meal = todaysMenu.meals.find((entry) => entry.meal_type === mealType);
           const overlays = mealieMeals.filter((entry) => (
             entry.meal_type === mealType && mealieEntryCoversDay(entry, todaysMenu.date)

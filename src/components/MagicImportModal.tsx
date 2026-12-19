@@ -575,14 +575,14 @@ export function MagicImportModal({
                 <p className="magic-import-hint">{t('import.fileSelected', { name: fileName })}</p>
               )}
               <label className="magic-import-label" htmlFor="magic-import-text">{t('import.pasteLabel')}</label>
-              <p className="magic-import-hint">{t('import.pasteHint')}</p>
+              <p className="magic-import-hint fork-quiet">{t('import.pasteHint')}</p>
               {!fileBlocked && prepared?.kind === 'image' && taskAgent && (
-                <p className="magic-import-hint">
+                <p className="magic-import-hint fork-quiet">
                   {t(taskKey(taskAgent, false), { name: taskAgent.name, id: taskAgent.id })}
                 </p>
               )}
               {!fileBlocked && prepared?.kind !== 'image' && planned && (
-                <p className="magic-import-hint">
+                <p className="magic-import-hint fork-quiet">
                   {t(readerKey(planned, false), {
                     name: planned.agent?.name ?? '',
                     id: planned.agent?.id ?? '',
@@ -590,10 +590,10 @@ export function MagicImportModal({
                 </p>
               )}
               {!fileBlocked && prepared?.kind === 'image' && (
-                <p className="magic-import-privacy">{t('import.privacyFile')}</p>
+                <p className="magic-import-privacy fork-quiet">{t('import.privacyFile')}</p>
               )}
               {!fileBlocked && prepared?.kind !== 'image' && planned?.source === 'home-assistant' && (
-                <p className="magic-import-privacy">{t('import.privacy')}</p>
+                <p className="magic-import-privacy fork-quiet">{t('import.privacy')}</p>
               )}
               <textarea
                 id="magic-import-text"
@@ -606,7 +606,7 @@ export function MagicImportModal({
             </>
           ) : (
             <>
-              <p className="magic-import-hint">
+              <p className="magic-import-hint fork-quiet">
                 {routeKind === 'image' && agent
                   ? t(taskKey(agent, true), { name: agent.name, id: agent.id })
                   : t(readerKey({ source, agent }, true), {
@@ -615,9 +615,9 @@ export function MagicImportModal({
                   })}
               </p>
               {routeKind === 'image' ? (
-                <p className="magic-import-privacy">{t('import.privacyFile')}</p>
+                <p className="magic-import-privacy fork-quiet">{t('import.privacyFile')}</p>
               ) : source === 'home-assistant' && (
-                <p className="magic-import-privacy">{t('import.privacy')}</p>
+                <p className="magic-import-privacy fork-quiet">{t('import.privacy')}</p>
               )}
               {mediaNote && <p className="magic-import-hint">{mediaNote}</p>}
               {drafts.length === 0 ? (

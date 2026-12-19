@@ -10,6 +10,12 @@ import { HaEntityCard } from './HaEntityCard';
 import { HaEntitiesListCard } from './HaEntitiesListCard';
 import { HaToggleCard } from './HaToggleCard';
 import { HomeSensorsCard } from './HomeSensorsCard';
+import { HomeCard } from './HomeCard';
+import { NextUpCard } from './NextUpCard';
+import { PeopleCard } from './PeopleCard';
+import { PhotoCard } from './PhotoCard';
+import { ChoreRingsCard } from './ChoreRingsCard';
+import { ShoppingGlanceCard } from './ShoppingGlanceCard';
 
 export const cardRegistry: Record<string, CardDefinition> = {
   'clock-weather': {
@@ -136,6 +142,69 @@ export const cardRegistry: Record<string, CardDefinition> = {
     defaultConfig: {},
     defaultSize: 'md',
     allowedRegions: ['topbar', 'sidebar', 'main'],
+  },
+  // Fork: Today dashboard cards.
+  'next-up': {
+    type: 'next-up',
+    displayNameKey: 'cards.nextUp.displayName',
+    icon: '⏱️',
+    component: NextUpCard,
+    defaultConfig: {},
+    defaultSize: 'md',
+    allowedRegions: ['main', 'sidebar'],
+  },
+  people: {
+    type: 'people',
+    displayNameKey: 'cards.people.displayName',
+    icon: '🏡',
+    component: PeopleCard,
+    defaultConfig: {},
+    defaultSize: 'sm',
+    allowedRegions: ['sidebar', 'main'],
+  },
+  photo: {
+    type: 'photo',
+    displayNameKey: 'cards.photo.displayName',
+    icon: '🖼️',
+    component: PhotoCard,
+    defaultConfig: {},
+    defaultSize: 'md',
+    allowedRegions: ['sidebar', 'main'],
+  },
+  'chore-rings': {
+    type: 'chore-rings',
+    displayNameKey: 'cards.choreRings.displayName',
+    icon: '⭕',
+    component: ChoreRingsCard,
+    defaultConfig: {},
+    defaultSize: 'sm',
+    allowedRegions: ['sidebar', 'main'],
+  },
+  'shopping-glance': {
+    type: 'shopping-glance',
+    displayNameKey: 'cards.shoppingGlance.displayName',
+    icon: '🛒',
+    component: ShoppingGlanceCard,
+    defaultConfig: {},
+    defaultSize: 'sm',
+    allowedRegions: ['sidebar', 'main'],
+  },
+  // Fork: heating, scenes, lights and electricity from Settings → Home page.
+  home: {
+    type: 'home',
+    displayNameKey: 'cards.home.displayName',
+    icon: '🏠',
+    component: HomeCard,
+    defaultConfig: { show_heating: true, show_door: true, show_scenes: true, show_lights: true, show_prices: true },
+    defaultSize: 'md',
+    configFields: [
+      { type: 'toggle', key: 'show_heating', labelKey: 'cards.home.showHeating' },
+      { type: 'toggle', key: 'show_scenes', labelKey: 'cards.home.showScenes' },
+      { type: 'toggle', key: 'show_lights', labelKey: 'cards.home.showLights' },
+      { type: 'toggle', key: 'show_prices', labelKey: 'cards.home.showPrices' },
+      { type: 'toggle', key: 'show_door', labelKey: 'cards.home.showDoor' },
+    ],
+    allowedRegions: ['sidebar', 'main'],
   },
 };
 

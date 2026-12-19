@@ -18,20 +18,14 @@ function AssigneeBadges({ chore, members }: { chore: Chore; members: FamilyMembe
     .map((id) => members.find((m) => m.id === id))
     .filter((m): m is FamilyMember => Boolean(m));
   if (assignees.length === 0) return null;
+  // Fork: whose it is goes on its own line under the name, as coloured names,
+  // so the task name keeps the full width.
   return (
     <span className="task-checklist-assignees">
       {assignees.map((m) => (
-        <span
-          key={m.id}
-          className="task-checklist-assignee"
-          style={{ backgroundColor: m.color + '22', borderColor: m.color }}
-        >
-          <span className="task-checklist-avatar" aria-hidden="true">
-            {m.avatar}
-          </span>
-          <span className="task-checklist-assignee-name" style={{ color: m.color }}>
-            {m.name}
-          </span>
+        <span key={m.id} className="task-checklist-assignee" style={{ color: m.color }}>
+          <span className="task-checklist-dot" style={{ backgroundColor: m.color }} aria-hidden="true" />
+          {m.name}
         </span>
       ))}
     </span>
@@ -84,11 +78,13 @@ export function TaskChecklist({ chores, completedIds, onToggle, members = [], gu
           >
             <span className="task-checkbox-box" />
           </button>
-          <span className="task-checklist-label">
-            {chore.icon && <span className="task-checklist-icon">{chore.icon}</span>}
-            <span className="task-checklist-name" title={chore.name}>{chore.name}</span>
+          <span className="task-checklist-text">
+            <span className="task-checklist-label">
+              {chore.icon && <span className="task-checklist-icon">{chore.icon}</span>}
+              <span className="task-checklist-name" title={chore.name}>{chore.name}</span>
+            </span>
+            <AssigneeBadges chore={chore} members={members} />
           </span>
-          <AssigneeBadges chore={chore} members={members} />
         </li>
       ))}
       {completed.map((chore) => (
@@ -105,14 +101,16 @@ export function TaskChecklist({ chores, completedIds, onToggle, members = [], gu
               </svg>
             </span>
           </button>
-          <span className="task-checklist-label task-checklist-label--done">
-            {chore.icon && <span className="task-checklist-icon">{chore.icon}</span>}
-            <span className="task-checklist-name" title={chore.name}>{chore.name}</span>
-            {guestCheckedIds?.has(chore.id) && (
-              <span className="guest-checked-label">{t('chores.checkedOffByGuest')}</span>
-            )}
+          <span className="task-checklist-text">
+            <span className="task-checklist-label task-checklist-label--done">
+              {chore.icon && <span className="task-checklist-icon">{chore.icon}</span>}
+              <span className="task-checklist-name" title={chore.name}>{chore.name}</span>
+              {guestCheckedIds?.has(chore.id) && (
+                <span className="guest-checked-label">{t('chores.checkedOffByGuest')}</span>
+              )}
+            </span>
+            <AssigneeBadges chore={chore} members={members} />
           </span>
-          <AssigneeBadges chore={chore} members={members} />
         </li>
       ))}
     </ul>

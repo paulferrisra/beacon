@@ -1,0 +1,744 @@
+/* ============================================================
+   Beacon fork — Home page (lights, heating, electricity price)
+   Laid out for a 1920×1080 kitchen frame, read from across the room.
+   ============================================================ */
+
+.home-view {
+  display: grid;
+  grid-template-columns: minmax(320px, 2fr) minmax(420px, 3fr);
+  gap: 24px;
+  height: 100%;
+  padding: 32px 40px;
+  overflow-y: auto;
+  align-items: start;
+}
+
+.home-view--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--text-muted);
+  font-size: 18px;
+  text-align: center;
+}
+
+.home-settings-btn {
+  background: var(--accent);
+  color: var(--color-on-accent, #fff);
+  border: none;
+  border-radius: 10px;
+  padding: 12px 24px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.home-column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.home-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle, var(--border));
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.home-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  font-family: var(--font-family-heading);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.home-muted {
+  color: var(--text-muted);
+  margin: 8px 0;
+}
+
+/* --- Heating --- */
+.home-heating {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.home-heating-now,
+.home-heating-target {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.home-heating-label {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.home-heating-value {
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-heating-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-heating-setpoint {
+  min-width: 84px;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--color-brand-text, var(--accent));
+  font-variant-numeric: tabular-nums;
+  transition: opacity var(--transition, 150ms ease);
+}
+
+.home-heating-setpoint--pending {
+  opacity: 0.6;
+}
+
+.home-step {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.home-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* --- Lights --- */
+.home-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.home-scene {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background var(--transition, 150ms ease);
+}
+
+.home-scene--active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--color-on-accent, #fff);
+}
+
+.home-light-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.home-light {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 116px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition, 150ms ease), color var(--transition, 150ms ease);
+}
+
+.home-light--on {
+  /* Fill to the brightness: --level is set on the tile (100% when the light can't dim). */
+  background-color: var(--bg-hover);
+  background-image: linear-gradient(to right, var(--color-brand) var(--level, 100%), transparent var(--level, 100%));
+  border-color: var(--color-brand);
+  color: var(--color-ink);
+}
+
+.home-light:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.home-light-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: inherit;
+  line-height: 1.2;
+}
+
+.home-light-state {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* --- Electricity --- */
+.home-price {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-price-now {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-price-figure {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-price-unit {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.home-price-chip {
+  margin-left: auto;
+  align-self: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-price-chip--cheap {
+  background: var(--color-cat-sage);
+  color: var(--color-ink);
+}
+
+.home-price-chip--normal {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+.home-price-chip--expensive {
+  background: var(--color-cat-coral);
+  color: var(--color-ink);
+}
+
+.home-price-chart {
+  position: relative;
+  padding-bottom: 22px;
+}
+
+.home-price-chart svg {
+  width: 100%;
+  height: 96px;
+  display: block;
+  overflow: visible;
+}
+
+.home-price-chart--compact svg {
+  height: 64px;
+}
+
+.home-price-area {
+  fill: var(--color-brand-text, var(--accent));
+  opacity: 0.12;
+}
+
+.home-price-line {
+  fill: none;
+  stroke: var(--color-brand-text, var(--accent));
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.home-price-now-line {
+  stroke: var(--color-brand-text, var(--accent));
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.home-price-now-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--color-brand-text, var(--accent));
+  box-shadow: 0 0 0 3px var(--bg-surface);
+}
+
+.home-price-best {
+  fill: var(--color-cat-sage);
+  opacity: 0.18;
+}
+
+.home-price-midnight {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.home-price-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+}
+
+.home-price-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.home-runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-run {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name action'
+    'detail detail';
+  gap: 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bg-hover);
+}
+
+.home-run-name {
+  grid-area: name;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.home-run-action {
+  grid-area: action;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-brand-text, var(--accent));
+  font-variant-numeric: tabular-nums;
+}
+
+.home-run-detail {
+  grid-area: detail;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* --- Dashboard card (sidebar width) --- */
+/* More room for the Home card than upstream's 300px sidebar. */
+.dashboard.dashboard--default {
+  grid-template-columns: 1fr 420px;
+}
+
+.home-heating--readonly {
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 10px;
+  color: var(--text-muted);
+}
+
+.home-heating--readonly .home-heating-value {
+  font-size: 40px;
+}
+
+.home-heating--readonly svg {
+  align-self: center;
+}
+
+.home-dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-heating--compact .home-heating-value {
+  font-size: 36px;
+}
+
+.home-heating--compact .home-heating-setpoint {
+  font-size: 26px;
+  min-width: 64px;
+}
+
+.home-heating--compact .home-step {
+  width: 40px;
+  height: 40px;
+}
+
+.home-heating--compact {
+  gap: 12px;
+}
+
+.home-dash-card .home-scenes {
+  margin-bottom: 0;
+  gap: 6px;
+}
+
+.home-dash-card .home-scene {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.home-dash-card .home-light-grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.home-dash-card .home-light {
+  min-height: 0;
+  padding: 10px;
+}
+
+.home-price--compact .home-run {
+  padding: 8px 10px;
+}
+
+.home-price--compact .home-run-name,
+.home-price--compact .home-run-action {
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  .home-view {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+}
+
+/* Fork: Magic Import keeps its processing and privacy notes in the DOM
+   (upstream tests read them) but doesn't show them. */
+.fork-quiet {
+  display: none;
+}
+
+/* Fork: rain outlook under the weather pill */
+.dash-topbar-weather-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-topbar-weather-rain {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.dash-topbar-weather-rain--wet {
+  color: var(--color-brand-text, var(--accent));
+  font-weight: 600;
+}
+
+.weather-today {
+  margin-bottom: 24px;
+}
+
+.weather-hourly-card--wet .weather-hourly-precip {
+  color: var(--color-brand-text, var(--accent));
+  font-weight: 600;
+}
+
+/* Fork: Spotify panel on the Music tab */
+.spotify-panel {
+  width: 100%;
+  margin-top: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.spotify-speakers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spotify-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.spotify-chip--active {
+  border-color: var(--color-brand-text, var(--accent));
+  color: var(--color-brand-text, var(--accent));
+  font-weight: 600;
+}
+
+.spotify-playlists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.spotify-playlist {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: var(--radius-md, 12px);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spotify-playlist svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.spotify-playlist--current {
+  outline: 2px solid var(--color-brand-text, var(--accent));
+}
+
+.spotify-playlist:disabled,
+.spotify-chip:disabled {
+  opacity: 0.6;
+}
+
+.spotify-note {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.spotify-note--error {
+  color: var(--color-danger, #c0392b);
+}
+
+/* Fork: compact light tiles on the dashboard card */
+.home-light-grid--compact,
+.home-dash-card .home-light-grid--compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.home-dash-card .home-light-grid--compact .home-light,
+.home-light-grid--compact .home-light {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+.home-light-grid--compact .home-light svg {
+  flex-shrink: 0;
+}
+
+.home-light-grid--compact .home-light-name {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Tiles can be held without the browser selecting text or opening a menu. */
+.home-light {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+/* Fork: brightness dialog */
+.home-dimmer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.home-dimmer {
+  width: min(420px, calc(100vw - 48px));
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.home-dimmer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.home-dimmer-name {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.home-dimmer-value {
+  font-size: 18px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-dimmer-slider {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--color-brand);
+}
+
+.home-dimmer-done {
+  align-self: flex-end;
+  min-height: 44px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- Front door (fork) --- */
+.home-door { display: flex; flex-direction: column; gap: 16px; }
+.home-door-state { display: flex; align-items: center; gap: 16px; }
+.home-door-icon {
+  flex: none; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--bg-hover); color: var(--text-primary);
+}
+.home-door--ok .home-door-icon { background: color-mix(in srgb, #2e9e5b 16%, transparent); color: #1f7a45; }
+.home-door--warn .home-door-icon { background: color-mix(in srgb, var(--color-brand, #f59e0b) 20%, transparent); color: var(--color-brand-text, #a35c00); }
+.home-door--alert .home-door-icon { background: color-mix(in srgb, #d64545 16%, transparent); color: #b42318; }
+.home-door-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.home-door-lock { font-size: 28px; font-weight: 600; color: var(--text-primary); line-height: 1.1; }
+.home-door-sub { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--text-muted); }
+.home-door--alert .home-door-sub:first-of-type { color: #b42318; font-weight: 600; }
+.home-door-sub--warn { color: #b42318; font-weight: 600; }
+.home-door-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.home-door-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: 999px;
+  border: 0; background: var(--text-primary); color: var(--bg-surface); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
+}
+.home-door-btn:disabled { opacity: 0.45; cursor: default; }
+.home-door-btn--quiet { background: var(--bg-hover); color: var(--text-primary); }
+.home-door-btn--small { min-height: 36px; padding: 0 14px; font-size: 14px; margin-left: auto; }
+.home-door-note { margin: 0; font-size: 15px; color: var(--text-muted); }
+.home-door--compact { flex-direction: row; align-items: center; gap: 8px; font-size: 15px; color: var(--text-primary); }
+.home-door--compact.home-door--ok { color: #1f7a45; }
+.home-door--compact.home-door--alert { color: #b42318; font-weight: 600; }
+.home-door-compact-text { min-width: 0; }
+
+/* --- Heating status (fork) --- */
+.home-heat-status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; padding-top: 16px;
+  border-top: 1px solid var(--border-subtle, var(--border)); font-size: 16px; color: var(--text-secondary, var(--text-muted));
+}
+.home-heat-gap, .home-heat-mode { display: inline-flex; align-items: center; gap: 6px; }
+.home-heat-gap { font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--bg-hover); color: var(--text-primary); }
+.home-heat-gap--over { background: color-mix(in srgb, #e8590c 14%, transparent); color: #b8460a; }
+.home-heat-gap--under { background: color-mix(in srgb, #1c7ed6 14%, transparent); color: #1864ab; }
+.home-heat-status--storing .home-heat-mode { color: #b8460a; }
+.home-heat-status--easing .home-heat-mode, .home-heat-status--easingSoon .home-heat-mode { color: #1864ab; }
+.home-heat-status--problem .home-heat-mode { color: #b42318; font-weight: 600; }
+
+/* --- Door banner on every page (fork) --- */
+.door-alert {
+  display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 14px 18px;
+  border: 0; border-radius: 14px; background: #b42318; color: #fff; font: inherit; font-size: 18px; font-weight: 600;
+  text-align: left; cursor: pointer;
+}
+
+/* Fork: bigger weather on the dashboard */
+.dashboard .dash-topbar-weather { gap: 16px; padding: 14px 22px; border-radius: 18px; }
+.dashboard .dash-topbar-weather-icon { font-size: 52px; }
+.dashboard .dash-topbar-weather-temp { font-size: 48px; font-weight: 700; line-height: 1; }
+.dashboard .dash-topbar-weather-cond { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+.dash-topbar-weather-hilo { font-size: 15px; color: var(--text-muted); }
+.dashboard .dash-topbar-weather-rain { font-size: 15px; }
+.dash-topbar-weather-hours {
+  display: flex; gap: 14px; margin-left: 6px; padding-left: 18px; border-left: 1px solid var(--border-subtle, var(--border));
+}
+.dash-topbar-weather-hour { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 38px; }
+.dash-topbar-weather-hour-time { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.dash-topbar-weather-hour-icon { font-size: 24px; line-height: 1.1; }
+.dash-topbar-weather-hour-temp { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+@media (max-width: 1100px) {
+  .dash-topbar-weather-hours { display: none; }
+}
+.home-door-state .home-door-btn--end { margin-left: auto; }
+.home-scene--goodnight { background: var(--text-primary); color: var(--bg-surface); }
+.home-scenes-note { align-self: center; font-size: 15px; color: var(--text-muted); }
+
+/* Fork: comings and goings on the front door card */
+.home-people { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border-subtle, var(--border)); display: flex; flex-direction: column; gap: 10px; }
+.home-person { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px; font-size: 17px; }
+.home-person-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; background: var(--bg-hover); color: var(--text-muted); text-transform: uppercase; }
+.home-person--home .home-person-avatar { background: color-mix(in srgb, #3b7d4f 16%, transparent); color: #2f6b42; }
+.home-person-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-person-status { color: var(--text-muted); font-size: 15px; white-space: nowrap; }

@@ -23,15 +23,23 @@ import { useAppliedFonts } from './hooks/useAppliedFonts';
 import { ChoresView } from './components/ChoresView';
 import { Leaderboard } from './components/Leaderboard';
 import { Sidebar, SidebarView } from './components/Sidebar';
+import { HomeView } from './components/HomeView';
+import { DoorAlert } from './components/home/DoorAlert';
+import { EDIT_DASHBOARD_EVENT } from './home-control/edit-dashboard';
+import { EDIT_DASHBOARD_FLAG } from './components/DashboardView';
+import { RecipesView } from './components/recipes/RecipesView';
+import type { MealType } from './types/meals';
+
+const DINNER_ONLY: readonly MealType[] = ['Dinner'];
 import { MusicView } from './components/MusicView';
 import { PhotoFrame } from './components/PhotoFrame';
 import { PersistentNowPlaying } from './components/NowPlayingBar';
-import { musicFeatureEnabled } from './display/now-playing';
 import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
 import { ScreenSaver } from './components/ScreenSaver';
 import { NightMode } from './components/NightMode';
 import { GroceryView } from './components/GroceryView';
+import { MealsTabs, type MealsTab } from './components/MealsTabs';
 import { MealsView } from './components/MealsView';
 import { OmniAdd } from './components/OmniAdd';
 import { VoiceAssist } from './components/VoiceAssist';
@@ -315,7 +323,6 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   const { weather } = useWeather(client);
   const music = useMusic(client, connected, settings.musicDefaultPlayer);
-  const musicOn = musicFeatureEnabled(settings.hiddenTabs);
   const {
     chores,
     chartChores,
@@ -377,9 +384,22 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const [showImport, setShowImport] = useState(false);
   const [prefillDate, setPrefillDate] = useState<string | null>(null);
   const [prefillTime, setPrefillTime] = useState<string | null>(null);
+  // Fork: an open recipe keeps the screen on.
+  const [cooking, setCooking] = useState(false);
+  // Fork: Meals and Recipes share one menu item; this is which half shows.
+  const [mealsTab, setMealsTab] = useState<MealsTab>('week');
   const [activeView, setActiveView] = useState<SidebarView>(() =>
     demoInitialView((settings.defaultView as SidebarView) || 'dashboard')
   );
+  // Fork: Settings → Appearance → Edit dashboard.
+  useEffect(() => {
+    const open = () => {
+      try { sessionStorage.setItem(EDIT_DASHBOARD_FLAG, '1'); } catch { /* private mode */ }
+      setActiveView('dashboard');
+    };
+    window.addEventListener(EDIT_DASHBOARD_EVENT, open);
+    return () => window.removeEventListener(EDIT_DASHBOARD_EVENT, open);
+  }, []);
 
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
@@ -817,7 +837,6 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       '3': 'chores',
       '4': 'grocery',
       '5': 'tasks',
-      '6': 'leaderboard',
       '7': 'music',
       '8': 'photos',
       '9': 'timer',
@@ -948,7 +967,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   return (
     <I18nContext.Provider value={i18n}>
     <TimerProvider>
-    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}`}>
+    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}${cooking ? ' beacon--cooking' : ''}`}>
       {/* Kiosk hides the sidebar until the corner gesture (or Escape) reveals it. */}
       {(offerKioskGesture || offerGuestGesture) && (
         <HiddenCornerGesture
@@ -978,6 +997,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
       {/* Main content area */}
       <div className="beacon-main">
+        {activeView !== 'home' && !cooking && (
+          <DoorAlert settings={settings.homeControl} onOpen={() => setActiveView('home')} />
+        )}
         {activeView === 'dashboard' ? (
           <>
             <DashboardView
@@ -1002,11 +1024,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               isDayLoaded={isDayLoaded}
               onPlanMeals={() => setActiveView('meals')}
               groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
+              photoDirectory={settings.photoDirectory}
+              onOpenView={(view) => setActiveView(view)}
               grocyExpiringEnabled={settings.grocyExpiringEnabled}
               grocyMissingEnabled={settings.grocyMissingEnabled}
               guestActive={guest.active}
               homeSensorsEnabled={settings.homeSensorsEnabled}
               homeSensors={settings.homeSensors}
+              homeControl={settings.homeControl}
               grocyEnabled={settings.grocyEnabled}
               connected={connected}
             />
@@ -1047,6 +1072,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onPrevious={music.previous}
             onSetVolume={music.setVolume}
             onSelectPlayer={music.selectPlayer}
+            homeControl={settings.homeControl}
           />
         ) : activeView === 'settings' ? (
           <SettingsView
@@ -1069,10 +1095,21 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             calendars={calendars}
             onEnterFocusMode={handleEnterFocusMode}
           />
+        ) : (activeView === 'meals' || activeView === 'recipes') && (activeView === 'recipes' || mealsTab === 'recipes') ? (
+          <RecipesView
+            getClient={client}
+            aiTaskEntityId={settings.magicImportAiTaskEntity}
+            groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
+            onCooking={setCooking}
+            tabs={<MealsTabs active="recipes" onChange={(tab) => { setMealsTab(tab); setActiveView('meals'); }} />}
+          />
         ) : activeView === 'meals' ? (
           <MealsView
             weekStartsOn={settings.weekStartsOn}
             groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
+            mealTypes={settings.homeControl.dinnerOnly ? DINNER_ONLY : undefined}
+            onCooking={setCooking}
+            tabs={<MealsTabs active="week" onChange={setMealsTab} />}
           />
         ) : activeView === 'grocery' ? (
           <GroceryView
@@ -1090,16 +1127,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           </div>
         ) : activeView === 'weather' ? (
           <WeatherView />
+        ) : activeView === 'home' ? (
+          <HomeView settings={settings.homeControl} onOpenSettings={() => setActiveView('settings')} />
         ) : activeView === 'photos' ? (
           <PhotoFrame
             intervalSeconds={settings.photoInterval}
             photoDirectory={settings.photoDirectory}
-            musicPlayer={musicOn ? music.activePlayer : null}
-            onMusicPlay={() => music.activePlayer && music.play(music.activePlayer.entity_id)}
-            onMusicPause={() => music.activePlayer && music.pause(music.activePlayer.entity_id)}
-            onMusicNext={() => music.activePlayer && music.next(music.activePlayer.entity_id)}
-            onMusicPrevious={() => music.activePlayer && music.previous(music.activePlayer.entity_id)}
-            onMusicSetVolume={(v) => music.activePlayer && music.setVolume(v, music.activePlayer.entity_id)}
+            // Fork: Photos is a clean frame – no music overlay.
             onBack={() => setActiveView('dashboard')}
           />
         ) : (
@@ -1266,13 +1300,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       {/* Screen saver / dim mode */}
       {nightMode}
       <ScreenSaver
-        enabled={settings.screenSaverEnabled}
+        enabled={settings.screenSaverEnabled && !cooking}
         dimTimeoutMin={settings.dimTimeout}
         screenSaverTimeoutMin={settings.screenSaverTimeout}
         mode={settings.screenSaverMode}
         photoDirectory={settings.photoDirectory}
         photoInterval={settings.photoInterval}
         photoTransition={settings.photoTransition}
+        onScreensaver={() => setActiveView('dashboard')}
       />
 
       {/* Demo indicator — only show outside of add-on ingress */}

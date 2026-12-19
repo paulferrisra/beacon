@@ -17,6 +17,8 @@ import './styles/voice-assist.css';
 import './styles/magic-import.css';
 import './styles/settings.css';
 import './styles/weather.css';
+import './styles/home.css';
+import './styles/recipes.css';
 import './styles/focus.css';
 import { initNativeBridge } from './native';
 import { applyStoredTheme } from './hooks/useTheme';

@@ -7,10 +7,12 @@
  */
 export const HIDEABLE_TABS = [
   'dashboard',
+  'home',
   'calendar',
   'chores',
   'grocery',
   'meals',
+  'recipes',
   'tasks',
   'leaderboard',
   'music',

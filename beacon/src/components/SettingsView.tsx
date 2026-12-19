@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { EDIT_DASHBOARD_EVENT } from '../home-control/edit-dashboard';
 import { useTheme } from '../hooks/useTheme';
 import {
   Settings as SettingsIcon,
@@ -48,13 +49,17 @@ import { DailyResetTimeField } from './DailyResetTimeField';
 import { PhotoSourceSettings } from './PhotoSourceSettings';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
 import { EntityPicker } from './cards/EntityPicker';
+import { HomeControlSettingsGroup } from './HomeControlSettings';
 import { PRIVILEGE_DOMAINS } from '../api/chore-privileges';
 import { guestPinProblem } from '../display/guest-mode';
 import { familyPinConfigured, normalizePin } from '../display/hidden-gesture';
 import { verifyFamilyPin } from '../api/verify-pin';
 import { IntercomSettings } from './IntercomSettings';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
-import { NAV_ITEMS as SIDEBAR_TABS } from './Sidebar';
+import { IN_OTHER_VIEWS, NAV_ITEMS as ALL_SIDEBAR_TABS } from './Sidebar';
+
+// Fork: the leaderboard and recipes live inside Chores and Meals, so they aren't menu items to hide.
+const SIDEBAR_TABS = ALL_SIDEBAR_TABS.filter((item) => !IN_OTHER_VIEWS.has(item.id));
 import { VoiceSetupSettings } from './VoiceSetupSettings';
 import { holdToTalkAvailable } from '../voice/assist';
 
@@ -274,6 +279,7 @@ interface MemberForm {
   kidSavingsName: string;
   kidSavingsAmount: string;
   kidSavingsImage: string;
+  birthday: string;
 }
 
 const EMPTY_FORM: MemberForm = {
@@ -295,6 +301,7 @@ const EMPTY_FORM: MemberForm = {
   kidSavingsName: '',
   kidSavingsAmount: '',
   kidSavingsImage: '',
+  birthday: '',
 };
 
 // ---------------------------------------------------------------------------
@@ -421,6 +428,7 @@ export function SettingsView({
       kidSavingsName: member.kidSavingsGoal?.name ?? '',
       kidSavingsAmount: member.kidSavingsGoal ? (member.kidSavingsGoal.amount_cents / 100).toFixed(2) : '',
       kidSavingsImage: member.kidSavingsGoal?.image ?? '',
+      birthday: member.birthday ?? '',
     });
     setEditingMember(member.id);
     setMemberFormMode('edit');
@@ -444,6 +452,7 @@ export function SettingsView({
       avatar: memberForm.avatar,
       color: memberForm.color,
       role: memberForm.role,
+      birthday: /^\d{4}-\d{2}-\d{2}$/.test(memberForm.birthday) ? memberForm.birthday : undefined,
       privilegeEntityId: memberForm.role === 'child' && memberForm.privilegeEntityId
         ? memberForm.privilegeEntityId
         : undefined,
@@ -863,6 +872,28 @@ export function SettingsView({
             onChange={(v) => onUpdateSettings({ advancedDashboard: v })}
           />
         </div>
+        {/* Fork: keep a custom dashboard but hide its Edit button on the frame. */}
+        {settings.advancedDashboard && (
+          <>
+            <div className="settings-row">
+              <div className="settings-row-label">{t('settings.appearance.hideDashboardEdit')}</div>
+              <Toggle
+                checked={settings.homeControl.hideDashboardEdit}
+                onChange={(v) => onUpdateSettings({ homeControl: { ...settings.homeControl, hideDashboardEdit: v } })}
+              />
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-label">{t('settings.appearance.editDashboardLabel')}</div>
+              <button
+                type="button"
+                className="settings-btn"
+                onClick={() => window.dispatchEvent(new CustomEvent(EDIT_DASHBOARD_EVENT))}
+              >
+                {t('dashboard.editDashboard')}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </>
   );
@@ -1254,6 +1285,20 @@ export function SettingsView({
                 { value: 'child', label: t('settings.family.child') },
               ]}
               onChange={(v) => setMemberForm((f) => ({ ...f, role: v }))}
+            />
+          </div>
+          <div className="settings-row">
+            <div>
+              <div className="settings-row-label">{t('settings.family.birthdayLabel')}</div>
+              <div className="settings-row-sublabel">{t('settings.family.birthdaySublabel')}</div>
+            </div>
+            <input
+              type="date"
+              className="settings-input"
+              value={memberForm.birthday}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={(e) => setMemberForm((f) => ({ ...f, birthday: e.target.value }))}
+              aria-label={t('settings.family.birthdayLabel')}
             />
           </div>
           <div className="settings-row" style={{ alignItems: 'flex-start' }}>
@@ -1798,6 +1843,11 @@ export function SettingsView({
         </div>
       </div>
 
+      <HomeControlSettingsGroup
+        value={settings.homeControl}
+        onChange={(homeControl) => onUpdateSettings({ homeControl })}
+      />
+
       <HomeSensorsSettings
         enabled={settings.homeSensorsEnabled}
         sensors={settings.homeSensors}
@@ -1863,6 +1913,17 @@ export function SettingsView({
       </div>
 
       <MealieIntegrationStatus />
+
+      <div className="settings-group">
+        <div className="settings-group-title">{t('settings.meals.title')}</div>
+        <div className="settings-row">
+          <div className="settings-row-label">{t('settings.meals.dinnerOnly')}</div>
+          <Toggle
+            checked={settings.homeControl.dinnerOnly}
+            onChange={(v) => onUpdateSettings({ homeControl: { ...settings.homeControl, dinnerOnly: v } })}
+          />
+        </div>
+      </div>
 
       <div className="settings-group">
         <div className="settings-group-title">{t('settings.integrations.groceryTitle')}</div>

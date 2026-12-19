@@ -209,6 +209,11 @@ describe('proxySettingsFromStore', () => {
       musicPlayers: ['media_player.living_room', 'media_player.kitchen'],
       toggleEntities: ['light.kitchen', 'switch.fan', 'light.legacy'],
       privilegeEntities: ['switch.ada_wifi'],
+      homeLights: [],
+      homeScenes: [],
+      homeTargets: [],
+      homeSpotify: [],
+      homeLocks: [],
     });
   });
 
@@ -230,10 +235,96 @@ describe('proxySettingsFromStore', () => {
 
   it('allows nothing entity-scoped when the store is empty', () => {
     const scope = proxySettingsFromStore({});
-    expect(scope).toEqual({ musicPlayers: [], toggleEntities: [], privilegeEntities: [] });
+    expect(scope).toEqual({
+      musicPlayers: [], toggleEntities: [], privilegeEntities: [], homeLights: [], homeScenes: [], homeTargets: [], homeSpotify: [], homeLocks: [],
+    });
     expect(decision('GET', '/api/states', null, scope).allowed).toBe(true);
     expect(decision('POST', '/api/services/todo/get_items', { entity_id: 'todo.grocery' }, scope).allowed).toBe(true);
     expectDenied('POST', '/api/services/light/toggle', { entity_id: 'light.kitchen' }, scope);
     expectDenied('POST', '/api/services/media_player/media_play', { entity_id: 'media_player.living_room' }, scope);
+  });
+});
+
+describe('Home page entities (fork)', () => {
+  const store = {
+    beaconSettings: {
+      homeControl: {
+        lights: ['light.kok', 'switch.lampa'],
+        scenes: ['scene.middag'],
+        heatingTarget: 'number.pumpsteer_target_temperature',
+      },
+    },
+  };
+
+  it('lets picked lights and switches toggle and dim', () => {
+    expectAllowed('POST', '/api/services/light/toggle', { entity_id: 'light.kok' }, store);
+    expectAllowed('POST', '/api/services/light/turn_on', { entity_id: 'light.kok', brightness_pct: 40 }, store);
+    expectAllowed('POST', '/api/services/switch/turn_off', { entity_id: 'switch.lampa' }, store);
+  });
+
+  it('activates picked scenes and sets the picked heating target only', () => {
+    expectAllowed('POST', '/api/services/scene/turn_on', { entity_id: 'scene.middag' }, store);
+    expectAllowed('POST', '/api/services/number/set_value', {
+      entity_id: 'number.pumpsteer_target_temperature',
+      value: 21.5,
+    }, store);
+    expectDenied('POST', '/api/services/number/set_value', { entity_id: 'number.other', value: 1 }, store);
+    expectDenied('POST', '/api/services/scene/turn_on', { entity_id: 'scene.other' }, store);
+  });
+
+  it('refuses unpicked entities, cross-domain tricks and area targets', () => {
+    expectDenied('POST', '/api/services/light/toggle', { entity_id: 'light.sovrum' }, store);
+    expectDenied('POST', '/api/services/light/toggle', { entity_id: 'switch.lampa' }, store);
+    expectDenied('POST', '/api/services/light/turn_on', { entity_id: 'light.kok', area_id: 'kok' }, store);
+    expectDenied('POST', '/api/services/lock/unlock', { entity_id: 'light.kok' }, store);
+  });
+
+  it('allows nothing when Home is not set up', () => {
+    expectDenied('POST', '/api/services/light/toggle', { entity_id: 'light.kok' }, { beaconSettings: {} });
+  });
+});
+
+describe('Front door (fork)', () => {
+  const store = { beaconSettings: { homeControl: { lock: 'lock.ytterdorr', goodnightScene: 'scene.allt_av' } } };
+
+  it('locks the picked lock and runs the Goodnight scene', () => {
+    expectAllowed('POST', '/api/services/lock/lock', { entity_id: 'lock.ytterdorr' }, store);
+    expectAllowed('POST', '/api/services/scene/turn_on', { entity_id: 'scene.allt_av' }, store);
+  });
+
+  it('never unlocks or opens, and leaves other locks alone', () => {
+    expectDenied('POST', '/api/services/lock/unlock', { entity_id: 'lock.ytterdorr' }, store);
+    expectDenied('POST', '/api/services/lock/open', { entity_id: 'lock.ytterdorr' }, store);
+    expectDenied('POST', '/api/services/lock/lock', { entity_id: 'lock.garage' }, store);
+  });
+});
+
+describe('Spotify panel (fork)', () => {
+  const store = { beaconSettings: { homeControl: { spotifyPlayer: 'media_player.spotify_familj' } } };
+  const uri = 'spotify:playlist:37i9dQZF1DXcBWIGoYBM5M';
+
+  it('moves, refreshes and plays on the picked Spotify player', () => {
+    expectAllowed('POST', '/api/services/media_player/select_source', { entity_id: 'media_player.spotify_familj', source: 'Hela huset' }, store);
+    expectAllowed('POST', '/api/services/homeassistant/update_entity', { entity_id: 'media_player.spotify_familj' }, store);
+    expectAllowed('POST', '/api/services/media_player/play_media', {
+      entity_id: 'media_player.spotify_familj', media_content_id: uri, media_content_type: 'playlist',
+    }, store);
+    expectAllowed('POST', '/api/services/media_player/media_pause', { entity_id: 'media_player.spotify_familj' }, store);
+  });
+
+  it('refuses other players, other media and other refreshes', () => {
+    expectDenied('POST', '/api/services/media_player/play_media', {
+      entity_id: 'media_player.kitchen', media_content_id: uri, media_content_type: 'playlist',
+    }, store);
+    expectDenied('POST', '/api/services/media_player/play_media', {
+      entity_id: 'media_player.spotify_familj', media_content_id: 'http://example.com/a.mp3', media_content_type: 'music',
+    }, store);
+    expectDenied('POST', '/api/services/media_player/play_media', {
+      entity_id: 'media_player.spotify_familj', media_content_id: uri, media_content_type: 'album',
+    }, store);
+    expectDenied('POST', '/api/services/homeassistant/update_entity', { entity_id: 'light.kok' }, store);
+    expectDenied('POST', '/api/services/homeassistant/restart', { entity_id: 'media_player.spotify_familj' }, store);
+    expectDenied('POST', '/api/services/media_player/select_source', { entity_id: 'media_player.spotify_familj', source: 'x', area_id: 'kok' }, store);
+    expectDenied('POST', '/api/services/media_player/select_source', { entity_id: 'media_player.spotify_familj', source: 'x' }, {});
   });
 });

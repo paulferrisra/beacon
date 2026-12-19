@@ -6,6 +6,7 @@ import { BeaconRecipe, DayMenu, MealPlanEntry, MealType } from './meals';
 import type { TaskmateUser } from './taskmate';
 import type { TranslationKey } from '../i18n/translations/en';
 import type { HomeSensorPick } from '../home-sensors/types';
+import type { HomeControlSettings } from '../home-control/settings';
 
 export interface TodoItem {
   uid: string;
@@ -112,10 +113,18 @@ export interface DashboardCardContext {
   /** Settings → Integrations. Off until a parent enables the card. */
   homeSensorsEnabled: boolean;
   homeSensors: HomeSensorPick[];
+  /** Fork: Settings → Home page, for the Home card. */
+  homeControl?: HomeControlSettings;
   /** Home Assistant is reachable. Shopping cards use this only when Grocy is on. */
   connected?: boolean;
   /** Settings → Integrations → Grocy. Off leaves the shopping card on HA todo lists. */
   grocyEnabled?: boolean;
+  /** Fork: the shopping list the shopping glance card counts. */
+  groceryListId?: string;
+  /** Fork: Home Assistant media folder for the photo card. */
+  photoDirectory?: string;
+  /** Fork: opens another view (chores, shopping, photos) from a dashboard card. */
+  onOpenView?: (view: 'chores' | 'grocery' | 'photos') => void;
 }
 
 export interface DashboardCardProps {

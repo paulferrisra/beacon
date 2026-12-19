@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   LayoutDashboard,
+  House,
   Calendar,
   ListChecks,
   ShoppingCart,
@@ -11,11 +12,10 @@ import {
   Settings,
   Timer as TimerIcon,
   CloudSun,
-  UtensilsCrossed,
+  ChefHat, UtensilsCrossed,
   MoreHorizontal,
   X,
 } from 'lucide-react';
-import beaconIcon from '../assets/beacon-app-icon.svg';
 import { useTranslation, type TranslationKey } from '../i18n';
 import { isTabHidden, splitMobileTabs, type HideableTab } from '../display/hidden-tabs';
 
@@ -40,17 +40,24 @@ export interface NavItem {
   labelKey: TranslationKey;
 }
 
+/** Fork: views reached from inside another view rather than the menu. */
+export const IN_OTHER_VIEWS = new Set<SidebarView>(['leaderboard', 'recipes']);
+
 export const NAV_ITEMS: NavItem[] = [
+  // Fork: to-do sits with chores; the timer sits under meals. Recipes and the
+  // leaderboard live inside Meals and Chores, so the menu skips them.
   { id: 'dashboard', icon: <LayoutDashboard size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.dashboard' },
+  { id: 'home', icon: <House size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.home' },
   { id: 'calendar', icon: <Calendar size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.calendar' },
   { id: 'chores', icon: <ListChecks size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.chores' },
+  { id: 'tasks', icon: <ClipboardList size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.tasks' },
   { id: 'grocery', icon: <ShoppingCart size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.grocery' },
   { id: 'meals', icon: <UtensilsCrossed size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.meals' },
-  { id: 'tasks', icon: <ClipboardList size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.tasks' },
+  { id: 'timer', icon: <TimerIcon size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.timer' },
+  { id: 'recipes', icon: <ChefHat size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.recipes' },
   { id: 'leaderboard', icon: <Trophy size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.leaderboard' },
   { id: 'music', icon: <Music size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.music' },
   { id: 'photos', icon: <Image size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.photos' },
-  { id: 'timer', icon: <TimerIcon size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.timer' },
   { id: 'weather', icon: <CloudSun size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.weather' },
 ];
 
@@ -64,7 +71,8 @@ export function Sidebar({
   const { t } = useTranslation();
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
-  const navItems = NAV_ITEMS.filter((item) => !isTabHidden(hiddenTabs, item.id));
+  // Fork: the leaderboard lives on Chores and recipes on Meals, not in the menu.
+  const navItems = NAV_ITEMS.filter((item) => !IN_OTHER_VIEWS.has(item.id) && !isTabHidden(hiddenTabs, item.id));
   const mobileSplit = splitMobileTabs(navItems.map((item) => item.id));
   const mobileTabItems = navItems.filter((item) => mobileSplit.bar.includes(item.id));
   const mobileOverflowItems = navItems.filter((item) => mobileSplit.more.includes(item.id));
@@ -83,10 +91,6 @@ export function Sidebar({
         aria-label={t('nav.mainNavigation')}
         style={position === 'bottom' ? { display: 'none' } : undefined}
       >
-        {/* Beacon logo */}
-        <div className="sidebar-logo">
-          <img src={beaconIcon} alt="Beacon" width={32} height={32} />
-        </div>
 
         {/* Main nav icons */}
         <div className="sidebar-nav-group">

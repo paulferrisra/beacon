@@ -152,11 +152,17 @@ export function EntityPicker({ value, onChange, id, domains: domainAllowList, em
 interface EntityMultiPickerProps {
   selectedIds: string[];
   onToggle: (entityId: string) => void;
+  /** Only list these domains (fork). */
+  domains?: readonly string[];
 }
 
 /** Checkbox list for card fields that accept several entities. */
-export function EntityMultiPicker({ selectedIds, onToggle }: EntityMultiPickerProps) {
-  const options = useEntityOptions();
+export function EntityMultiPicker({ selectedIds, onToggle, domains: domainAllowList }: EntityMultiPickerProps) {
+  const allOptions = useEntityOptions();
+  const options = useMemo(
+    () => (domainAllowList ? allOptions.filter((option) => domainAllowList.includes(option.domain)) : allOptions),
+    [allOptions, domainAllowList],
+  );
   const domains = useDomains(options);
   const [search, setSearch] = useState('');
   const [domain, setDomain] = useState('');

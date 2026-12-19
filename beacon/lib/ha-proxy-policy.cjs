@@ -50,6 +50,38 @@ const MUSIC_SERVICES = new Set([
 /** HaToggleCard calls toggle. Chore privileges call turn_on and turn_off. */
 const CONTROL_SERVICES = new Set(['toggle', 'turn_on', 'turn_off']);
 
+/**
+ * Home page (fork): lights and switches toggle, scenes activate, and the
+ * heating target takes a new value. Each only for the entities picked under
+ * Settings → Home.
+ */
+const HOME_LIGHT_SERVICES = new Set(['toggle', 'turn_on', 'turn_off']);
+const HOME_LIGHT_DOMAINS = new Set(['light', 'switch']);
+const HOME_TARGET_DOMAINS = new Set(['number', 'input_number']);
+
+/**
+ * Fork: the Music tab's Spotify panel. Only on the Spotify player picked in
+ * Settings: move playback to a speaker, refresh the entity, and play a
+ * spotify: URI. The rest of the Spotify player's controls are music services.
+ */
+const SPOTIFY_URI = /^spotify:(playlist|album|artist|track):[A-Za-z0-9]{10,40}$/;
+const SPOTIFY_TYPES = new Set(['playlist', 'album', 'artist', 'track']);
+
+function spotifyCallAllowed(domain, service, ids, body, settings) {
+  const player = settings.homeSpotify && settings.homeSpotify[0];
+  if (!player || !ids.every((id) => id === player)) return false;
+  if (domain === 'homeassistant') return service === 'update_entity';
+  if (domain !== 'media_player') return false;
+  if (service === 'select_source') return typeof body.source === 'string' && body.source.length <= 100;
+  if (service === 'play_media') {
+    return typeof body.media_content_id === 'string'
+      && SPOTIFY_URI.test(body.media_content_id)
+      && SPOTIFY_TYPES.has(body.media_content_type)
+      && body.media_content_id.split(':')[1] === body.media_content_type;
+  }
+  return false;
+}
+
 /** Service-data keys that would affect more than the named entities. */
 const WIDENING_KEYS = ['area_id', 'device_id', 'label_id', 'floor_id'];
 
@@ -176,6 +208,23 @@ function proxySettingsFromStore(store = {}) {
     }
   }
 
+  const homeLights = [];
+  const homeScenes = [];
+  const homeTargets = [];
+  const home = beaconSettings.homeControl && typeof beaconSettings.homeControl === 'object'
+    ? beaconSettings.homeControl
+    : {};
+  if (Array.isArray(home.lights)) for (const id of home.lights) addEntity(homeLights, id);
+  if (Array.isArray(home.scenes)) for (const id of home.scenes) addEntity(homeScenes, id);
+  addEntity(homeTargets, home.heatingTarget);
+  // Fork: Goodnight runs its scene; the front door may be locked, never unlocked.
+  addEntity(homeScenes, home.goodnightScene);
+  const homeLocks = [];
+  addEntity(homeLocks, home.lock);
+  const homeSpotify = [];
+  addEntity(homeSpotify, home.spotifyPlayer);
+  addEntity(musicPlayers, home.spotifyPlayer);
+
   const members = Array.isArray(store.familyMembers) ? store.familyMembers : [];
   for (const member of members) {
     if (!member || typeof member !== 'object') continue;
@@ -186,6 +235,11 @@ function proxySettingsFromStore(store = {}) {
     musicPlayers: unique(musicPlayers),
     toggleEntities: unique(toggleEntities),
     privilegeEntities: unique(privilegeEntities),
+    homeLights: unique(homeLights),
+    homeScenes: unique(homeScenes),
+    homeTargets: unique(homeTargets),
+    homeSpotify: unique(homeSpotify),
+    homeLocks: unique(homeLocks),
   };
 }
 
@@ -198,7 +252,9 @@ function asEntityList(value) {
 
 function normalizeSettings(settings) {
   if (!settings || typeof settings !== 'object') {
-    return { musicPlayers: [], toggleEntities: [], privilegeEntities: [] };
+    return {
+      musicPlayers: [], toggleEntities: [], privilegeEntities: [], homeLights: [], homeScenes: [], homeTargets: [], homeSpotify: [], homeLocks: [],
+    };
   }
   if (
     Object.prototype.hasOwnProperty.call(settings, 'beaconSettings')
@@ -213,6 +269,11 @@ function normalizeSettings(settings) {
     musicPlayers: unique(musicPlayers),
     toggleEntities: asEntityList(settings.toggleEntities),
     privilegeEntities: asEntityList(settings.privilegeEntities),
+    homeLights: asEntityList(settings.homeLights),
+    homeScenes: asEntityList(settings.homeScenes),
+    homeTargets: asEntityList(settings.homeTargets),
+    homeSpotify: asEntityList(settings.homeSpotify),
+    homeLocks: asEntityList(settings.homeLocks),
   };
 }
 
@@ -261,7 +322,19 @@ function entityIdsFromBody(body) {
   return ids;
 }
 
+function homeEntitiesAllowed(domain, service, ids, settings) {
+  let allowed = null;
+  if (HOME_LIGHT_DOMAINS.has(domain) && HOME_LIGHT_SERVICES.has(service)) allowed = settings.homeLights;
+  else if (domain === 'scene' && service === 'turn_on') allowed = settings.homeScenes;
+  else if (HOME_TARGET_DOMAINS.has(domain) && service === 'set_value') allowed = settings.homeTargets;
+  else if (domain === 'lock' && service === 'lock') allowed = settings.homeLocks;
+  if (!allowed || allowed.length === 0) return false;
+  const set = new Set(allowed);
+  return ids.every((id) => id.split('.')[0] === domain && set.has(id));
+}
+
 function entitiesAllowed(domain, service, ids, settings) {
+  if (homeEntitiesAllowed(domain, service, ids, settings)) return true;
   const musicService = domain === 'media_player' && MUSIC_SERVICES.has(service);
   const controlService = CONTROL_SERVICES.has(service) && !BLOCKED_DOMAINS.has(domain);
   if (!musicService && !controlService) return false;
@@ -280,6 +353,10 @@ function evaluateService(method, rawUrl, pathname, query, parsedBody, settings) 
   if (!match) return deny(method, rawUrl);
   const domain = match[1];
   const service = match[2];
+  // Fork: Spotify panel calls. homeassistant.update_entity is in no other
+  // list, so this is the only way it gets through.
+  const spotifyIds = entityIdsFromBody(parsedBody);
+  if (spotifyIds && spotifyCallAllowed(domain, service, spotifyIds, parsedBody, settings)) return allow();
   if (BLOCKED_DOMAINS.has(domain)) return deny(method, rawUrl);
   const name = `${domain}.${service}`;
   if (UNSCOPED_SERVICES.has(name)) return allow();

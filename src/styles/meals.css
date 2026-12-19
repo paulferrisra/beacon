@@ -242,3 +242,30 @@
     min-width: 96px;
   }
 }
+
+/* Fork: Meals | Recipes switch in place of the page title. */
+.meals-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-secondary, rgba(0, 0, 0, 0.05));
+  flex: none;
+}
+.meals-tab {
+  border: 0;
+  background: transparent;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary, var(--text-muted));
+  cursor: pointer;
+  min-height: 40px;
+}
+.meals-tab--active {
+  background: var(--bg-card, #fff);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}

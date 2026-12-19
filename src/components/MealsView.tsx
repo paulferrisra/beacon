@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type React from 'react';
 import { addDays } from 'date-fns';
 import { useLocalCalendarDay, useTodayAnchor } from '../hooks/useLocalCalendarDay';
 import { addCalendarDays, localDayKey } from '../api/date-keys';
@@ -10,10 +11,17 @@ import { mealieEntryCoversDay } from '../api/mealie';
 import { MEAL_TYPES, type MealType } from '../types/meals';
 import { MealSlotEditor } from './meals/MealSlotEditor';
 import { MealieMealRow } from './meals/MealieMealRow';
+import { DinnerWeek } from './dinners/DinnerWeek';
 
 interface MealsViewProps {
   weekStartsOn?: 0 | 1;
   groceryListId?: string;
+  /** Fork: which rows to show (Settings → Meal plan → Dinner only). */
+  mealTypes?: readonly MealType[];
+  /** Fork: true while a planned dinner is open in the cook view. */
+  onCooking?: (cooking: boolean) => void;
+  /** Fork: the Meals | Recipes switch, shown in place of the title. */
+  tabs?: React.ReactNode;
 }
 
 function weekDateKeys(anchor: Date, weekStartsOn: 0 | 1): string[] {
@@ -31,7 +39,7 @@ function formatDayKey(dayKey: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 }
 
-export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' }: MealsViewProps) {
+export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping', mealTypes = MEAL_TYPES, onCooking, tabs }: MealsViewProps) {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : lang;
   const {
@@ -62,7 +70,7 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
   return (
     <section className="meals-view">
       <header className="meals-view-header">
-        <h1>{t('meals.title')}</h1>
+        {tabs ?? <h1>{t('meals.title')}</h1>}
         <div className="meals-view-nav">
           <button type="button" onClick={() => setWeekOffset((value) => value - 1)} aria-label={t('meals.previousWeek')}>
             ‹
@@ -75,6 +83,21 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
           </button>
         </div>
       </header>
+      {/* Fork: dinner-only households get week cards instead of the grid. */}
+      {mealTypes.length === 1 && mealTypes[0] === 'Dinner' ? (
+        <DinnerWeek
+          dates={dates}
+          today={today}
+          locale={locale}
+          entries={entries}
+          plannerRecipes={recipes}
+          upsertMeal={upsertMeal}
+          deleteMeal={deleteMeal}
+          groceryListId={groceryListId}
+          onCooking={onCooking}
+          onShiftWeek={(weeks) => setWeekOffset((value) => value + weeks)}
+        />
+      ) : (
       <div className="meals-grid-wrap">
         <table className="meals-grid">
           <thead>
@@ -88,7 +111,7 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
             </tr>
           </thead>
           <tbody>
-            {MEAL_TYPES.map((mealType) => (
+            {mealTypes.map((mealType) => (
               <tr key={mealType}>
                 <th scope="row">{mealTypeLabel(mealType)}</th>
                 {dates.map((date) => {
@@ -126,6 +149,7 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
           </tbody>
         </table>
       </div>
+      )}
       {mealie.unavailable && (
         <p className="meals-mealie-note">{t('meals.mealieUnavailable')}</p>
       )}

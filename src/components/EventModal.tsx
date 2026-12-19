@@ -2,6 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { format, parseISO, addMonths } from 'date-fns';
 import { CalendarEvent, CalendarInfo, RecurrenceFrequency } from '../types';
 import { useTranslation } from '../i18n';
+import { localDayKey } from '../api/date-keys';
+import { countdownFor } from '../countdowns/model';
+import { setCountdown, useCountdowns } from '../countdowns/useCountdowns';
 
 interface EventModalProps {
   event: CalendarEvent | null;
@@ -127,6 +130,13 @@ export function EventModal({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Fork: "Count down to this", matched to the event by title and first day.
+  const countdowns = useCountdowns();
+  const original = event ? { title: event.title, date: localDayKey(event.start) } : undefined;
+  const hadCountdown = !!(original && countdownFor(countdowns, original.title, original.date));
+  const [countdown, setCountdownOn] = useState<boolean | null>(null);
+  const countdownOn = countdown ?? hadCountdown;
+
   // Whether the user has manually edited the end date/time in this session.
   // While false, changing the start auto-shifts the end to preserve the
   // event's original duration. Once the user touches the end fields
@@ -242,6 +252,9 @@ export function EventModal({
     setSubmitting(true);
     try {
       await onSave(form.calendarId, form);
+      if (countdownOn || hadCountdown) {
+        await setCountdown(form.summary, form.startDate, countdownOn, original).catch(() => {});
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t('eventModal.errorSaveFailed'));
     } finally {
@@ -259,6 +272,7 @@ export function EventModal({
     setSubmitting(true);
     try {
       await onDelete(event.calendarId, event.id);
+      if (hadCountdown && original) await setCountdown(original.title, original.date, false).catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : t('eventModal.errorDeleteFailed'));
     } finally {
@@ -398,6 +412,20 @@ export function EventModal({
                 />
               </div>
             )}
+
+            <div className="form-field form-field--toggle">
+              <label className="form-label" htmlFor="event-countdown">{t('eventModal.countdown')}</label>
+              <button
+                id="event-countdown"
+                type="button"
+                className={`toggle ${countdownOn ? 'toggle--on' : ''}`}
+                onClick={() => setCountdownOn(!countdownOn)}
+                role="switch"
+                aria-checked={countdownOn}
+              >
+                <span className="toggle-knob" />
+              </button>
+            </div>
 
             <div className="form-field">
               <label className="form-label" htmlFor="event-desc">{t('eventModal.descriptionLabel')}</label>

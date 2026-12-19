@@ -68,6 +68,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `photoTransition` | Transition Style | `'fade' / 'slide'` | fade | How the photo frame moves between pictures. |
 | `homeSensorsEnabled` | Home sensors card | `boolean` | false | Show the Home sensors dashboard card. Off until enabled, so existing dashboards stay as they are. Add the card in dashboard edit mode. It is not part of the Family or Classic presets, it is hidden from guests, and it is not on Kid Display. |
 | `homeSensors` | Sensors | `HomeSensorPick[]` | [] | Entities to show, each with an optional friendly name and icon. Empty until you pick them. The picker lists only entities the Home Assistant token can read. A reading that has not been updated for 3 hours is shown as stale instead of the last value. |
+| `homeControl` | Home page | `HomeControlSettings` | {"lights":[],"scenes":[],"indoorTemp":"","heatingTarget":"","priceSensor":"","appliances":[{"name":"Dishwasher","minutes":120,"mode":"start"},{"name":"Washing machine","minutes":120,"mode":"finish"}],"spotifyPlayer":"","playlists":[],"dinnerOnly":false,"heatingStatus":"","lock":"","doorSensor":"","goodnightScene":"","hideDashboardEdit":false,"people":[],"emailImport":{"calendar":"","senders":[]}} | Fork: what the Home tab shows. Lights and switches, scenes, the indoor temperature sensor, the heating target number (PumpSteer), the Nord Pool price sensor, and appliances with run lengths for the best-time-to-run list. The server only lets the browser switch the entities picked here. |
 
 ### Dashboard
 

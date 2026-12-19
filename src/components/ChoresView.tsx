@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Chore, FamilyMember, STAR_CURRENCY, UNCREDITED_MEMBER_ID, formatChoreValue } from '../types/family';
 import { ChoreCard } from './ChoreCard';
+import { ChoresLeaderboard } from './Leaderboard';
 import { StreakBadge } from './StreakBadge';
 import { useChores } from '../hooks/useChores';
 import { useFamily } from '../hooks/useFamily';
@@ -315,6 +316,7 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
         </div>
       ) : (
         <>
+          <ChoresLeaderboard />
           {unassignedChores.length > 0 && (
             <section className="chores-unassigned-section">
               <h2 className="chores-section-title">{t('chores.openChores')}</h2>

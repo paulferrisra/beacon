@@ -31,6 +31,9 @@ function cellHeightFor(height: number, rows: number): number {
 }
 
 /** Width/height (in grid units) to seed a newly added card with, based on its registry default size. */
+/** Fork: taller first height for cards that need it in the sidebar. */
+const FORK_SIDEBAR_ROWS: Record<string, number> = { home: 18, people: 4, photo: 5, 'next-up': 4, 'chore-rings': 3, 'shopping-glance': 3 };
+
 function defaultSpanFor(region: DashboardRegion, size: DashboardCard['size']): { w: number; h: number } {
   if (region === 'topbar') return { w: 12, h: 2 };
   if (region === 'sidebar') return { w: SIDEBAR_GRID_COLUMNS, h: size === 'sm' ? 3 : 5 };
@@ -106,8 +109,10 @@ export function DashboardGridStack({ region, cards, context, editMode, onChange 
     const grid = GridStack.init(
       {
         column: columnCount,
+        // Fork: 56 (was 48) so the default two rows hold the weather card's
+        // hourly forecast without clipping it.
         cellHeight: growsWithContent
-          ? 48
+          ? 56
           : containerRef.current.clientHeight
             ? cellHeightFor(containerRef.current.clientHeight, rowCount)
             : 40,
@@ -178,7 +183,7 @@ export function DashboardGridStack({ region, cards, context, editMode, onChange 
         x: c.layout?.x,
         y: c.layout?.y,
         w: sizeHint?.w ?? c.layout?.w ?? defaultSpanFor(region, c.size).w ?? DEFAULT_W,
-        h: sizeHint?.h ?? c.layout?.h ?? defaultSpanFor(region, c.size).h ?? DEFAULT_H,
+        h: sizeHint?.h ?? c.layout?.h ?? (region === 'sidebar' ? FORK_SIDEBAR_ROWS[c.type] : undefined) ?? defaultSpanFor(region, c.size).h ?? DEFAULT_H,
         autoPosition: !c.layout,
       };
       grid.makeWidget(el, widget);
@@ -198,7 +203,9 @@ export function DashboardGridStack({ region, cards, context, editMode, onChange 
       size: definition.defaultSize,
       config: { ...definition.defaultConfig },
     };
-    pendingSizeRef.current.set(newCard.id, defaultSpanFor(region, definition.defaultSize));
+    const span = defaultSpanFor(region, definition.defaultSize);
+    const forkRows = region === 'sidebar' ? FORK_SIDEBAR_ROWS[definition.type] : undefined;
+    pendingSizeRef.current.set(newCard.id, forkRows ? { ...span, h: forkRows } : span);
     onChange([...cardsRef.current, newCard]);
     setPickerOpen(false);
   };

@@ -71,6 +71,10 @@ const COPY = {
     labelKey: 'settings.integrations.homeSensorsListLabel',
     description: 'Entities to show, each with an optional friendly name and icon. Empty until you pick them. The picker lists only entities the Home Assistant token can read. A reading that has not been updated for 3 hours is shown as stale instead of the last value.',
   },
+  homeControl: {
+    labelKey: 'settings.home.title',
+    description: 'Fork: what the Home tab shows. Lights and switches, scenes, the indoor temperature sensor, the heating target number (PumpSteer), the Nord Pool price sensor, and appliances with run lengths for the best-time-to-run list. The server only lets the browser switch the entities picked here.',
+  },
   dashboardLayout: { labelKey: 'settings.general.layoutLabel', descriptionKey: 'settings.general.layoutSublabel' },
   advancedDashboard: { labelKey: 'settings.appearance.advancedDashboardLabel', descriptionKey: 'settings.appearance.advancedDashboardSublabel' },
   screenSaverEnabled: { labelKey: 'settings.display.screenSaverLabel', descriptionKey: 'settings.display.screenSaverSublabel' },
@@ -419,6 +423,25 @@ export function buildSettingsReference() {
   );
   const { options, schema } = loadConfigs();
   const constants = loadFontConstants(read('src/fonts/selection.ts'));
+  // Fork: Home page settings start empty except two example appliances.
+  constants.DEFAULT_HOME_CONTROL = {
+    lights: [],
+    scenes: [],
+    indoorTemp: '',
+    heatingTarget: '',
+    priceSensor: '',
+    appliances: [{ name: 'Dishwasher', minutes: 120, mode: 'start' }, { name: 'Washing machine', minutes: 120, mode: 'finish' }],
+    spotifyPlayer: '',
+    playlists: [],
+    dinnerOnly: false,
+    heatingStatus: '',
+    lock: '',
+    doorSensor: '',
+    goodnightScene: '',
+    hideDashboardEdit: false,
+    people: [],
+    emailImport: { calendar: '', senders: [] },
+  };
   const en = loadEnglish(read('src/i18n/translations/en.ts'));
   const aliases = loadTypeAliases(read('src/types.ts'));
 

@@ -35,8 +35,20 @@ export async function addIngredientsToGroceryList(
 
   const existing = await loadData<unknown>(TASKS_KEY, []);
   const tasks = Array.isArray(existing) ? existing as LocalTask[] : [];
+  // Fork: skip what's already on the list and not yet ticked, so adding a
+  // recipe or a week twice doesn't double up.
+  const open = new Set(tasks
+    .filter((task) => task.listId === listId && task.status === 'needs_action')
+    .map((task) => task.summary.trim().toLowerCase()));
+  const fresh = names.filter((name) => {
+    const key = name.toLowerCase();
+    if (open.has(key)) return false;
+    open.add(key);
+    return true;
+  });
+  if (fresh.length === 0) return 0;
   const now = Date.now();
-  const additions: LocalTask[] = names.map((summary, index) => ({
+  const additions: LocalTask[] = fresh.map((summary, index) => ({
     id: `local-${now}-${index}-${Math.random().toString(36).slice(2, 8)}`,
     summary,
     status: 'needs_action',
@@ -44,5 +56,5 @@ export async function addIngredientsToGroceryList(
     createdAt: new Date().toISOString(),
   }));
   await saveData(TASKS_KEY, [...tasks, ...additions]);
-  return names.length;
+  return fresh.length;
 }

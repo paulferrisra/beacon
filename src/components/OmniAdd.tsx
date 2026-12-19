@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { CalendarPlus, ShoppingCart, CheckSquare, Timer } from 'lucide-react';
 import { hapticTap } from '../hooks/useHaptics';
 import { useTranslation } from '../i18n';
@@ -80,7 +81,15 @@ export function OmniAdd({
     return () => document.removeEventListener('keydown', handleKey);
   }, [expanded]);
 
-  return (
+  // Fork: render into the app root, outside .beacon-main. The main area is
+  // isolated (its own stacking context), so inside it the menu and its
+  // backdrop sat under the music bar. The root keeps the --fab-* offsets.
+  const [host, setHost] = useState<Element | null>(null);
+  useEffect(() => {
+    setHost(containerRef.current?.closest('.beacon') ?? null);
+  }, []);
+
+  const menu = (
     <div
       ref={containerRef}
       className={`omni-add omni-add--sidebar-${sidebarPosition} ${expanded ? 'omni-add--expanded' : ''}`}
@@ -118,4 +127,5 @@ export function OmniAdd({
       </button>
     </div>
   );
+  return host ? createPortal(menu, host) : menu;
 }

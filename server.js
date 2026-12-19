@@ -25,6 +25,10 @@ const { attachHaWsBridge } = require('./lib/ha-ws-bridge.cjs');
 const { createHomeSensorGate } = require('./lib/home-sensor-gate.cjs');
 const { handleHomeSensorEntities } = require('./lib/home-sensor-entities.cjs');
 const { evaluateHaProxyPolicy, isHaMediaUpload, proxySettingsFromStore } = require('./lib/ha-proxy-policy.cjs');
+const { handleRecipeHttp, isRecipeRoute } = require('./lib/recipe-http.cjs');
+const { peopleToday } = require('./lib/people-today.cjs');
+const { createTravelTime } = require('./lib/travel-time.cjs');
+const { createEmailImport, watchImapEvents } = require('./lib/email-import.cjs');
 const {
   PAIR_ATTEMPT_COOKIE,
   buildPairAttemptCookie,
@@ -1184,6 +1188,25 @@ function haRequest(method, apiPath, body) {
   });
 }
 
+// Fork: email import. HA calls return their data, and a 4xx/5xx throws.
+const haData = (method, apiPath, body) => haRequestTimed(method, apiPath, body, 60_000).then((r) => {
+  if (!r || r.status >= 400) throw new Error(`Home Assistant ${r ? r.status : 'error'}`);
+  return r.data;
+});
+// Fork: drive time to the next event, for Next up's "Leave in 15 min".
+const travelTime = createTravelTime({ haRequest: (method, apiPath, body) => haRequestTimed(method, apiPath, body, 20_000).then((r) => {
+  if (!r || r.status >= 400) throw new Error(`Home Assistant ${r ? r.status : 'error'}`);
+  return r.data;
+}) });
+const emailImport = createEmailImport({
+  readJson: (name) => readStoredJson(name),
+  writeJson: (name, value) => atomicWriteJson(path.join(DATA_DIR, name), value),
+  readSettings: () => readStoredJson('beacon-settings.json'),
+  haRequest: haData,
+  haWsCommand: (command) => haWsCommand(command),
+  now: () => new Date(),
+});
+
 /** haRequest with a deadline so a hung Home Assistant call cannot stall the server. */
 function haRequestTimed(method, apiPath, body, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
@@ -1709,6 +1732,60 @@ function handleRequest(req, res) {
     return;
   }
 
+  // Fork: who got home or left today, for the front door card. Only the
+  // people picked in Settings; returns names and home/out, never locations.
+  if (pathname === '/beacon-action/people-today') {
+    if (req.method !== 'GET') { json(res, 405, { error: 'Method not allowed' }); return; }
+    readStoredJson('beacon-settings.json')
+      .then((settings) => peopleToday({ settings, haRequest: (method, apiPath) => haRequestTimed(method, apiPath, null) }))
+      .then((people) => json(res, 200, { people }))
+      .catch(() => { if (!res.headersSent) json(res, 502, { error: 'people_failed' }); });
+    return;
+  }
+
+  // Fork: events added from forwarded emails, for the dashboard strip.
+  if (pathname === '/beacon-action/travel-time') {
+    if (req.method !== 'POST') { json(res, 405, { error: 'Method not allowed' }); return; }
+    collectBody(req).then(async (buf) => {
+      let body;
+      try { body = JSON.parse((buf || '{}').toString('utf8')); } catch { json(res, 400, { error: 'bad_json' }); return; }
+      json(res, 200, await travelTime.lookup(body?.destination));
+    }).catch(() => { if (!res.headersSent) json(res, 502, { error: 'travel_time_failed' }); });
+    return;
+  }
+
+  if (pathname === '/beacon-action/email-imports') {
+    if (req.method === 'GET') {
+      emailImport.recent()
+        .then((imports) => json(res, 200, { imports }))
+        .catch(() => { if (!res.headersSent) json(res, 500, { error: 'email_imports_failed' }); });
+      return;
+    }
+    if (req.method !== 'POST') { json(res, 405, { error: 'Method not allowed' }); return; }
+    collectBody(req).then(async (buf) => {
+      let body;
+      try { body = JSON.parse((buf || '{}').toString('utf8')); } catch { json(res, 400, { error: 'bad_json' }); return; }
+      const id = typeof body?.id === 'string' ? body.id : '';
+      if (body?.op === 'undo' && Number.isInteger(body.index)) {
+        json(res, 200, { ok: await emailImport.undo(id, body.index) });
+      } else if (body?.op === 'dismiss') {
+        json(res, 200, { ok: await emailImport.dismiss(id) });
+      } else {
+        json(res, 400, { error: 'bad_op' });
+      }
+    }).catch(() => { if (!res.headersSent) json(res, 502, { error: 'email_import_failed' }); });
+    return;
+  }
+
+  // Fork: recipe import and recipe photos. Same session gate as /beacon-data.
+  if (isRecipeRoute(pathname)) {
+    if (!requireSession(req, res)) return;
+    handleRecipeHttp(req, res, { pathname, dataDir: DATA_DIR, collectBody }).catch(() => {
+      if (!res.headersSent) json(res, 500, { error: 'recipe_failed' });
+    });
+    return;
+  }
+
   // Persistent data API. Photos are files, not a JSON document.
   if ((req.url || '').split('?')[0] === '/beacon-data/kid-photo' || (req.url || '').split('?')[0].startsWith('/beacon-data/kid-photo/')) {
     handleKidPhoto(req, res);
@@ -1941,6 +2018,14 @@ const privilegeTimer = setInterval(() => {
 }, 30_000);
   privilegeBoot.unref?.();
   privilegeTimer.unref?.();
+  // Fork: forwarded emails arrive through HA's IMAP integration.
+  watchImapEvents({
+    WebSocketImpl: WebSocket,
+    url: HA_WS_URL,
+    token: HA_ACCESS_TOKEN,
+    onEvent: (data) => emailImport.onImapContent(data),
+    log: (line) => console.warn(`[beacon] ${line}`),
+  });
 }
 
 function startBeaconServer() {

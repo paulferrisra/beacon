@@ -342,9 +342,15 @@ a:focus:not(:focus-visible) {
   min-height: 0;
 }
 
-/* Smooth view transitions */
+/* Smooth view transitions. Fill backwards, not both: a transform held after
+   the animation makes each view a containing block, so fixed overlays inside
+   (the quick-add backdrop) shrink to their own box instead of the screen. */
 .beacon-main > * {
-  animation: view-enter 250ms ease both;
+  animation: view-enter 250ms ease backwards;
+}
+
+.beacon-main > .omni-add {
+  animation: none;
 }
 
 @keyframes view-enter {

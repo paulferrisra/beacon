@@ -144,7 +144,8 @@ export function useMealPlans() {
         return;
       }
       const next = asEntries(mergeMealPlan(stored.plan, [entry]));
-      await saveData(STORAGE_KEY, next);
+      // Fork: wait for the hub, so a quick second edit reads this one back.
+      await saveData(STORAGE_KEY, next, { awaitServer: true });
       setEntries(next);
     });
   }, [enqueue, readPlan]);
@@ -159,7 +160,8 @@ export function useMealPlans() {
         return;
       }
       const next = asEntries(mergeMealPlan(stored.plan, [clear]));
-      await saveData(STORAGE_KEY, next);
+      // Fork: wait for the hub, so a quick second edit reads this one back.
+      await saveData(STORAGE_KEY, next, { awaitServer: true });
       setEntries(next);
     });
   }, [enqueue, readPlan]);
@@ -181,7 +183,8 @@ export function useMealPlans() {
         return false;
       }
       const next = asEntries(result.plan);
-      await saveData(STORAGE_KEY, next);
+      // Fork: wait for the hub, so a quick second edit reads this one back.
+      await saveData(STORAGE_KEY, next, { awaitServer: true });
       setEntries(next);
       return true;
     });

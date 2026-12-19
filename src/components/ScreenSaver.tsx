@@ -25,6 +25,8 @@ interface ScreenSaverProps {
   photoDirectory?: string;
   photoInterval?: number;
   photoTransition?: PhotoTransition;
+  /** Fork: called when the screensaver starts, so the app can go back to the dashboard. */
+  onScreensaver?: () => void;
 }
 
 export function ScreenSaver({
@@ -35,6 +37,7 @@ export function ScreenSaver({
   photoDirectory,
   photoInterval = 30,
   photoTransition = 'fade',
+  onScreensaver,
 }: ScreenSaverProps) {
   const requestedMode = normalizeScreenSaverMode(mode);
   const [phase, setPhase] = useState<Phase>('awake');
@@ -64,6 +67,12 @@ export function ScreenSaver({
 
   useEffect(() => {
     if (phase !== 'screensaver') setPhotoFallback(false);
+  }, [phase]);
+
+  const onScreensaverRef = useRef(onScreensaver);
+  onScreensaverRef.current = onScreensaver;
+  useEffect(() => {
+    if (phase === 'screensaver') onScreensaverRef.current?.();
   }, [phase]);
 
   // Listen for user interaction globally

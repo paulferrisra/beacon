@@ -11,12 +11,16 @@ import {
 } from 'lucide-react';
 import { MediaPlayer } from '../types/music';
 import { useTranslation } from '../i18n';
+import { SpotifyPanel } from './SpotifyPanel';
+import type { HomeControlSettings } from '../home-control/settings';
 
 interface MusicViewProps {
   players: MediaPlayer[];
   activePlayer: MediaPlayer | null;
   selectedPlayerId: string | null;
   onSelectPlayer: (entityId: string) => void;
+  /** Fork: saved Spotify playlists and speakers. */
+  homeControl?: HomeControlSettings;
   onPlay: (entityId?: string) => void;
   onPause: (entityId?: string) => void;
   onNext: (entityId?: string) => void;
@@ -39,6 +43,7 @@ export function MusicView({
   activePlayer,
   selectedPlayerId,
   onSelectPlayer,
+  homeControl,
   onPlay,
   onPause,
   onNext,
@@ -230,6 +235,8 @@ export function MusicView({
           aria-label={t('music.volume')}
         />
       </div>
+
+      {homeControl && <SpotifyPanel settings={homeControl} onPlayed={onSelectPlayer} />}
     </div>
   );
 }

@@ -1325,3 +1325,333 @@
   cursor: pointer;
 }
 
+
+/* ─── Fork: countdown bars and emailed events above the calendar ─── */
+.dash-banners { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.dash-banners:empty { display: none; }
+.countdowns { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+.countdown {
+  --countdown-color: var(--color-brand, var(--accent));
+  position: relative; overflow: hidden; flex: 1 1 220px; min-width: 0;
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px;
+  border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle, var(--border));
+}
+.countdown-fill {
+  position: absolute; inset: 0 auto 0 0;
+  border-right: 3px solid var(--countdown-color); pointer-events: none;
+}
+/* A tinted layer, not color-mix(): the frame's WebView may be too old for it. */
+.countdown-fill::before {
+  content: ''; position: absolute; inset: 0; background: var(--countdown-color); opacity: 0.22;
+}
+.countdown--today .countdown-fill { border-right: 0; }
+.countdown-icon { position: relative; flex: none; color: var(--countdown-color); }
+.countdown-title { position: relative; flex: 1; min-width: 0; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.countdown-when { position: relative; flex: none; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+
+.email-imports { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.email-import {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 8px 12px 16px;
+  border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle, var(--border));
+}
+.email-import--failed { border-color: #ebb983; }
+.email-import-icon { flex: none; margin-top: 2px; color: var(--text-muted); }
+.email-import-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.email-import-head { display: flex; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; font-size: 15px; }
+.email-import-subject { font-weight: 400; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.email-import-event { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 15px; }
+.email-import-event-title { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.email-import-event--undone .email-import-event-title,
+.email-import-event--undone .email-import-event-when { text-decoration: line-through; color: var(--text-muted); }
+.email-import-event-when { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.email-import-undo {
+  flex: none; height: 36px; padding: 0 14px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 14px;
+  border: 1px solid var(--border-subtle, var(--border)); background: transparent; color: var(--text-primary); cursor: pointer;
+}
+.email-import-removed { flex: none; font-size: 14px; color: var(--text-muted); }
+.email-import-dismiss {
+  flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 999px;
+  background: transparent; color: var(--text-muted); cursor: pointer;
+}
+
+/* ─── Fork: Today dashboard ─── */
+/* Room for the weather card's shadow and rounded bottom inside its grid cell. */
+.dash-topbar-region .dash-topbar { padding: 2px 2px 8px; }
+
+.next-up {
+  --next-up-color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 24px;
+  border: none;
+  border-radius: var(--radius-lg, 16px);
+  background: var(--next-up-bg, var(--bg-surface, #fff));
+  border-left: 6px solid var(--next-up-color);
+  container-type: size;
+  color: var(--text-primary);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+section.next-up { cursor: default; }
+.next-up--empty {
+  justify-content: center;
+  border-left: none;
+  background: var(--bg-surface, #fff);
+  color: var(--text-muted);
+  font-size: 1.1rem;
+}
+.next-up-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.next-up-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+.next-up-title {
+  font-family: var(--font-family-heading);
+  font-size: min(2.6rem, 30cqh, 9cqw);
+  font-weight: 600;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.next-up-meta { font-size: 1rem; color: var(--text-secondary); }
+.next-up-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.next-up-count-num {
+  font-family: var(--font-family-heading);
+  font-size: min(5rem, 62cqh);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.next-up-count-num--time { font-size: min(3.2rem, 44cqh); }
+@container (max-height: 76px) {
+  .next-up-meta { display: none; }
+}
+@container (max-height: 60px) {
+  .next-up-label, .next-up-count-unit { display: none; }
+}
+.next-up-count-unit {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.photo-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg, 16px);
+  overflow: hidden;
+  background: var(--bg-secondary, #eee);
+  cursor: pointer;
+}
+.photo-card:disabled { cursor: default; }
+.photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-card-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 14px 10px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.65));
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: left;
+}
+
+.glance-card .dash-sidebar-heading { margin-bottom: 4px; }
+.chore-rings,
+.shopping-glance {
+  display: flex;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chore-rings:disabled,
+.shopping-glance:disabled { cursor: default; }
+.chore-rings { width: 100%; flex-wrap: nowrap; gap: 6px; }
+.chore-ring {
+  --ring-color: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 64px;
+}
+.chore-ring-dial { position: relative; width: 42px; height: 42px; }
+.chore-ring-dial svg { width: 42px; height: 42px; }
+.chore-ring-track { fill: none; stroke: var(--border); stroke-width: 4; }
+.chore-ring-fill { fill: none; stroke: var(--ring-color); stroke-width: 4; stroke-linecap: round; }
+.chore-ring--empty .chore-ring-fill { display: none; }
+.chore-ring--done .chore-ring-track { fill: var(--ring-color); stroke: var(--ring-color); }
+.chore-ring-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.chore-ring--done .chore-ring-value { color: #fff; }
+.chore-ring-name {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shopping-glance { align-items: flex-start; }
+.shopping-glance-count {
+  font-family: var(--font-family-heading);
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.shopping-glance-list { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
+.shopping-glance-label { font-size: 0.8rem; color: var(--text-muted); }
+.shopping-glance-item {
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fork: on phones the banners sit above the card grid, so give the grid its
+   own height instead of what's left, and keep the top bar to clock, date
+   and temperature so it fits its 80px. */
+@media (max-width: 700px) {
+  .dashboard--advanced .dash-gridstack-wrapper--main { min-height: 75vh; }
+  .dashboard--advanced .dash-gridstack-wrapper--main > .grid-stack { min-height: 75vh; }
+  .dash-topbar { flex-wrap: nowrap; }
+  .dash-topbar .dash-topbar-left { flex-direction: column; align-items: flex-start; gap: 2px; flex-shrink: 0; }
+  .dash-topbar .dash-topbar-date { font-size: 13px; }
+  .dash-topbar .dash-topbar-weather-icon { font-size: 32px; }
+  .dash-topbar .dash-topbar-weather-temp { font-size: 32px; }
+  .dash-topbar .dash-topbar-time { font-size: 36px; line-height: 1; }
+  .dash-topbar .dash-topbar-weather-hours,
+  .dash-topbar .dash-topbar-weather-text { display: none; }
+  .dash-topbar .dash-topbar-weather { padding: 6px 10px; }
+}
+
+/* Fork: Who's home card – two people to a row. */
+.people-card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.people-card-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.people-card-avatar {
+  --person-color: var(--accent);
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #fff;
+  background: var(--person-color);
+}
+.people-card-person--out .people-card-avatar,
+.people-card-person--unknown .people-card-avatar { opacity: 0.45; }
+.people-card-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-primary, #fff);
+  background: var(--text-muted);
+}
+.people-card-person--home .people-card-dot { background: var(--success, #16a34a); }
+.people-card-text { display: flex; flex-direction: column; min-width: 0; }
+.people-card-name { font-weight: 600; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-card-status { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Fork: Next up's travel line. */
+.next-up-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--text-primary, #1a1a1a);
+  color: var(--bg-primary, #fff);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.next-up-leave--now { background: var(--color-error, #dc2626); color: #fff; }
+.next-up-leave-drive { font-weight: 400; opacity: 0.75; }
+.next-up-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.next-up-row .next-up-leave { margin-top: 0; }
+
+/* Fork: task rows – the name gets the full width (wrapping to two lines),
+   and whose it is sits underneath as coloured names. */
+.task-checklist-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.task-checklist-label { align-items: flex-start; }
+.task-checklist-icon { margin-top: 2px; }
+.task-checklist-name {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.task-checklist-assignees { flex-wrap: wrap; gap: 2px 10px; flex-shrink: 1; }
+.task-checklist-assignee {
+  padding: 0;
+  border: 0;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.task-checklist-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }

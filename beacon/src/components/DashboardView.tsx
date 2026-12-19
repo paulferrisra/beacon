@@ -1,3 +1,4 @@
+import { DashboardBanners } from './DashboardBanners';
 import { useState, useMemo, useCallback } from 'react';
 import { isSameDay, startOfDay, addDays, parseISO } from 'date-fns';
 import { useLocalCalendarDay, useTickingNow } from '../hooks/useLocalCalendarDay';
@@ -21,11 +22,15 @@ import { TasksCard } from './cards/TasksCard';
 import { GrocyExpiringCard, GrocyMissingCard } from './cards/GrocyStatusCard';
 import type { TaskmateUser } from '../types/taskmate';
 import { DashboardCard, DashboardCardContext, DashboardRegionLayout, TodoItem } from '../types/dashboard-cards';
+import type { HomeControlSettings } from '../home-control/settings';
 import { useTranslation } from '../i18n';
 import { addIngredientsToGroceryList } from '../api/grocery-write';
 import type { HomeSensorPick } from '../home-sensors/types';
 
 export type { TodoItem } from '../types/dashboard-cards';
+
+/** Fork: sessionStorage flag Settings sets to open the dashboard in edit mode. */
+export const EDIT_DASHBOARD_FLAG = 'beacon-edit-dashboard';
 
 interface DashboardViewProps {
   events: CalendarEvent[];
@@ -50,11 +55,14 @@ interface DashboardViewProps {
   isDayLoaded?: (day: Date) => boolean;
   onPlanMeals?: () => void;
   groceryListId?: string;
+  photoDirectory?: string;
+  onOpenView?: (view: 'chores' | 'grocery' | 'photos') => void;
   grocyExpiringEnabled?: boolean;
   grocyMissingEnabled?: boolean;
   guestActive?: boolean;
   homeSensorsEnabled?: boolean;
   homeSensors?: HomeSensorPick[];
+  homeControl?: HomeControlSettings;
   /** Settings → Integrations → Grocy. The shopping card reads this from context. */
   grocyEnabled?: boolean;
   /** Home Assistant connection for the shopping card's Grocy list. */
@@ -100,11 +108,14 @@ export function DashboardView({
   isDayLoaded,
   onPlanMeals,
   groceryListId = 'beacon-shopping',
+  photoDirectory,
+  onOpenView,
   grocyExpiringEnabled = false,
   grocyMissingEnabled = false,
   guestActive = false,
   homeSensorsEnabled = false,
   homeSensors = [],
+  homeControl,
   grocyEnabled = false,
   connected = false,
 }: DashboardViewProps) {
@@ -112,7 +123,17 @@ export function DashboardView({
   const now = useTickingNow(1000);
   const today = useLocalCalendarDay();
   const [selectedMemberFilter, setSelectedMemberFilter] = useState<string | null>(null);
-  const [editMode, setEditMode] = useState(false);
+  // Fork: Settings → Appearance → Edit dashboard opens the dashboard in edit mode.
+  const [editMode, setEditMode] = useState(() => {
+    try {
+      if (sessionStorage.getItem(EDIT_DASHBOARD_FLAG) !== '1') return false;
+      sessionStorage.removeItem(EDIT_DASHBOARD_FLAG);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const showEditToggle = editMode || !homeControl?.hideDashboardEdit;
 
   const toggleMemberFilter = (memberId: string) => {
     setSelectedMemberFilter((prev) => (prev === memberId ? null : memberId));
@@ -204,8 +225,12 @@ export function DashboardView({
     kidDisplay: false,
     homeSensorsEnabled,
     homeSensors,
+    homeControl,
     connected,
     grocyEnabled,
+    groceryListId,
+    photoDirectory,
+    onOpenView,
   };
 
   // The legacy composition deliberately bypasses cards, GridStack, persisted
@@ -233,6 +258,7 @@ export function DashboardView({
       <div className={`dashboard dashboard--${layout}`}>
         <ClockWeatherCard config={{}} context={context} />
         <main className="dash-main">
+          <DashboardBanners members={members} />
           <FamilyCalendarCard config={{}} context={context} />
         </main>
         <aside className="dash-sidebar">
@@ -248,9 +274,11 @@ export function DashboardView({
   if (layout === 'classic') {
     return (
       <div className="dashboard dashboard--classic dashboard--advanced">
-        <button type="button" className="dash-edit-toggle" onClick={() => setEditMode((v) => !v)}>
-          {editMode ? t('common.done') : t('dashboard.editDashboard')}
-        </button>
+        {showEditToggle && (
+          <button type="button" className="dash-edit-toggle" onClick={() => setEditMode((v) => !v)}>
+            {editMode ? t('common.done') : t('dashboard.editDashboard')}
+          </button>
+        )}
         <div className="dash-topbar-region">
           {(views.length > 1 || editMode) && (
             <DashboardViewTabs
@@ -295,9 +323,11 @@ export function DashboardView({
   return (
     <div className={`dashboard dashboard--${layout} dashboard--advanced`}>
       {/* ─── TOP BAR: Time + Date + Weather ─── */}
-      <button type="button" className="dash-edit-toggle" onClick={() => setEditMode((v) => !v)}>
-        {editMode ? t('common.done') : t('dashboard.editDashboard')}
-      </button>
+      {showEditToggle && (
+        <button type="button" className="dash-edit-toggle" onClick={() => setEditMode((v) => !v)}>
+          {editMode ? t('common.done') : t('dashboard.editDashboard')}
+        </button>
+      )}
       <div className="dash-topbar-region">
         {(views.length > 1 || editMode) && (
           <DashboardViewTabs
@@ -321,6 +351,8 @@ export function DashboardView({
 
       {/* ─── MAIN: Per-member calendar columns ─── */}
       <main className="dash-main">
+        {/* Fork: countdowns and events added from emails. */}
+        <DashboardBanners members={members} />
         <DashboardGridStack
           region="main"
           cards={regions.main}

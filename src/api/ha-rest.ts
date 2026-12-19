@@ -209,6 +209,16 @@ export class BeaconActionError extends Error {
  * update/delete). Only used in add-on/proxy mode; standalone mode talks to
  * HA directly over WebSocket via HomeAssistantClient instead.
  */
+/** Fork: GET a read-only Beacon action, e.g. /beacon-action/people-today. */
+export async function getBeaconAction(path: string): Promise<unknown> {
+  const token = getHaToken();
+  const headers: Record<string, string> = {};
+  if (token && !isAddOn()) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${getBaseUrl()}${path}`, { headers });
+  if (!res.ok) throw new BeaconActionError(`Beacon action ${path} failed: ${res.status}`, null, res.status);
+  return res.json();
+}
+
 export async function callBeaconAction(path: string, body: Record<string, unknown>): Promise<unknown> {
   const base = getBaseUrl();
   const token = getHaToken();
