@@ -35,12 +35,15 @@ import {
 import { speakAloud, voicesAvailable } from './kid-speech';
 import { loadKidDisplayFonts } from './kid-fonts';
 import type { KidWeatherHint } from './kid-model';
-import { CloudRain, Palette, Shirt, Sun } from 'lucide-react';
+import { Check, CloudRain, Palette, Shirt, Sun } from 'lucide-react';
+import { RewardStrip } from '../../rewards/RewardsBoard';
 
 interface FocusViewProps {
   memberId: string;
   settings: BeaconSettings;
   onExit: () => void;
+  /** Fork: set when someone tapped this person on the shared screen. Shows Done, no PIN. */
+  onDone?: () => void;
   /** Family events for the older Kid Display calendar. Read-only. */
   events?: CalendarEvent[];
   weather?: WeatherData | null;
@@ -64,6 +67,7 @@ export function FocusView({
   memberId,
   settings,
   onExit,
+  onDone,
   events = [],
   weather = null,
   guestActive = false,
@@ -211,6 +215,7 @@ export function FocusView({
         windDown ? 'focus-view--winddown' : '',
         calm ? 'focus-view--calm' : '',
         night ? 'focus-view--night' : '',
+        onDone ? 'focus-view--visit' : '',
       ].filter(Boolean).join(' ')}
       style={{
         '--focus-accent': member.color,
@@ -256,6 +261,11 @@ export function FocusView({
               />
             </div>
           )}
+          {onDone ? (
+            <button type="button" className="focus-done" onClick={onDone}>
+              <Check size={28} strokeWidth={3} aria-hidden="true" /> {t('common.done')}
+            </button>
+          ) : null}
           <button type="button" className="focus-clock" onClick={handleClockTap} aria-label={t('focus.clock')}>
             <div className="focus-time">
               {format(now, timeFormat === '24h' ? 'HH:mm' : 'h:mm a', { locale: dateLocale })}
@@ -305,6 +315,7 @@ export function FocusView({
             goalImage={older ? goal?.image : undefined}
             buddy={buddy}
           />
+          {!windDown ? <RewardStrip member={member} /> : null}
         </div>
         {older && (
           <FocusAgenda

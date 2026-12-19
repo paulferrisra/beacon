@@ -1168,3 +1168,53 @@
 .chores-lb-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .chores-lb-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chores-lb-stats { font-size: 0.8rem; color: var(--text-muted); }
+
+/* Fork: Chores → Rewards. A column per child, reward cards with progress. */
+.rewards-board { display: flex; flex-direction: column; gap: 16px; padding: 0 0 24px; }
+.rewards-add { align-self: flex-start; }
+.rewards-empty, .rewards-none { color: var(--text-muted); margin: 0; }
+.rewards-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+.rewards-column {
+  --reward-color: var(--accent);
+  display: flex; flex-direction: column; gap: 10px; padding: 14px;
+  border-radius: 16px; background: var(--bg-secondary, var(--bg-card)); border-top: 4px solid var(--reward-color);
+}
+.rewards-column-head { display: flex; align-items: center; gap: 10px; }
+.rewards-avatar { font-size: 28px; line-height: 1; }
+.rewards-name { flex: 1; font-size: 18px; font-weight: 700; }
+.rewards-stars { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #fff4cc; color: #8a5a00; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rewards-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.reward-card {
+  position: relative; display: grid; grid-template-columns: 44px 1fr auto; grid-template-areas: "emoji name edit" "emoji bar bar" "emoji progress get";
+  align-items: center; column-gap: 10px; row-gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--bg-primary); border: 1px solid var(--border);
+}
+.reward-card--ready { border-color: #f5b400; box-shadow: 0 0 0 2px rgba(245, 180, 0, 0.25); }
+.reward-emoji { grid-area: emoji; font-size: 32px; text-align: center; }
+.reward-name { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
+.reward-bar { grid-area: bar; height: 8px; border-radius: 999px; background: var(--bg-hover); overflow: hidden; }
+.reward-bar > span { display: block; height: 100%; border-radius: inherit; background: #f5b400; }
+.reward-progress { grid-area: progress; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.reward-get { grid-area: get; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #f5b400; color: #3d2800; font: inherit; font-weight: 800; cursor: pointer; }
+.reward-edit { grid-area: edit; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: none; color: var(--text-muted); cursor: pointer; }
+.reward-edit:hover { background: var(--bg-hover); }
+.rewards-history { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--text-muted); }
+.rewards-history li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rewards-undo { border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.reward-approve { text-align: center; }
+.reward-approve-emoji { font-size: 56px; line-height: 1.1; }
+.reward-approve-cost { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #8a5a00; }
+.reward-approve-pin { max-width: 220px; margin: 0 auto; text-align: center; font-size: 22px; letter-spacing: 0.3em; }
+.reward-approve-error { color: var(--color-danger, #dc2626); margin: 8px 0 0; }
+.reward-approve .modal-footer { justify-content: center; }
+.reward-form-emoji { max-width: 90px; }
+.reward-form-emoji .form-input { font-size: 22px; text-align: center; }
+.reward-who { display: flex; flex-wrap: wrap; gap: 8px; }
+.reward-who-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent; font: inherit; color: var(--text-primary); cursor: pointer; }
+.reward-who-chip--on { background: var(--color-brand, var(--accent)); border-color: transparent; color: #fff; }
+
+/* Kid view strip */
+.reward-strip { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; padding: 14px; border-radius: 20px; background: var(--bg-surface, var(--bg-secondary)); color: var(--text-primary); }
+.reward-strip-head { display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 800; }
+.reward-strip-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.reward-strip .reward-card { grid-template-columns: 52px 1fr auto; grid-template-areas: "emoji name name" "emoji bar bar" "emoji progress get"; font-size: 17px; }
+.reward-strip .reward-emoji { font-size: 40px; }

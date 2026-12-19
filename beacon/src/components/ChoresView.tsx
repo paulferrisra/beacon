@@ -3,6 +3,8 @@ import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Chore, FamilyMember, STAR_CURRENCY, UNCREDITED_MEMBER_ID, formatChoreValue } from '../types/family';
 import { ChoreCard } from './ChoreCard';
 import { ChoresLeaderboard } from './Leaderboard';
+import { ViewTabs } from './ViewTabs';
+import { RewardsBoard } from '../rewards/RewardsBoard';
 import { StreakBadge } from './StreakBadge';
 import { useChores } from '../hooks/useChores';
 import { useFamily } from '../hooks/useFamily';
@@ -178,6 +180,8 @@ function UnassignedChoreCard({
 export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
   const { t } = useTranslation();
   const { members } = useFamily();
+  // Fork: Chores | Rewards
+  const [tab, setTab] = useState<'chores' | 'rewards'>('chores');
   const { settings } = useSettings();
   const {
     chores,
@@ -297,8 +301,13 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
   return (
     <div className="chores-view">
       <header className="chores-view-header">
-        <h1 className="chores-view-title">{t('chores.title')}</h1>
-        {members.length > 0 && !guestActive && (
+        <ViewTabs
+          tabs={[['chores', t('chores.title')], ['rewards', t('rewards.title')]]}
+          active={tab}
+          onChange={setTab}
+          label={t('chores.title')}
+        />
+        {tab === 'chores' && members.length > 0 && !guestActive && (
           <button
             type="button"
             className="btn btn--primary"
@@ -310,7 +319,9 @@ export function ChoresView({ guestActive = false }: { guestActive?: boolean }) {
         )}
       </header>
 
-      {members.length === 0 ? (
+      {tab === 'rewards' ? (
+        <RewardsBoard guestActive={guestActive} />
+      ) : members.length === 0 ? (
         <div className="chores-empty">
           {t('chores.addMembersFirst')}
         </div>

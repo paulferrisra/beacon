@@ -187,7 +187,11 @@ export function intercomEndedMessageKey(
  * chime and sends this screen's camera blurred for about three seconds.
  * Video is requested only when this screen's camera switch is on.
  */
-export function IntercomCall({ services = defaultServices }: { services?: IntercomServices }) {
+/**
+ * Fork: `callButton` is off in the app – the family has one wall screen, so
+ * there is no Call button. Incoming calls still show. Tests turn it on.
+ */
+export function IntercomCall({ services = defaultServices, callButton = false }: { services?: IntercomServices; callButton?: boolean }) {
   const { t } = useTranslation();
   const [snapshot, setSnapshot] = useState<CallSnapshot>(emptySnapshot);
   const [controller, setController] = useState<CallController | null>(null);
@@ -195,7 +199,8 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
   const [rooms, setRooms] = useState<Room[]>([]);
   const [roomsNote, setRoomsNote] = useState('');
   const [paired, setPaired] = useState(false);
-  const [showCallButton, setShowCallButton] = useState(true);
+  // Fork: off unless this screen turned it on in Settings → Pop In and Call.
+  const [showCallButton, setShowCallButton] = useState(false);
   const [dock, setDock] = useState<HTMLElement | null>(null);
   const deviceIdRef = useRef('');
 
@@ -254,7 +259,7 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
             deviceIdRef.current = DEVICE_ID_RE.test(id) ? id : '';
             if (!stopped) {
               setPaired(deviceIdRef.current !== '');
-              setShowCallButton(message.screen?.showCallButton !== false);
+              setShowCallButton(message.screen?.showCallButton === true);
             }
           }
           call.onSignal(message);
@@ -312,7 +317,7 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
     function onScreen(event: Event) {
       const detail = (event as CustomEvent<{ deviceId?: string; screen?: { showCallButton?: boolean } }>).detail;
       if (!detail || detail.deviceId !== deviceIdRef.current) return;
-      setShowCallButton(detail.screen?.showCallButton !== false);
+      setShowCallButton(detail.screen?.showCallButton === true);
     }
     window.addEventListener(INTERCOM_SCREEN_EVENT, onScreen);
     return () => window.removeEventListener(INTERCOM_SCREEN_EVENT, onScreen);
@@ -325,7 +330,7 @@ export function IntercomCall({ services = defaultServices }: { services?: Interc
   const live = !snapshot.receivingPopIn && (phase === 'connecting' || phase === 'in-call');
   const showOverlay = incoming || calling || preview || live || phase === 'ended';
   const canPopIn = snapshot.cameraEnabled && !snapshot.kid;
-  const showLaunch = paired && showCallButton && rooms.length > 0 && !showOverlay && !picker;
+  const showLaunch = callButton && paired && showCallButton && rooms.length > 0 && !showOverlay && !picker;
 
   useLayoutEffect(() => {
     if (!showLaunch) {

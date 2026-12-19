@@ -6,22 +6,29 @@ import { choreRings } from '../../today/model';
 const R = 20;
 const C = 2 * Math.PI * R;
 
-/** Fork: a progress ring per person for today's chores. Tap to open Chores. */
+/** Fork: a progress ring per person for today's chores. Tap a person for their own view; "Anyone" opens Chores. */
 export function ChoreRingsCard({ context }: DashboardCardProps) {
   const { t } = useTranslation();
   const rings = choreRings(context.filteredChores, context.completedChoreIds, context.members, t('choreRings.anyone'));
   if (rings.length === 0) return null;
-  const open = context.onOpenView ? () => context.onOpenView?.('chores') : undefined;
+  const openChores = context.onOpenView ? () => context.onOpenView?.('chores') : undefined;
+  const openFor = (id: string) => (id === 'anyone' ? openChores : context.onOpenPerson ? () => context.onOpenPerson?.(id) : openChores);
 
   return (
     <section className="dash-sidebar-section glance-card" aria-label={t('choreRings.title')}>
       <h3 className="dash-sidebar-heading">{t('choreRings.title')}</h3>
-      <button type="button" className="chore-rings" onClick={open} disabled={!open}>
+      <div className="chore-rings">
         {rings.map((ring) => {
           const complete = ring.total > 0 && ring.done >= ring.total;
           const fraction = ring.total > 0 ? ring.done / ring.total : 0;
           return (
-            <span key={ring.id} className={`chore-ring ${complete ? 'chore-ring--done' : ''} ${ring.done === 0 ? 'chore-ring--empty' : ''}`} style={{ '--ring-color': ring.color } as React.CSSProperties}>
+            <button
+              type="button"
+              key={ring.id}
+              onClick={openFor(ring.id)}
+              disabled={!openFor(ring.id)}
+              aria-label={ring.id === 'anyone' ? `${ring.name}: ${ring.done}/${ring.total}` : t('choreRings.openPerson', { name: ring.name })}
+              className={`chore-ring ${complete ? 'chore-ring--done' : ''} ${ring.done === 0 ? 'chore-ring--empty' : ''}`} style={{ '--ring-color': ring.color } as React.CSSProperties}>
               <span className="chore-ring-dial">
                 <svg viewBox="0 0 48 48" aria-hidden="true">
                   <circle className="chore-ring-track" cx="24" cy="24" r={R} />
@@ -39,10 +46,10 @@ export function ChoreRingsCard({ context }: DashboardCardProps) {
                 </span>
               </span>
               <span className="chore-ring-name">{ring.name}</span>
-            </span>
+            </button>
           );
         })}
-      </button>
+      </div>
     </section>
   );
 }

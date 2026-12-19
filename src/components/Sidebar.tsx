@@ -40,8 +40,11 @@ export interface NavItem {
   labelKey: TranslationKey;
 }
 
-/** Fork: views reached from inside another view rather than the menu. */
-export const IN_OTHER_VIEWS = new Set<SidebarView>(['leaderboard', 'recipes']);
+/**
+ * Fork: views reached from inside another view rather than the menu. Timer
+ * opens from the + button, or from the running-timer chip at the bottom.
+ */
+export const IN_OTHER_VIEWS = new Set<SidebarView>(['leaderboard', 'recipes', 'timer']);
 
 export const NAV_ITEMS: NavItem[] = [
   // Fork: to-do sits with chores; the timer sits under meals. Recipes and the

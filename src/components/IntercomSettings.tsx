@@ -32,7 +32,7 @@ function asScreen(value: unknown): ScreenSettings {
     allowPopIn: source.allowPopIn === true,
     cameraEnabled: source.cameraEnabled === true,
     kid: source.kid === true,
-    showCallButton: source.showCallButton !== false,
+    showCallButton: source.showCallButton === true,
   };
 }
 
@@ -166,12 +166,7 @@ export function IntercomSettings() {
                 disabled={!row.current && !row.screen.cameraEnabled}
                 onChange={(cameraEnabled) => { void save(row.id, { cameraEnabled }); }}
               />
-              <SettingToggle
-                label={t('settings.intercom.showCallButton')}
-                hint={t('settings.intercom.showCallButtonHint')}
-                checked={row.screen.showCallButton}
-                onChange={(showCallButton) => { void save(row.id, { showCallButton }); }}
-              />
+              {/* Fork: no Call button, so no Show Call button setting. */}
               {row.current && row.screen.kid && (
                 <p className="settings-section-desc">{t('settings.intercom.kidHint')}</p>
               )}

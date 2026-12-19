@@ -1495,7 +1495,7 @@ section.next-up { cursor: default; }
   text-align: left;
   cursor: pointer;
 }
-.chore-rings:disabled,
+.chore-ring:disabled,
 .shopping-glance:disabled { cursor: default; }
 .chore-rings { width: 100%; flex-wrap: nowrap; gap: 6px; }
 .chore-ring {
@@ -1507,7 +1507,15 @@ section.next-up { cursor: default; }
   flex: 1 1 0;
   min-width: 0;
   max-width: 64px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
+.chore-ring:not(:disabled):active { background: var(--bg-hover); }
 .chore-ring-dial { position: relative; width: 42px; height: 42px; }
 .chore-ring-dial svg { width: 42px; height: 42px; }
 .chore-ring-track { fill: none; stroke: var(--border); stroke-width: 4; }

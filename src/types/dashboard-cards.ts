@@ -125,6 +125,8 @@ export interface DashboardCardContext {
   photoDirectory?: string;
   /** Fork: opens another view (chores, shopping, photos) from a dashboard card. */
   onOpenView?: (view: 'chores' | 'grocery' | 'photos') => void;
+  /** Fork: opens one person's own view (their chores and day) from a dashboard card. */
+  onOpenPerson?: (memberId: string) => void;
 }
 
 export interface DashboardCardProps {

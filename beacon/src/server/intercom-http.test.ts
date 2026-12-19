@@ -9,7 +9,7 @@ import { createPopInPolicy } from '../../lib/intercom-policy.cjs';
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
 const TOKEN = 'd'.repeat(32);
-const CLOSED = { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true };
+const CLOSED = { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: false };
 
 function response() {
   return {
@@ -125,7 +125,7 @@ describe('intercom screen settings HTTP', () => {
     expect(saved.body).toEqual({
       ok: true,
       deviceId: B,
-      screen: { allowPopIn: true, cameraEnabled: true, kid: false, showCallButton: true },
+      screen: { allowPopIn: true, cameraEnabled: true, kid: false, showCallButton: false },
     });
   });
 
@@ -289,6 +289,6 @@ describe('intercom screen settings HTTP', () => {
       ctx(store, other, '/beacon-api/intercom/settings'),
     );
     expect(shown.status).toBe(200);
-    expect(store.screen(B)).toEqual(CLOSED);
+    expect(store.screen(B)).toEqual({ ...CLOSED, showCallButton: true });
   });
 });

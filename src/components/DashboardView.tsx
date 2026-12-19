@@ -12,6 +12,7 @@ import { useDashboardLayout } from '../hooks/useDashboardLayout';
 import { cardRegistry } from './cards/registry';
 import { DashboardRegionEditor } from './cards/DashboardRegionEditor';
 import { DashboardGridStack } from './cards/DashboardGridStack';
+import { SidebarStack } from './cards/SidebarStack';
 import { DashboardViewTabs } from './cards/DashboardViewTabs';
 import { ClockWeatherCard } from './cards/ClockWeatherCard';
 import { FamilyCalendarCard } from './cards/FamilyCalendarCard';
@@ -57,6 +58,7 @@ interface DashboardViewProps {
   groceryListId?: string;
   photoDirectory?: string;
   onOpenView?: (view: 'chores' | 'grocery' | 'photos') => void;
+  onOpenPerson?: (memberId: string) => void;
   grocyExpiringEnabled?: boolean;
   grocyMissingEnabled?: boolean;
   guestActive?: boolean;
@@ -110,6 +112,7 @@ export function DashboardView({
   groceryListId = 'beacon-shopping',
   photoDirectory,
   onOpenView,
+  onOpenPerson,
   grocyExpiringEnabled = false,
   grocyMissingEnabled = false,
   guestActive = false,
@@ -231,6 +234,7 @@ export function DashboardView({
     groceryListId,
     photoDirectory,
     onOpenView,
+    onOpenPerson,
   };
 
   // The legacy composition deliberately bypasses cards, GridStack, persisted
@@ -306,13 +310,17 @@ export function DashboardView({
             regions.main.map((card) => renderCard(card, context))
           )}
           <aside className="dash-classic-col dash-classic-sidebar">
-            <DashboardGridStack
-              region="sidebar"
-              cards={regions.sidebar}
-              context={context}
-              editMode={editMode}
-              onChange={(c) => updateRegion('sidebar', c)}
-            />
+            {editMode ? (
+              <DashboardGridStack
+                region="sidebar"
+                cards={regions.sidebar}
+                context={context}
+                editMode={editMode}
+                onChange={(c) => updateRegion('sidebar', c)}
+              />
+            ) : (
+              <SidebarStack cards={regions.sidebar} context={context} />
+            )}
             <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
           </aside>
         </main>
@@ -364,13 +372,17 @@ export function DashboardView({
 
       {/* ─── SIDEBAR: Menu + Tasks + Chores ─── */}
       <aside className="dash-sidebar">
-        <DashboardGridStack
-          region="sidebar"
-          cards={regions.sidebar}
-          context={context}
-          editMode={editMode}
-          onChange={(c) => updateRegion('sidebar', c)}
-        />
+        {editMode ? (
+          <DashboardGridStack
+            region="sidebar"
+            cards={regions.sidebar}
+            context={context}
+            editMode={editMode}
+            onChange={(c) => updateRegion('sidebar', c)}
+          />
+        ) : (
+          <SidebarStack cards={regions.sidebar} context={context} />
+        )}
         <GrocySidebarCards expiring={grocyExpiringEnabled} missing={grocyMissingEnabled} />
       </aside>
     </div>

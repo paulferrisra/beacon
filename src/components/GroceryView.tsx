@@ -45,6 +45,8 @@ interface GroceryViewProps {
   grocyEnabled?: boolean;
   /** Home Assistant connection used by useGrocery. Ignored when Grocy is off. */
   connected?: boolean;
+  /** Fork: Shopping | All lists switch, shown above the list picker. */
+  tabs?: React.ReactNode;
 }
 
 export function GroceryView({
@@ -53,6 +55,7 @@ export function GroceryView({
   groceryListIds = [],
   grocyEnabled = false,
   connected = false,
+  tabs,
 }: GroceryViewProps) {
   const { t } = useTranslation();
   const [haLists, setHaLists] = useState<GroceryList[]>([]);
@@ -278,6 +281,7 @@ export function GroceryView({
 
   return (
     <div className="grocery-view" data-grocery-view>
+      {tabs ? <div className="grocery-view-tabs">{tabs}</div> : null}
       {/* List selector */}
       <div className="grocery-view-header">
         <div className="grocery-view-selector">

@@ -282,3 +282,18 @@
     }
   }
 }
+
+/* Fork: the floating Call button sat on top of the + button. When + is on
+   screen, Call stacks above it; while + is open, Call steps aside. */
+.beacon:has(.omni-add) .intercom-launch:not(.intercom-launch--docked):not(.intercom-launch--kid) {
+  right: var(--fab-right, 24px);
+  bottom: calc(var(--fab-bottom, 24px) + 56px + 16px);
+}
+@media (min-width: 1400px) {
+  .beacon:has(.omni-add) .intercom-launch:not(.intercom-launch--docked):not(.intercom-launch--kid) {
+    bottom: calc(var(--fab-bottom, 24px) + 72px + 16px);
+  }
+}
+.beacon:has(.omni-add--expanded) .intercom-launch:not(.intercom-launch--docked):not(.intercom-launch--kid) {
+  visibility: hidden;
+}

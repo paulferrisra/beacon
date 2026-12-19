@@ -1437,3 +1437,14 @@ html[data-theme="light"] .focus-view--winddown .focus-buddy .buddy-body {
   }
   .focus-member .focus-buddy { display: none; }
 }
+
+/* Fork: back to the family view after tapping a person on the shared screen. */
+.focus-done {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60;
+  display: inline-flex; align-items: center; gap: 10px; min-height: 64px; padding: 0 28px; border: 0; border-radius: 999px;
+  background: var(--focus-accent, #22c55e); color: var(--focus-ink, #fff);
+  font: inherit; font-size: 24px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.focus-done:active { transform: translateX(-50%) scale(0.97); }
+.focus-view--visit .focus-body { padding-bottom: 112px; }

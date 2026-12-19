@@ -742,3 +742,86 @@
 .home-person--home .home-person-avatar { background: color-mix(in srgb, #3b7d4f 16%, transparent); color: #2f6b42; }
 .home-person-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-person-status { color: var(--text-muted); font-size: 15px; white-space: nowrap; }
+
+/* ─── Fork: dashboard sidebar outside edit mode (SidebarStack) ─── */
+.dash-sidebar-stack {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+.dash-sidebar-stack-item { flex: 0 0 auto; min-width: 0; }
+.dash-sidebar-stack-item:empty { display: none; }
+.dash-sidebar-stack-item--fill { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.dash-sidebar-stack-item--photo { min-height: 180px; }
+
+/* ─── Fork: calmer Home card – fewer edges, even rhythm, full names ─── */
+.home-dash-card { gap: 18px; }
+.home-dash-card .home-heating--readonly { gap: 10px; margin-bottom: -6px; }
+.home-dash-card .home-heating--readonly .home-heating-value { font-size: 36px; line-height: 1; color: var(--text-primary); }
+.home-dash-card .home-heating--readonly .home-heating-label { font-size: 15px; }
+
+/* Scenes: one even grid instead of ragged pills. */
+.home-dash-card .home-scenes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.home-dash-card .home-scene {
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-dash-card .home-scene svg { flex-shrink: 0; }
+.home-dash-card .home-scenes-note { grid-column: 1 / -1; font-size: 14px; }
+
+/* Lights: borderless tiles, solid when on, brightness as a number, names up to two lines. */
+.home-dash-card .home-light-grid--compact { gap: 8px; }
+.home-dash-card .home-light-grid--compact .home-light {
+  min-height: 56px;
+  padding: 8px 12px;
+  gap: 10px;
+  border: 0;
+  border-radius: 12px;
+}
+.home-dash-card .home-light-grid--compact .home-light--on {
+  background-image: none;
+  background-color: var(--color-brand);
+}
+.home-dash-card .home-light-grid--compact .home-light-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.home-light-level {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+/* Fork: the Meals / Chores / Lists switch. In dark themes the surface colour
+   matches the strip behind it, so the chosen tab gets a light wash instead. */
+[data-theme="dark"] .meals-tab--active {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--text-primary);
+  box-shadow: none;
+}

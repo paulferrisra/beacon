@@ -229,7 +229,7 @@ export function createSignalingClient(options: SignalingClientOptions): Signalin
   let socket: SignalingSocket | null = null;
   let deviceId: string | null = null;
   let stunUrls: readonly string[] = [];
-  let screen: IntercomScreen = { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true };
+  let screen: IntercomScreen = { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: false };
   let opened = false;
 
   function emitMessage(message: IntercomServerMessage) {
@@ -241,7 +241,7 @@ export function createSignalingClient(options: SignalingClientOptions): Signalin
         allowPopIn: reported?.allowPopIn === true,
         cameraEnabled: reported?.cameraEnabled === true,
         kid: reported?.kid === true,
-        showCallButton: reported?.showCallButton !== false,
+        showCallButton: reported?.showCallButton === true,
       };
     }
     options.onMessage?.(message);

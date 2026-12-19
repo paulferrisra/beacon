@@ -114,7 +114,7 @@ describe('intercom signaling client', () => {
     });
     expect(client.deviceId).toBe(A);
     expect(client.stunUrls).toEqual(['stun:stun.example:19302']);
-    expect(client.screen).toEqual({ allowPopIn: true, cameraEnabled: false, kid: true, showCallButton: true });
+    expect(client.screen).toEqual({ allowPopIn: true, cameraEnabled: false, kid: true, showCallButton: false });
     expect(seen).toEqual(['hello', 'invite']);
     expect(getUserMedia).not.toHaveBeenCalled();
 

@@ -61,13 +61,8 @@ describe('Pop In and Call settings', () => {
     expect(saved[1]).toEqual({ deviceId: B, kid: true });
     expect(saved[1]).not.toHaveProperty('allowPopIn');
 
-    const showCall = screen.getAllByRole('checkbox', { name: 'Show Call button' });
-    expect(showCall).toHaveLength(2);
-    expect(showCall[0]).toBeChecked();
-    expect(showCall[1]).toBeChecked();
-    expect(showCall[1]).toBeEnabled();
-    await user.click(showCall[0]);
-    expect(saved[2]).toEqual({ deviceId: A, showCallButton: false });
+    // Fork: the Call button is gone, and so is its setting.
+    expect(screen.queryByRole('checkbox', { name: 'Show Call button' })).not.toBeInTheDocument();
   });
 
   it('does not offer another screen to a kid screen', async () => {

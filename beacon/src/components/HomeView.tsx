@@ -294,6 +294,9 @@ export function LightTiles({
             >
               {on ? <Lightbulb size={compact ? 18 : 24} strokeWidth={1.75} /> : <LightbulbOff size={compact ? 18 : 24} strokeWidth={1.5} />}
               <span className="home-light-name">{name}</span>
+              {compact && on && dimmable && brightness > 0 && (
+                <span className="home-light-level">{Math.round((brightness / 255) * 100)}%</span>
+              )}
               {!compact && (
                 <span className="home-light-state">
                   {unavailable

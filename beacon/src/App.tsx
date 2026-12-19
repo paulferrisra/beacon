@@ -39,6 +39,8 @@ import { useNotifications } from './hooks/useNotifications';
 import { ScreenSaver } from './components/ScreenSaver';
 import { NightMode } from './components/NightMode';
 import { GroceryView } from './components/GroceryView';
+import { ListsBoard } from './components/ListsBoard';
+import { ViewTabs } from './components/ViewTabs';
 import { MealsTabs, type MealsTab } from './components/MealsTabs';
 import { MealsView } from './components/MealsView';
 import { OmniAdd } from './components/OmniAdd';
@@ -126,6 +128,9 @@ function BootScreen() {
  * endpoint once this browser is paired, on ingress, or when the native shell
  * falls through to ready — and before the dashboard reads them.
  */
+/** Fork: how long a tapped person's view stays up untouched. */
+const VISIT_IDLE_MS = 2 * 60 * 1000;
+
 export function App() {
   const demoMode = import.meta.env.VITE_DEMO === 'true';
   const pairing = useDevicePairing(!demoMode);
@@ -388,6 +393,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const [cooking, setCooking] = useState(false);
   // Fork: Meals and Recipes share one menu item; this is which half shows.
   const [mealsTab, setMealsTab] = useState<MealsTab>('week');
+  // Fork: Shopping | All lists
+  const [listsTab, setListsTab] = useState<'shopping' | 'all'>('shopping');
   const [activeView, setActiveView] = useState<SidebarView>(() =>
     demoInitialView((settings.defaultView as SidebarView) || 'dashboard')
   );
@@ -425,6 +432,26 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     clearFocusMode();
     setFocusMemberId(null);
   }, []);
+
+  // Fork: a person tapped on the shared screen. Not saved to the device: Done,
+  // or two minutes untouched, goes back to the family view.
+  const [visitMemberId, setVisitMemberId] = useState<string | null>(null);
+  const visitMember = !focusMember && visitMemberId ? members.find((m) => m.id === visitMemberId) : undefined;
+  useEffect(() => {
+    if (!visitMemberId) return;
+    let timer = 0;
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setVisitMemberId(null), VISIT_IDLE_MS);
+    };
+    reset();
+    const events = ['pointerdown', 'keydown', 'wheel'] as const;
+    for (const name of events) window.addEventListener(name, reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      for (const name of events) window.removeEventListener(name, reset);
+    };
+  }, [visitMemberId]);
 
   const handleEnterFocusMode = useCallback((memberId: string) => {
     setDeviceFocusMember(memberId);
@@ -926,15 +953,17 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     );
   }
 
-  if (focusMember) {
+  const shownFocus = focusMember ?? visitMember;
+  if (shownFocus) {
     return (
       <I18nContext.Provider value={i18n}>
         <FocusView
-          memberId={focusMember.id}
+          memberId={shownFocus.id}
           settings={settings}
           events={dashboardEvents}
           weather={weather}
-          onExit={handleExitFocus}
+          onExit={focusMember ? handleExitFocus : () => setVisitMemberId(null)}
+          onDone={focusMember ? undefined : () => setVisitMemberId(null)}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
@@ -1026,6 +1055,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
               photoDirectory={settings.photoDirectory}
               onOpenView={(view) => setActiveView(view)}
+              onOpenPerson={setVisitMemberId}
               grocyExpiringEnabled={settings.grocyExpiringEnabled}
               grocyMissingEnabled={settings.grocyMissingEnabled}
               guestActive={guest.active}
@@ -1111,8 +1141,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onCooking={setCooking}
             tabs={<MealsTabs active="week" onChange={setMealsTab} />}
           />
+        ) : activeView === 'grocery' && listsTab === 'all' ? (
+          <ListsBoard
+            firstListId={settings.defaultGroceryList || undefined}
+            tabs={<ViewTabs tabs={[['shopping', t('grocery.shoppingTab')], ['all', t('lists.allTab')]]} active="all" onChange={setListsTab} label={t('nav.grocery')} />}
+          />
         ) : activeView === 'grocery' ? (
           <GroceryView
+            tabs={<ViewTabs tabs={[['shopping', t('grocery.shoppingTab')], ['all', t('lists.allTab')]]} active="shopping" onChange={setListsTab} label={t('nav.grocery')} />}
             defaultListId={settings.defaultGroceryList || undefined}
             mode="grocery"
             groceryListIds={settings.groceryListIds}

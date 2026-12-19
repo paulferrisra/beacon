@@ -17,7 +17,7 @@ function client(partial: Partial<SignalingClient> = {}): SignalingClient {
     close: () => {},
     deviceId: A,
     stunUrls: [],
-    screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+    screen: { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true },
     invite: () => true,
     accept: () => true,
     decline: () => true,
@@ -89,7 +89,7 @@ describe('Call screen', () => {
     const user = userEvent.setup();
     const getUserMedia = vi.fn();
     const decline = vi.fn(() => true);
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       getUserMedia,
       decline,
       onConnect(onMessage) {
@@ -98,7 +98,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true },
         });
         onMessage({
           type: 'invite',
@@ -127,7 +127,7 @@ describe('Call screen', () => {
       getVideoTracks: () => [],
     }) as unknown as MediaStream);
     const accept = vi.fn(() => true);
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       getUserMedia,
       accept,
       onConnect(onMessage) {
@@ -136,7 +136,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true },
         });
         onMessage({
           type: 'invite',
@@ -161,7 +161,7 @@ describe('Call screen', () => {
     const user = userEvent.setup();
     const invite = vi.fn(() => true);
     const getUserMedia = vi.fn();
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       invite,
       getUserMedia,
       rooms: [{ id: B, label: 'Den' }],
@@ -171,7 +171,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+          screen: { allowPopIn: true, cameraEnabled: true, kid: false, showCallButton: true },
         });
       },
     })} />);
@@ -199,7 +199,7 @@ describe('Call screen', () => {
       getVideoTracks: () => [camera],
     } as unknown as MediaStream;
     const remote = { id: 'remote' } as MediaStream;
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       playChime,
       hangup,
       schedule(fn, ms) { scheduled.push({ fn, ms }); },
@@ -231,7 +231,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+          screen: { allowPopIn: true, cameraEnabled: true, kid: false, showCallButton: true },
         });
         onMessage({
           type: 'invite',
@@ -273,7 +273,7 @@ describe('Call screen', () => {
     const user = userEvent.setup();
     const hangup = vi.fn(() => true);
     const scheduled: Array<() => void> = [];
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       hangup,
       schedule(fn) { scheduled.push(fn); },
       getUserMedia: vi.fn(async () => ({
@@ -287,7 +287,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: true, cameraEnabled: false, kid: false },
+          screen: { allowPopIn: true, cameraEnabled: false, kid: false, showCallButton: true },
         });
         onMessage({
           type: 'invite',
@@ -311,7 +311,7 @@ describe('Call screen', () => {
   it('hides Pop In for a kid screen and when the camera is off', async () => {
     const user = userEvent.setup();
     const invite = vi.fn(() => true);
-    const { unmount } = render(<IntercomCall services={services({
+    const { unmount } = render(<IntercomCall callButton services={services({
       invite,
       rooms: [{ id: B, label: 'Den' }],
       onConnect(onMessage) {
@@ -320,7 +320,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: true, cameraEnabled: true, kid: true },
+          screen: { allowPopIn: true, cameraEnabled: true, kid: true, showCallButton: true },
         });
       },
     })} />);
@@ -329,7 +329,7 @@ describe('Call screen', () => {
     expect(screen.queryByRole('button', { name: /Pop In/ })).not.toBeInTheDocument();
     unmount();
 
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       invite,
       rooms: [{ id: B, label: 'Den' }],
       onConnect(onMessage) {
@@ -338,7 +338,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: true, cameraEnabled: false, kid: false },
+          screen: { allowPopIn: true, cameraEnabled: false, kid: false, showCallButton: true },
         });
       },
     })} />);
@@ -351,7 +351,7 @@ describe('Call screen', () => {
     const user = userEvent.setup();
     const invite = vi.fn(() => true);
     const getUserMedia = vi.fn();
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       invite,
       getUserMedia,
       rooms: [{ id: B, label: 'Den' }],
@@ -361,7 +361,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: true, cameraEnabled: true, kid: false },
+          screen: { allowPopIn: true, cameraEnabled: true, kid: false, showCallButton: true },
         });
       },
     })} />);
@@ -376,6 +376,7 @@ describe('Call screen', () => {
     allowPopIn: false,
     cameraEnabled: false,
     kid: false,
+    showCallButton: true,
   }) {
     return {
       type: 'hello' as const,
@@ -387,7 +388,7 @@ describe('Call screen', () => {
   }
 
   it('hides the Call button when this screen is unpaired or has no other paired screen', async () => {
-    const { unmount } = render(<IntercomCall services={services({
+    const { unmount } = render(<IntercomCall callButton services={services({
       rooms: [{ id: B, label: 'Den' }],
     })} />);
     await act(async () => { await Promise.resolve(); });
@@ -395,7 +396,7 @@ describe('Call screen', () => {
     unmount();
 
     const loadRooms = vi.fn(async () => [] as Array<{ id: string; label: string }>);
-    render(<IntercomCall services={{
+    render(<IntercomCall callButton services={{
       ...services({ onConnect(onMessage) { onMessage(hello()); } }),
       loadRooms,
     }} />);
@@ -409,7 +410,7 @@ describe('Call screen', () => {
     const decline = vi.fn(() => true);
     const loadRooms = vi.fn(async () => [{ id: B, label: 'Den' }]);
     let incoming: ((message: IntercomServerMessage) => void) | null = null;
-    render(<IntercomCall services={{
+    render(<IntercomCall callButton services={{
       ...services({
         decline,
         onConnect(onMessage) {
@@ -437,7 +438,7 @@ describe('Call screen', () => {
   });
 
   it('shows the Call button when this screen is paired with another screen', async () => {
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       rooms: [{ id: B, label: 'Den' }],
       onConnect(onMessage) { onMessage(hello({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true })); },
     })} />);
@@ -451,7 +452,7 @@ describe('Call screen', () => {
     render(
       <>
         <div className="focus-view" />
-        <IntercomCall services={services({
+        <IntercomCall callButton services={services({
           rooms: [{ id: B, label: 'Den' }],
           onConnect(onMessage) { onMessage(hello({ allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true })); },
         })} />
@@ -488,7 +489,7 @@ describe('Call screen', () => {
         <nav className="mobile-tab-bar" aria-label="Main">
           <button type="button">Settings</button>
         </nav>
-        <IntercomCall services={services({
+        <IntercomCall callButton services={services({
           rooms: [{ id: B, label: 'Den' }],
           onConnect(onMessage) { onMessage(hello()); },
         })} />
@@ -556,7 +557,7 @@ describe('Call screen', () => {
   it('does not stay on Calling when invite returns false', async () => {
     const user = userEvent.setup();
     const invite = vi.fn(() => false);
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       invite,
       rooms: [{ id: B, label: 'Den' }],
       onConnect(onMessage) {
@@ -565,7 +566,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true },
         });
       },
     })} />);
@@ -583,7 +584,7 @@ describe('Call screen', () => {
     try {
       let connects = 0;
       const closes: Array<(info: { code: number; reason: string }) => void> = [];
-      render(<IntercomCall services={services({
+      render(<IntercomCall callButton services={services({
         onConnect(onMessage, onClose) {
           connects += 1;
           if (onClose) closes.push(onClose);
@@ -592,7 +593,7 @@ describe('Call screen', () => {
             deviceId: A,
             label: 'Kitchen',
             stunUrls: [],
-            screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+            screen: { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true },
           });
         },
       })} />);
@@ -620,7 +621,7 @@ describe('Call screen', () => {
   it('reconnects when the page becomes visible or the browser comes online', async () => {
     let connects = 0;
     const closes: Array<(info: { code: number; reason: string }) => void> = [];
-    render(<IntercomCall services={services({
+    render(<IntercomCall callButton services={services({
       onConnect(onMessage, onClose) {
         connects += 1;
         if (onClose) closes.push(onClose);
@@ -629,7 +630,7 @@ describe('Call screen', () => {
           deviceId: A,
           label: 'Kitchen',
           stunUrls: [],
-          screen: { allowPopIn: false, cameraEnabled: false, kid: false },
+          screen: { allowPopIn: false, cameraEnabled: false, kid: false, showCallButton: true },
         });
       },
     })} />);
@@ -650,7 +651,7 @@ describe('Call screen', () => {
     try {
       let connects = 0;
       const closes: Array<(info: { code: number; reason: string }) => void> = [];
-      const view = render(<IntercomCall services={services({
+      const view = render(<IntercomCall callButton services={services({
         onConnect(_onMessage, onClose) {
           connects += 1;
           if (onClose) closes.push(onClose);
