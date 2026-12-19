@@ -57,6 +57,7 @@ import { useLocalCalendar } from './hooks/useLocalCalendar';
 import { useDashboardTasks } from './hooks/useDashboardTasks';
 import OnboardingView from './components/OnboardingView';
 import { KidPersonDisplay } from './person/KidPersonDisplay';
+import { AllDoneHost } from './person/AllDone';
 import { PersonView } from './person/PersonView';
 import { PeopleBar } from './person/PeopleBar';
 import { filterForPerson } from './person/model';
@@ -977,6 +978,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           />
         )}
         <IntercomCall />
+        <AllDoneHost members={members} sound={settings.kidSounds} />
         {nightMode}
       </I18nContext.Provider>
     );
@@ -1261,6 +1263,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       </div>
 
       {/* Event Modal */}
+      <AllDoneHost members={members} sound={settings.kidSounds} />
+
       {showModal && (
         <EventModal
           event={selectedEvent}
@@ -1272,6 +1276,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           onClose={handleCloseModal}
           prefillDate={prefillDate}
           prefillTime={prefillTime}
+          members={members}
         />
       )}
 

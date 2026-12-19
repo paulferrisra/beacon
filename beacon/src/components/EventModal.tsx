@@ -5,6 +5,9 @@ import { useTranslation } from '../i18n';
 import { localDayKey } from '../api/date-keys';
 import { countdownFor } from '../countdowns/model';
 import { setCountdown, useCountdowns } from '../countdowns/useCountdowns';
+import type { FamilyMember } from '../types/family';
+import { namedPeople, stripWho, withWho } from '../person/model';
+import { inkOn } from './focus/kid-model';
 
 interface EventModalProps {
   event: CalendarEvent | null;
@@ -21,6 +24,8 @@ interface EventModalProps {
   onClose: () => void;
   prefillDate?: string | null;
   prefillTime?: string | null;
+  /** Fork: family members to tag. Tags are saved as a "Who:" line in the description. */
+  members?: FamilyMember[];
 }
 
 export interface EventFormData {
@@ -103,6 +108,7 @@ export function EventModal({
   onClose,
   prefillDate,
   prefillTime,
+  members = [],
 }: EventModalProps) {
   const { t } = useTranslation();
   const isEditing = !!event;
@@ -129,6 +135,11 @@ export function EventModal({
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Fork: who the event is for. Starts from the names in the title and the "Who:" line.
+  const [who, setWho] = useState<string[]>(() => (
+    event ? namedPeople(event.title, event.description, members) : []
+  ));
+  const toggleWho = (id: string) => setWho((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   // Fork: "Count down to this", matched to the event by title and first day.
   const countdowns = useCountdowns();
@@ -150,7 +161,7 @@ export function EventModal({
     if (event) {
       setForm({
         summary: event.title,
-        description: event.description || '',
+        description: stripWho(event.description),
         calendarId: event.calendarId,
         startDate: toLocalDate(event.start),
         startTime: event.allDay ? '09:00' : toLocalTime(event.start),
@@ -160,6 +171,7 @@ export function EventModal({
         recurrence: event.recurrence || 'none',
         recurrenceEnd: event.recurrenceEnd || defaultRecurrenceEnd,
       });
+      setWho(namedPeople(event.title, event.description, members));
     }
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -251,7 +263,8 @@ export function EventModal({
     setError(null);
     setSubmitting(true);
     try {
-      await onSave(form.calendarId, form);
+      const names = members.filter((m) => who.includes(m.id)).map((m) => m.name);
+      await onSave(form.calendarId, { ...form, description: withWho(form.description, names) });
       if (countdownOn || hadCountdown) {
         await setCountdown(form.summary, form.startDate, countdownOn, original).catch(() => {});
       }
@@ -306,6 +319,30 @@ export function EventModal({
                 autoFocus
               />
             </div>
+
+            {members.length > 0 && (
+              <div className="form-field">
+                <span className="form-label">{t('eventModal.whoLabel')}</span>
+                <div className="people-bar event-who" role="group" aria-label={t('eventModal.whoLabel')}>
+                  {members.map((m) => {
+                    const on = who.includes(m.id);
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`people-chip${on ? ' people-chip--active' : ''}`}
+                        style={{ '--person-color': m.color, '--person-ink': inkOn(m.color || '#3b82f6') } as React.CSSProperties}
+                        aria-pressed={on}
+                        onClick={() => toggleWho(m.id)}
+                      >
+                        <span className="people-chip-avatar" aria-hidden="true">{m.avatar || m.name.slice(0, 1)}</span>
+                        <span className="people-chip-name">{m.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="form-field">
               <label className="form-label" htmlFor="event-calendar">{t('eventModal.calendarLabel')}</label>

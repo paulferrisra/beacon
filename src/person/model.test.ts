@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventPeople, filterForPerson, mentions } from './model';
+import { eventPeople, filterForPerson, mentions, stripWho, withWho } from './model';
 
 const members = [
   { id: 'p', name: 'Jamie' },
@@ -28,5 +28,26 @@ describe('person matching (fork)', () => {
     const list = [ev('Milo – party'), ev('Ivy – swim'), ev('Dinner at Mormor')];
     expect(filterForPerson(list, 'v', members).map((e) => e.title)).toEqual(['Ivy – swim', 'Dinner at Mormor']);
     expect(filterForPerson(list, null, members)).toHaveLength(3);
+  });
+});
+
+describe('Who line', () => {
+  const people = [
+    { id: 'e', name: 'Milo' },
+    { id: 'a', name: 'Ivy' },
+    { id: 'p', name: 'Jamie' },
+  ];
+
+  it('tags people from a Who or Vem line, in any case', () => {
+    expect(eventPeople({ title: 'Swimming', calendarId: 'c', description: 'Bring towels\n\nWho: Milo, Ivy' }, people)).toEqual(['e', 'a']);
+    expect(eventPeople({ title: 'Simning', calendarId: 'c', description: 'vem: ivy' }, people)).toEqual(['a']);
+  });
+
+  it('writes one Who line and strips it for the form', () => {
+    const d = withWho('Bring towels\n\nWho: Jamie', ['Milo', 'Ivy']);
+    expect(d).toBe('Bring towels\n\nWho: Milo, Ivy');
+    expect(stripWho(d)).toBe('Bring towels');
+    expect(withWho(d, [])).toBe('Bring towels');
+    expect(withWho('', ['Milo'])).toBe('Who: Milo');
   });
 });

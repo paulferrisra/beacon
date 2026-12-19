@@ -7,6 +7,15 @@ import { choreDayKey } from '../api/date-keys';
 import { useTickingNow } from './useLocalCalendarDay';
 import { Chore, ChoreCompletion, Streak, MemberEarnings, UNCREDITED_MEMBER_ID } from '../types/family';
 
+/** Fork: fired when a tick finishes everything a person has today. */
+export const ALL_DONE_EVENT = 'beacon:all-done';
+export interface AllDoneDetail { memberId: string; day: string }
+
+function announceAllDone(memberId: string, day: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<AllDoneDetail>(ALL_DONE_EVENT, { detail: { memberId, day } }));
+}
+
 export function useChores() {
   const resetTime = useSyncExternalStore(subscribeChoreResetTime, getChoreResetTime, getChoreResetTime);
   const weekStartsOn = useSyncExternalStore(subscribeChoreWeekStart, getChoreWeekStart, getChoreWeekStart);
@@ -87,9 +96,21 @@ export function useChores() {
   const completeChore = useCallback(
     async (choreId: string, memberId: string, by?: 'guest') => {
       await store.completeChore(choreId, memberId, undefined, resetTime, by);
-      await refresh();
+      // Fork: read back here (not via refresh) so "all done for today" is
+      // judged on the fresh data, then tell the celebration host.
+      const [c, all, st] = await Promise.all([store.getChores(), store.getCompletions(), store.getStreaks()]);
+      setChores(c);
+      setCompletions(all);
+      setStreaks(st);
+      const state = (chore: Chore) => choreDayStatus({
+        chore, choreDay: today, completions: all, memberId, timeZone: null, resetTime, weekStartsOn,
+      }).state;
+      const mine = c.filter((chore) => chore.assigned_to.includes(memberId) && state(chore) !== 'retired');
+      if (mine.length > 0 && mine.every((chore) => state(chore) === 'done')) {
+        announceAllDone(memberId, today);
+      }
     },
-    [store, refresh, resetTime]
+    [store, resetTime, today, weekStartsOn]
   );
 
   const uncompleteChore = useCallback(
