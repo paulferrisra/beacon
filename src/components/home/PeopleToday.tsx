@@ -12,6 +12,8 @@ export interface PersonToday {
   name: string;
   home: boolean | null;
   changedAt: string | null;
+  /** The last few home/out flips in the past day, oldest first. */
+  moves?: { home: boolean; at: string }[];
 }
 
 const POLL_MS = 60_000;

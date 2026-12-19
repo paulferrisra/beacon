@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add to Beacon</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 24px; color: #26262d; background: #f7f6f2; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  .bm { display: inline-block; padding: 8px 14px; border-radius: 8px; background: #26262d; color: #fff; text-decoration: none; font-weight: 600; cursor: grab; }
+  .ok { color: #1a7f37; }
+  .err { color: #b42318; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<!-- Fork: receives a recipe from the "Add to Beacon" bookmark.
+     The bookmark runs on the recipe page in the person's own browser, reads the
+     page's schema.org JSON-LD and opens this page with it in the URL fragment
+     (never sent to any server). This page posts it to /beacon-action/recipe-share
+     with the browser's Beacon session, the same route the iPhone shortcut uses. -->
+<div id="install" hidden>
+  <h1>Add to Beacon bookmark</h1>
+  <p>Drag this to your bookmarks bar:</p>
+  <p><a class="bm" id="bookmarklet" href="#">Add to Beacon</a></p>
+  <p>Then open a recipe (NYT Cooking, Serious Eats, anywhere) and click it.</p>
+  <p>This browser must have Beacon open and paired at least once.</p>
+</div>
+<div id="status" hidden>
+  <h1 id="title">Adding…</h1>
+  <p id="detail"></p>
+</div>
+<script>
+(function () {
+  var install = document.getElementById('install');
+  var status = document.getElementById('status');
+  var title = document.getElementById('title');
+  var detail = document.getElementById('detail');
+
+  // Runs on the recipe page. HUB is filled in below with this page's origin.
+  function bookmarklet() {
+    var HUB = '__HUB__';
+    var texts = [].map.call(document.querySelectorAll('script[type="application/ld+json"]'), function (s) { return s.textContent; })
+      .filter(function (t) { return /Recipe/.test(t); });
+    if (!texts.length) { alert('No recipe found on this page.'); return; }
+    var data = encodeURIComponent(JSON.stringify({ url: location.href, jsonld: texts }));
+    if (!window.open(HUB + '/add-recipe.html#r=' + data, 'beacon-add', 'width=440,height=260')) {
+      alert('Allow pop-ups for this site, then click Add to Beacon again.');
+    }
+  }
+
+  function show(state, heading, text) {
+    status.hidden = false;
+    title.textContent = heading;
+    title.className = state;
+    detail.textContent = text || '';
+  }
+
+  var hash = location.hash;
+  if (hash.indexOf('#r=') !== 0) {
+    var src = String(bookmarklet).replace('__HUB__', location.origin);
+    document.getElementById('bookmarklet').href = 'javascript:(' + encodeURIComponent(src) + ')()';
+    install.hidden = false;
+    return;
+  }
+  history.replaceState(null, '', location.pathname);
+
+  var payload;
+  try {
+    payload = JSON.parse(decodeURIComponent(hash.slice(3)));
+  } catch (e) {
+    show('err', 'Beacon couldn’t read that page.');
+    return;
+  }
+  if (!payload || typeof payload.url !== 'string' || !Array.isArray(payload.jsonld)) {
+    show('err', 'Beacon couldn’t read that page.');
+    return;
+  }
+
+  show('', 'Adding…');
+  fetch('beacon-action/recipe-share', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: payload.url, jsonld: payload.jsonld.filter(function (t) { return typeof t === 'string'; }) }),
+  }).then(function (res) {
+    return res.json().catch(function () { return {}; }).then(function (body) { return { status: res.status, body: body }; });
+  }).then(function (r) {
+    if (r.status === 200 && r.body.ok) {
+      show('ok', r.body.message || 'Saved');
+      setTimeout(function () { window.close(); }, 1500);
+    } else if (r.status === 401) {
+      show('err', 'This browser isn’t paired with Beacon.', 'Open Beacon in this browser, pair it, then try again.');
+    } else {
+      show('err', 'Beacon didn’t save it.', (r.body && r.body.message) || '');
+    }
+  }).catch(function () {
+    show('err', 'Couldn’t reach Beacon.', 'Check you’re on the home network.');
+  });
+})();
+</script>
+</body>
+</html>

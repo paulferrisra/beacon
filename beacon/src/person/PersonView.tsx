@@ -9,7 +9,7 @@ import type { CalendarEvent } from '../types';
 import { formatChoreValue, type FamilyMember } from '../types/family';
 import { inkOn, occursOn } from '../components/focus/kid-model';
 import { eventPeople, mentions } from './model';
-import { PeopleBar } from './PeopleBar';
+import { PersonPicker } from './PersonPicker';
 
 interface PersonViewProps {
   memberId: string;
@@ -18,6 +18,8 @@ interface PersonViewProps {
   timeFormat: '12h' | '24h';
   currencySymbol: string;
   guestActive?: boolean;
+  /** person.* entities whose home/out shows on the picker tiles. */
+  presenceIds?: string[];
   /** Switch person. Left out on the locked Kid Display. */
   onSelect?: (memberId: string) => void;
 }
@@ -44,7 +46,7 @@ function sortEvents(list: CalendarEvent[]): CalendarEvent[] {
  * chores and rewards. Opened from the People menu, the dashboard's family
  * card or the people bar; also the locked Kid Display.
  */
-export function PersonView({ memberId, members, events, timeFormat, currencySymbol, guestActive = false, onSelect }: PersonViewProps) {
+export function PersonView({ memberId, members, events, timeFormat, currencySymbol, guestActive = false, presenceIds = [], onSelect }: PersonViewProps) {
   const { t, dateLocale } = useTranslation();
   const now = useTickingNow(60_000);
   const choresApi = useChores();
@@ -117,10 +119,9 @@ export function PersonView({ memberId, members, events, timeFormat, currencySymb
             <p className="person-date">{format(now, 'EEEE d MMMM', { locale: dateLocale })}</p>
           </div>
         </div>
-        {onSelect && members.length > 1 && (
-          <PeopleBar members={members} selected={memberId} onSelect={(id) => { if (id) onSelect(id); }} hideEveryone />
-        )}
       </header>
+
+      <PersonPicker members={members} selectedId={memberId} onSelect={onSelect} presenceIds={presenceIds} now={now} timeFormat={timeFormat} />
 
       <div className="person-grid">
         <section className="person-card person-schedule" aria-label={t('person.today')}>

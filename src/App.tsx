@@ -1171,6 +1171,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             timeFormat={settings.timeFormat === '24h' ? '24h' : '12h'}
             currencySymbol={settings.currencySymbol || '$'}
             guestActive={guest.active}
+            presenceIds={settings.homeControl.people}
             onSelect={setPersonFilter}
           />
         ) : activeView === 'grocery' || activeView === 'tasks' ? (

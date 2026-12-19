@@ -18,8 +18,12 @@ describe('people today (fork)', () => {
     ], [
       { entity_id: 'person.jamie', state: 'home', last_changed: '2026-12-18T20:00:00Z' },
     ]]);
-    expect(moves.get('person.robin')).toEqual({ home: true, changedAt: '2026-12-19T15:10:00Z' });
-    expect(moves.get('person.jamie')).toEqual({ home: true, changedAt: null });
+    expect(moves.get('person.robin')).toEqual({
+      home: true,
+      changedAt: '2026-12-19T15:10:00Z',
+      moves: [{ home: false, at: '2026-12-19T07:05:00Z' }, { home: true, at: '2026-12-19T15:10:00Z' }],
+    });
+    expect(moves.get('person.jamie')).toEqual({ home: true, changedAt: null, moves: [] });
   });
 
   it('returns names and home/out only, never locations', async () => {
@@ -32,7 +36,7 @@ describe('people today (fork)', () => {
       return { status: 200, data: { state: 'Skolan', attributes: { friendly_name: 'Robin', latitude: 59.3, longitude: 18.1 } } };
     };
     const people = await peopleToday({ settings: { homeControl: { people: ['person.robin'] } }, haRequest, now: Date.parse('2026-12-19T16:00:00Z') });
-    expect(people).toEqual([{ id: 'person.robin', name: 'Robin', home: false, changedAt: '2026-12-19T08:05:00Z' }]);
+    expect(people).toEqual([{ id: 'person.robin', name: 'Robin', home: false, changedAt: '2026-12-19T08:05:00Z', moves: [{ home: false, at: '2026-12-19T08:05:00Z' }] }]);
     expect(calls[0]).toContain('filter_entity_id=person.robin');
   });
 });

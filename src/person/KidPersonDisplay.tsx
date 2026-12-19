@@ -60,6 +60,7 @@ export function KidPersonDisplay({ memberId, settings, events, onExit, onOpenSet
         timeFormat={settings.timeFormat === '24h' ? '24h' : '12h'}
         currencySymbol={settings.currencySymbol || '$'}
         guestActive={guestActive}
+        presenceIds={settings.homeControl?.people}
       />
       {guestActive && <GuestBadge />}
       {parentMenuOpen ? (
