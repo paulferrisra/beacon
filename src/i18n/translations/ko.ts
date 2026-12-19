@@ -1141,6 +1141,8 @@ export const ko: Record<TranslationKey, string> = {
   'person.allDone': '{name}, 다 했어요!',
   'person.allDoneSub': '오늘 할 일 모두',
   'person.allDonePoo': '으, 냄새!',
+  'person.jokeIntro': '너를 위한 농담:',
+  'person.jokeReveal': '알려 줘!',
   'person.today': 'Today',
   'person.allDay': 'All day',
   'person.continues': 'Continues',

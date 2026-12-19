@@ -1141,6 +1141,8 @@ export const ja: Record<TranslationKey, string> = {
   'person.allDone': '{name}、ぜんぶできた！',
   'person.allDoneSub': '今日のお手伝いぜんぶ',
   'person.allDonePoo': 'くさい！',
+  'person.jokeIntro': 'ごほうびのジョーク：',
+  'person.jokeReveal': '答えは？',
   'person.today': 'Today',
   'person.allDay': 'All day',
   'person.continues': 'Continues',

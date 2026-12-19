@@ -1141,6 +1141,8 @@ export const nl: Record<TranslationKey, string> = {
   'person.allDone': '{name}, alles klaar!',
   'person.allDoneSub': 'Alle klusjes voor vandaag',
   'person.allDonePoo': 'Bah, wat een stank!',
+  'person.jokeIntro': 'Een grap voor jou:',
+  'person.jokeReveal': 'Vertel!',
   'person.today': 'Today',
   'person.allDay': 'All day',
   'person.continues': 'Continues',

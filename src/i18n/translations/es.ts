@@ -1141,6 +1141,8 @@ export const es: Record<TranslationKey, string> = {
   'person.allDone': '¡{name}, todo hecho!',
   'person.allDoneSub': 'Todas las tareas de hoy',
   'person.allDonePoo': '¡Uf, qué peste!',
+  'person.jokeIntro': 'Un chiste para ti:',
+  'person.jokeReveal': '¡Dímelo!',
   'person.today': 'Today',
   'person.allDay': 'All day',
   'person.continues': 'Continues',

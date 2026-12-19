@@ -2,7 +2,7 @@
  * Fork: short synthesised sounds for the all-done celebration. No audio files,
  * so nothing to download on the frame. Silent when audio can't start.
  */
-export type AllDoneSound = 'fanfare' | 'sparkle' | 'whoosh' | 'fart';
+export type AllDoneSound = 'fanfare' | 'sparkle' | 'whoosh' | 'fart' | 'boing' | 'bubbles';
 
 type AudioCtor = typeof AudioContext;
 
@@ -73,6 +73,41 @@ export function playAllDone(sound: AllDoneSound): void {
     gain.connect(out);
     src.start(t);
     note(ctx, out, 'sine', 1568, t + 0.75, 0.4, 0.08);
+  } else if (sound === 'boing') {
+    // Two springy cartoon boings.
+    [0, 0.35].forEach((at) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(180, t + at);
+      osc.frequency.exponentialRampToValueAtTime(720, t + at + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(260, t + at + 0.3);
+      gain.gain.setValueAtTime(0.0001, t + at);
+      gain.gain.exponentialRampToValueAtTime(0.35, t + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.32);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(t + at);
+      osc.stop(t + at + 0.35);
+    });
+  } else if (sound === 'bubbles') {
+    // Little rising bloops.
+    for (let i = 0; i < 9; i += 1) {
+      const at = t + i * 0.09 + (i % 3) * 0.02;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const base = 380 + ((i * 137) % 420);
+      osc.frequency.setValueAtTime(base, at);
+      osc.frequency.exponentialRampToValueAtTime(base * 2.2, at + 0.07);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.18, at + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(at);
+      osc.stop(at + 0.1);
+    }
   } else {
     // A low, wobbling buzz that sags in pitch, then a little "pfft".
     length = 1.3;

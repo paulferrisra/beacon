@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import type { FamilyMember } from '../types/family';
 import { useTranslation } from '../i18n';
 import { ALL_DONE_EVENT, type AllDoneDetail } from '../hooks/useChores';
-import { prefersReducedMotion } from '../components/focus/kid-model';
+import { inkOn, prefersReducedMotion } from '../components/focus/kid-model';
 import { playAllDone, type AllDoneSound } from './all-done-sound';
+import { nextJoke, type Joke } from './jokes';
 
 /**
  * Fork: a short surprise when someone ticks off the last of today's chores.
@@ -17,15 +18,32 @@ interface Style {
   weight: number;
 }
 
+// Emoji only from Unicode 10 (2017) or older: the frame's Android 8.1 shows newer ones as boxes.
 const STYLES: Style[] = [
-  { id: 'stars', emoji: ['⭐', '🌟', '✨'], motion: 'fall', sound: 'sparkle', weight: 3 },
-  { id: 'party', emoji: ['🎉', '🥳', '🎊', '🎈'], motion: 'burst', sound: 'fanfare', weight: 3 },
-  { id: 'rockets', emoji: ['🚀', '💫', '🌙'], motion: 'rise', sound: 'whoosh', weight: 2 },
+  { id: 'stars', emoji: ['\u2B50', '\u{1F31F}', '\u2728'], motion: 'fall', sound: 'sparkle', weight: 2 },
+  { id: 'party', emoji: ['\u{1F389}', '\u{1F38A}', '\u{1F388}', '\u{1F381}'], motion: 'burst', sound: 'fanfare', weight: 2 },
+  { id: 'rockets', emoji: ['\u{1F680}', '\u{1F4AB}', '\u{1F319}'], motion: 'rise', sound: 'whoosh', weight: 2 },
   { id: 'avatar', emoji: [], motion: 'fall', sound: 'fanfare', weight: 2 },
-  { id: 'poo', emoji: ['💩'], motion: 'fall', sound: 'fart', weight: 1 },
+  { id: 'poo', emoji: ['\u{1F4A9}', '\u{1F4A9}', '\u{1F4A8}'], motion: 'fall', sound: 'fart', weight: 3 },
+  { id: 'pets', emoji: ['\u{1F436}', '\u{1F431}', '\u{1F430}', '\u{1F98A}', '\u{1F43C}'], motion: 'fall', sound: 'boing', weight: 2 },
+  { id: 'sea', emoji: ['\u{1F420}', '\u{1F419}', '\u{1F42C}', '\u{1F433}', '\u{1F980}'], motion: 'rise', sound: 'bubbles', weight: 2 },
+  { id: 'dinosaurs', emoji: ['\u{1F996}', '\u{1F995}', '\u{1F95A}'], motion: 'burst', sound: 'boing', weight: 2 },
+  { id: 'unicorns', emoji: ['\u{1F984}', '\u{1F308}', '\u{1F496}'], motion: 'fall', sound: 'sparkle', weight: 2 },
+  { id: 'sweets', emoji: ['\u{1F36D}', '\u{1F36C}', '\u{1F369}', '\u{1F366}', '\u{1F370}'], motion: 'fall', sound: 'sparkle', weight: 2 },
+  { id: 'trophies', emoji: ['\u{1F3C6}', '\u{1F947}', '\u{1F3C5}', '\u26BD'], motion: 'burst', sound: 'fanfare', weight: 2 },
+  { id: 'monkeys', emoji: ['\u{1F648}', '\u{1F649}', '\u{1F64A}', '\u{1F34C}'], motion: 'burst', sound: 'boing', weight: 2 },
+  { id: 'giggles', emoji: ['\u{1F602}', '\u{1F923}', '\u{1F92A}', '\u{1F61C}'], motion: 'burst', sound: 'boing', weight: 2 },
+  { id: 'aliens', emoji: ['\u{1F47D}', '\u{1F6F8}', '\u{1F47E}', '\u{1F30D}'], motion: 'rise', sound: 'whoosh', weight: 2 },
+  { id: 'farm', emoji: ['\u{1F42E}', '\u{1F437}', '\u{1F414}', '\u{1F411}', '\u{1F434}'], motion: 'fall', sound: 'boing', weight: 2 },
+  { id: 'fireworks', emoji: ['\u{1F386}', '\u{1F387}', '\u2728', '\u{1F4A5}'], motion: 'burst', sound: 'fanfare', weight: 2 },
+  { id: 'pizza', emoji: ['\u{1F355}', '\u{1F354}', '\u{1F35F}', '\u{1F32D}'], motion: 'fall', sound: 'boing', weight: 2 },
+  { id: 'music', emoji: ['\u{1F3B8}', '\u{1F941}', '\u{1F3BA}', '\u{1F3B5}', '\u{1F3B6}'], motion: 'burst', sound: 'fanfare', weight: 2 },
+  { id: 'hearts', emoji: ['\u2764\uFE0F', '\u{1F49B}', '\u{1F49A}', '\u{1F499}', '\u{1F49C}'], motion: 'rise', sound: 'sparkle', weight: 2 },
+  { id: 'bugs', emoji: ['\u{1F41E}', '\u{1F98B}', '\u{1F41D}', '\u{1F41B}', '\u{1F33C}'], motion: 'rise', sound: 'sparkle', weight: 2 },
 ];
 
 const LAST_KEY = 'beacon_all_done_last';
+const JOKES_SEEN_KEY = 'beacon_jokes_seen';
 const PIECES = 22;
 const SHOW_MS = 5000;
 
@@ -45,11 +63,24 @@ interface Showing {
   member: FamilyMember;
   style: Style;
   key: number;
+  /** Kids get a joke, and the card stays until they close it. */
+  joke: Joke | null;
+}
+
+/** A joke nobody on this screen has had yet (shared, so siblings get different ones). */
+function takeJoke(poo: boolean): Joke {
+  let seen: string[] = [];
+  try { seen = JSON.parse(localStorage.getItem(JOKES_SEEN_KEY) || '[]'); } catch { /* fresh start */ }
+  const joke = nextJoke(Array.isArray(seen) ? seen : [], poo);
+  const next = [...seen.filter((q) => q !== joke.q), joke.q];
+  try { localStorage.setItem(JOKES_SEEN_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  return joke;
 }
 
 export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound: boolean }) {
   const { t } = useTranslation();
   const [showing, setShowing] = useState<Showing | null>(null);
+  const [revealed, setRevealed] = useState(false);
   // One celebration per person per chore day, so unticking and reticking doesn't repeat it.
   const seen = useRef(new Map<string, string>());
   const membersRef = useRef(members);
@@ -68,7 +99,9 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
       try { last = localStorage.getItem(LAST_KEY); } catch { /* private mode */ }
       const style = pickStyle(last);
       try { localStorage.setItem(LAST_KEY, style.id); } catch { /* private mode */ }
-      setShowing({ member, style, key: Date.now() });
+      const joke = member.role === 'child' ? takeJoke(style.id === 'poo') : null;
+      setShowing({ member, style, key: Date.now(), joke });
+      setRevealed(false);
       if (soundRef.current) playAllDone(style.sound);
     };
     window.addEventListener(ALL_DONE_EVENT, onAllDone);
@@ -77,24 +110,26 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
 
   const dismiss = useCallback(() => setShowing(null), []);
   useEffect(() => {
-    if (!showing) return;
+    if (!showing || showing.joke) return;
     const timer = window.setTimeout(dismiss, SHOW_MS);
     return () => window.clearTimeout(timer);
   }, [showing, dismiss]);
 
   if (!showing) return null;
-  const { member, style } = showing;
+  const { member, style, joke } = showing;
   const avatar = member.avatar || member.name.slice(0, 1);
-  const emoji = style.id === 'avatar' ? [avatar, '💛', '✨'] : style.emoji;
+  const emoji = style.id === 'avatar' ? [avatar, '\u{1F49B}', '\u2728'] : style.emoji;
   const still = prefersReducedMotion();
 
   return (
-    <button
+    <div
       key={showing.key}
-      type="button"
       className={`all-done all-done--${style.motion}${still ? ' all-done--still' : ''}`}
-      onClick={dismiss}
+      role="dialog"
+      aria-modal="true"
       aria-label={t('person.allDone', { name: member.name })}
+      // Grown-ups can tap anywhere; a joke stays until it's closed.
+      onClick={joke ? undefined : dismiss}
     >
       {!still && (
         <span className="all-done-pieces" aria-hidden="true">
@@ -116,11 +151,28 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
           ))}
         </span>
       )}
-      <span className="all-done-card" style={{ '--person-color': member.color } as CSSProperties}>
-        <span className="all-done-avatar" aria-hidden="true">{style.id === 'poo' ? '💩' : avatar}</span>
+      <span className={`all-done-card${joke ? ' all-done-card--joke' : ''}`} style={{ '--person-color': member.color, '--person-ink': inkOn(member.color || '#3b82f6') } as CSSProperties}>
+        <span className="all-done-avatar" aria-hidden="true">{style.id === 'poo' ? '\u{1F4A9}' : avatar}</span>
         <span className="all-done-title">{t('person.allDone', { name: member.name })}</span>
-        <span className="all-done-sub">{t(style.id === 'poo' ? 'person.allDonePoo' : 'person.allDoneSub')}</span>
+        {joke ? (
+          <>
+            <span className="all-done-sub">{t('person.jokeIntro')}</span>
+            <span className="all-done-joke-q">{joke.q}</span>
+            {revealed ? (
+              <>
+                <span className="all-done-joke-a">{joke.a}</span>
+                <button type="button" className="all-done-btn" onClick={dismiss}>{t('common.done')}</button>
+              </>
+            ) : (
+              <button type="button" className="all-done-btn all-done-btn--reveal" onClick={() => setRevealed(true)}>
+                {t('person.jokeReveal')}
+              </button>
+            )}
+          </>
+        ) : (
+          <span className="all-done-sub">{t(style.id === 'poo' ? 'person.allDonePoo' : 'person.allDoneSub')}</span>
+        )}
       </span>
-    </button>
+    </div>
   );
 }

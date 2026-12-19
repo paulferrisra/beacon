@@ -1159,6 +1159,8 @@ export const en = {
   'person.allDone': '{name}, all done!',
   'person.allDoneSub': 'Every chore for today',
   'person.allDonePoo': 'Phew, what a stink!',
+  'person.jokeIntro': "Here's a joke for you:",
+  'person.jokeReveal': 'Tell me!',
   'person.today': 'Today',
   'person.allDay': 'All day',
   'person.continues': 'Continues',
