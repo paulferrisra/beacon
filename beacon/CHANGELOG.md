@@ -1,3 +1,17 @@
+# [1.69.0](https://github.com/asachs01/beacon/compare/v1.68.3...v1.69.0) (2026-12-19)
+
+
+### Features
+
+* open Settings from Kid Display without leaving Kid Mode ([#337](https://github.com/asachs01/beacon/issues/337)) ([e7d6fa6](https://github.com/asachs01/beacon/commit/e7d6fa6fba2cadff244806984c4521f957750706))
+
+## [1.68.3](https://github.com/asachs01/beacon/compare/v1.68.2...v1.68.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* wake Kid Display for the screen saver and intercom calls ([#335](https://github.com/asachs01/beacon/issues/335)) ([0349821](https://github.com/asachs01/beacon/commit/034982135c83752b396f51468adbd91811bad2c3)), closes [#333](https://github.com/asachs01/beacon/issues/333)
+
 ## [1.68.2](https://github.com/asachs01/beacon/compare/v1.68.1...v1.68.2) (2026-12-18)
 
 

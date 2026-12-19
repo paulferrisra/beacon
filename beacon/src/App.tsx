@@ -34,7 +34,7 @@ import { PhotoFrame } from './components/PhotoFrame';
 import { PersistentNowPlaying } from './components/NowPlayingBar';
 import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
-import { ScreenSaver } from './components/ScreenSaver';
+import { DisplayScreenSaver, ScreenSaver } from './components/ScreenSaver';
 import { NightMode } from './components/NightMode';
 import { ListsBoard } from './components/ListsBoard';
 import { MealsTabs, type MealsTab } from './components/MealsTabs';
@@ -62,6 +62,7 @@ import { PersonView } from './person/PersonView';
 import { PeopleBar } from './person/PeopleBar';
 import { filterForPerson } from './person/model';
 import { FocusMissingMember } from './components/focus/FocusMissingMember';
+import { FocusSettingsOverlay } from './components/focus/FocusSettingsOverlay';
 import { getFocusMemberId, clearFocusMode, setDeviceFocusMember } from './focus';
 import { CalendarEvent, resolveCalendarColor, normalizeCalendarLayout, type CalendarLayout } from './types';
 import { buildMonthGrid } from './utils/month-grid';
@@ -408,6 +409,11 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
+  const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
+  const [intercomActive, setIntercomActive] = useState(false);
+  const onIntercomActivity = useCallback((active: boolean) => {
+    setIntercomActive(active);
+  }, []);
   const focusMember = focusMemberId ? members.find((m) => m.id === focusMemberId) : undefined;
 
   // Escape hatch: if a display is assigned to a member but the family list
@@ -429,6 +435,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const handleExitFocus = useCallback(() => {
     clearFocusMode();
     setFocusMemberId(null);
+    setFocusSettingsOpen(false);
   }, []);
 
   // Two minutes untouched clears the person and leaves People for the dashboard.
@@ -841,6 +848,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   useEffect(() => {
     if (guest.active && activeView === 'settings') setActiveView('dashboard');
+    if (guest.active) setFocusSettingsOpen(false);
   }, [guest.active, activeView]);
 
   // Handle onboarding completion
@@ -943,6 +951,29 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     />
   ) : null;
 
+  const settingsView = (
+    <SettingsView
+      settings={settings}
+      onUpdateSettings={updateSettings}
+      onResetSettings={resetSettings}
+      onExportSettings={exportSettings}
+      onImportSettings={importSettings}
+      onClearLocalStorage={clearLocalStorage}
+      fontStatus={fontStatus}
+      members={members}
+      onAddMember={addMember}
+      onUpdateMember={updateMember}
+      onRemoveMember={removeMember}
+      connected={connected}
+      haUrl={getConfig().ha_url}
+      addonUrl={getAddonBaseUrl() ?? ''}
+      onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
+      remoteUi={remoteUi}
+      calendars={calendars}
+      onEnterFocusMode={handleEnterFocusMode}
+    />
+  );
+
   // An unknown ?display= id must not fall through to the parent shell.
   if (focusInvalid) {
     return (
@@ -965,10 +996,17 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           settings={settings}
           events={dashboardEvents}
           onExit={handleExitFocus}
+          onOpenSettings={() => setFocusSettingsOpen(true)}
+          settingsOpen={focusSettingsOpen}
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
         />
+        {focusSettingsOpen && !guest.active ? (
+          <FocusSettingsOverlay onClose={() => setFocusSettingsOpen(false)}>
+            {settingsView}
+          </FocusSettingsOverlay>
+        ) : null}
         {showVoiceAssist && (
           <VoiceAssist
             placement="kiosk"
@@ -977,9 +1015,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onRefreshChores={() => { void refreshChores(); }}
           />
         )}
-        <IntercomCall />
+        <IntercomCall onActivityChange={onIntercomActivity} />
         <AllDoneHost members={members} sound={settings.kidSounds} />
         {nightMode}
+        <DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} />
       </I18nContext.Provider>
     );
   }
@@ -1107,26 +1146,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             homeControl={settings.homeControl}
           />
         ) : activeView === 'settings' ? (
-          <SettingsView
-            settings={settings}
-            onUpdateSettings={updateSettings}
-            onResetSettings={resetSettings}
-            onExportSettings={exportSettings}
-            onImportSettings={importSettings}
-            onClearLocalStorage={clearLocalStorage}
-            fontStatus={fontStatus}
-            members={members}
-            onAddMember={addMember}
-            onUpdateMember={updateMember}
-            onRemoveMember={removeMember}
-            connected={connected}
-            haUrl={getConfig().ha_url}
-            addonUrl={getAddonBaseUrl() ?? ''}
-            onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
-            remoteUi={remoteUi}
-            calendars={calendars}
-            onEnterFocusMode={handleEnterFocusMode}
-          />
+          settingsView
         ) : (activeView === 'meals' || activeView === 'recipes') && (activeView === 'recipes' || mealsTab === 'recipes') ? (
           <RecipesView
             getClient={client}
@@ -1328,7 +1348,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         onExpand={() => setActiveView('music')}
       />
 
-      <IntercomCall />
+      <IntercomCall onActivityChange={onIntercomActivity} />
       {/* Screen saver / dim mode */}
       {nightMode}
       <ScreenSaver
@@ -1340,6 +1360,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         photoInterval={settings.photoInterval}
         photoTransition={settings.photoTransition}
         onScreensaver={() => setActiveView('dashboard')}
+        suppressed={intercomActive}
       />
 
       {/* Demo indicator — only show outside of add-on ingress */}

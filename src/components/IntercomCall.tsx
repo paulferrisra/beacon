@@ -5,7 +5,7 @@ import { getIngressBasePath } from '../utils/ha-env';
 import { useTranslation, type TranslationKey } from '../i18n';
 import { INTERCOM_SCREEN_EVENT } from './IntercomSettings';
 import { createCallController, type CallController, type CallPeer, type CallSnapshot } from '../intercom/call-controller';
-import { initialCallState } from '../intercom/call-state';
+import { initialCallState, type CallPhase } from '../intercom/call-state';
 import { createLanPeer } from '../intercom/lan-peer';
 import { DEVICE_ID_RE, type IntercomServerMessage } from '../intercom/messages';
 import type { OutgoingPreview } from '../intercom/pop-in-preview';
@@ -181,6 +181,11 @@ export function intercomEndedMessageKey(
   }
 }
 
+/** Ringing, outgoing, connecting, and in-call (including Pop In) hold the screen awake. */
+export function callSuppressesScreenSaver(phase: CallPhase): boolean {
+  return phase === 'ringing' || phase === 'connecting' || phase === 'in-call';
+}
+
 /**
  * Call a paired screen, or Pop In when this screen is allowed to.
  * A normal Call leaves the camera closed until Answer. A Pop In plays a
@@ -191,7 +196,16 @@ export function intercomEndedMessageKey(
  * Fork: `callButton` is off in the app – the family has one wall screen, so
  * there is no Call button. Incoming calls still show. Tests turn it on.
  */
-export function IntercomCall({ services = defaultServices, callButton = false }: { services?: IntercomServices; callButton?: boolean }) {
+export function IntercomCall({
+  services = defaultServices,
+  callButton = false,
+  onActivityChange,
+}: {
+  services?: IntercomServices;
+  callButton?: boolean;
+  /** True while a call is ringing, outgoing, or connected. False once it ends. */
+  onActivityChange?: (active: boolean) => void;
+}) {
   const { t } = useTranslation();
   const [snapshot, setSnapshot] = useState<CallSnapshot>(emptySnapshot);
   const [controller, setController] = useState<CallController | null>(null);
@@ -324,6 +338,18 @@ export function IntercomCall({ services = defaultServices, callButton = false }:
   }, []);
 
   const phase = snapshot.state.phase;
+  const holdScreen = callSuppressesScreenSaver(phase);
+  const onActivityChangeRef = useRef(onActivityChange);
+  onActivityChangeRef.current = onActivityChange;
+
+  useEffect(() => {
+    onActivityChangeRef.current?.(holdScreen);
+  }, [holdScreen]);
+
+  useEffect(() => () => {
+    onActivityChangeRef.current?.(false);
+  }, []);
+
   const incoming = phase === 'ringing' && snapshot.state.role === 'callee';
   const calling = phase === 'ringing' && snapshot.state.role === 'caller';
   const preview = snapshot.receivingPopIn && (phase === 'connecting' || phase === 'in-call');
