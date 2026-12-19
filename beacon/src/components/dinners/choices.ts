@@ -88,3 +88,39 @@ export function recentDinners(
   }
   return out;
 }
+
+/** Fork: one dish in a day's dinner. The main one is the entry itself; more go in `extras`. */
+export interface Dish {
+  name: string;
+  recipe_id: string | null;
+}
+
+/** The extra dishes on a dinner ("Add dish"), ignoring anything malformed. */
+export function extrasOf(entry: MealPlanEntry | undefined): Dish[] {
+  const raw = entry?.extras;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((d): d is { name: string; recipe_id?: unknown } => !!d && typeof d === 'object' && typeof (d as { name?: unknown }).name === 'string' && (d as { name: string }).name.trim() !== '')
+    .map((d) => ({ name: d.name, recipe_id: typeof d.recipe_id === 'string' ? d.recipe_id : null }));
+}
+
+/** Every dish in a dinner, main first. */
+export function dishesOf(entry: MealPlanEntry): Dish[] {
+  return [{ name: entry.name, recipe_id: typeof entry.recipe_id === 'string' ? entry.recipe_id : null }, ...extrasOf(entry)];
+}
+
+/**
+ * One entry per dish, so history and suggestions count side dishes too.
+ * Only for reading – never save the result.
+ */
+export function expandDinners(entries: MealPlanEntry[]): MealPlanEntry[] {
+  const out: MealPlanEntry[] = [];
+  for (const entry of entries) {
+    out.push(entry);
+    if (entry.meal_type !== 'Dinner') continue;
+    for (const dish of extrasOf(entry)) {
+      out.push({ ...entry, extras: undefined, name: dish.name, recipe_id: dish.recipe_id ?? undefined });
+    }
+  }
+  return out;
+}

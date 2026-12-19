@@ -1095,6 +1095,8 @@ export const en = {
   'settings.voice.loadFailed': 'Could not load voice setup.',
   'settings.voice.unavailable': 'Voice setup is available when Settings is opened on the Beacon server.',
   // ---- home page (fork) ----
+  'dinners.addDish': 'Add dish',
+  'dinners.removeDish': 'Remove {name}',
   'nextUp.leaveNow': 'Leave now',
   'nextUp.leaveIn': 'Leave in {minutes} min',
   'nextUp.leaveAt': 'Leave at {time}',

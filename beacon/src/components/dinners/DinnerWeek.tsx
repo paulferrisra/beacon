@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Clock, Plus, Shuffle, ShoppingCart, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Clock, Plus, Shuffle, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { addIngredientsToGroceryList } from '../../api/grocery-write';
 import { useTranslation } from '../../i18n';
 import { formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/model';
@@ -18,7 +18,7 @@ import { useCookbook } from '../../recipes/useCookbook';
 import type { BeaconRecipe, MealPlanEntry, MealType } from '../../types/meals';
 import { CookView } from '../recipes/CookView';
 import { recipeImageUrl } from '../recipes/image';
-import { allChoices, dayNumber, recentDinners, type DinnerChoice } from './choices';
+import { allChoices, dayNumber, dishesOf, expandDinners, extrasOf, recentDinners, type DinnerChoice, type Dish } from './choices';
 import { DinnerPicker } from './DinnerPicker';
 import { reasonText } from './reason';
 import { daysSinceLast, suggestFor, suggestWeek } from './suggest';
@@ -39,6 +39,8 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
   const { t } = useTranslation();
   const { recipes: cookbook, save } = useCookbook();
   const [picking, setPicking] = useState<string | null>(null);
+  // Fork: true when the picker adds a dish to the day rather than changing it.
+  const [addingDish, setAddingDish] = useState(false);
   const [cookingId, setCookingId] = useState<string | null>(null);
   const [skips, setSkips] = useState<Record<string, number>>({});
   const [shopNote, setShopNote] = useState<string | null>(null);
@@ -55,16 +57,18 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
   datesRef.current = dates;
 
   const choices = useMemo(() => allChoices(cookbook, plannerRecipes), [cookbook, plannerRecipes]);
-  const recent = useMemo(() => recentDinners(entries, choices, today), [entries, choices, today]);
-  const since = useMemo(() => daysSinceLast(entries, today), [entries, today]);
+  // Side dishes count as eaten too.
+  const history = useMemo(() => expandDinners(entries), [entries]);
+  const recent = useMemo(() => recentDinners(history, choices, today), [history, choices, today]);
+  const since = useMemo(() => daysSinceLast(history, today), [history, today]);
   const byId = useMemo(() => new Map(cookbook.map((recipe) => [recipe.id, recipe])), [cookbook]);
 
   const dinnerOn = (date: string) => entries.find((entry) => entry.date === date && entry.meal_type === 'Dinner');
   const emptyDays = dates.filter((date) => date >= today && !dinnerOn(date));
   const emptyKey = emptyDays.join(',');
   const suggestions = useMemo(
-    () => suggestWeek(emptyKey ? emptyKey.split(',') : [], { choices, entries, weekDates: dates }, skips),
-    [emptyKey, choices, entries, dates, skips],
+    () => suggestWeek(emptyKey ? emptyKey.split(',') : [], { choices, entries: history, weekDates: dates }, skips),
+    [emptyKey, choices, history, dates, skips],
   );
 
   const cooking = cookingId ? byId.get(cookingId) ?? null : null;
@@ -95,6 +99,13 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
 
   const pick = (date: string, choice: DinnerChoice) => {
     const existing = dinnerOn(date);
+    if (addingDish && existing) {
+      const extras = [...extrasOf(existing), { name: choice.name, recipe_id: choice.id || null }];
+      void upsertMeal({ ...existing, extras } as MealPlanEntry);
+      setPicking(null);
+      setAddingDish(false);
+      return;
+    }
     void upsertMeal({
       ...(existing ?? {}),
       date,
@@ -105,6 +116,18 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
     setPicking(null);
   };
 
+  const removeExtra = (date: string, index: number) => {
+    const existing = dinnerOn(date);
+    if (!existing) return;
+    const extras = extrasOf(existing).filter((_, i) => i !== index);
+    void upsertMeal({ ...existing, extras: extras.length ? extras : null } as MealPlanEntry);
+  };
+
+  const openDish = (date: string, dish: Dish) => {
+    const recipe = dish.recipe_id ? byId.get(dish.recipe_id) : undefined;
+    if (recipe) setCookingId(recipe.id); else setPicking(date);
+  };
+
   const pickingEntry = picking ? dinnerOn(picking) : undefined;
 
   // Swap two planned dinners, or move one to an empty day.
@@ -112,7 +135,10 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
     const a = dinnerOn(from);
     if (!a || from === to) return;
     const b = dinnerOn(to);
-    const dish = (e: MealPlanEntry) => ({ name: e.name, recipe_id: e.recipe_id ?? null, notes: e.notes ?? null });
+    const dish = (e: MealPlanEntry) => {
+      const extras = extrasOf(e);
+      return { name: e.name, recipe_id: e.recipe_id ?? null, notes: e.notes ?? null, extras: extras.length ? extras : null };
+    };
     void upsertMeal({ ...(b ?? {}), date: to, meal_type: 'Dinner', ...dish(a) } as MealPlanEntry);
     if (b) void upsertMeal({ ...a, date: from, meal_type: 'Dinner', ...dish(b) } as MealPlanEntry);
     else void deleteMeal({ date: from, meal_type: 'Dinner', id: a.id });
@@ -241,13 +267,17 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
     for (const date of dates) {
       if (date < today) continue;
       const entry = dinnerOn(date);
-      const choice = entry?.recipe_id ? choices.find((c) => c.id === entry.recipe_id) : undefined;
-      const wanted = (choice?.ingredients ?? []).filter((line) => line.trim() && !isHeading(line));
-      if (wanted.length === 0) continue;
-      dinners += 1;
-      for (const line of wanted) {
-        const key = line.trim().toLowerCase();
-        if (!seen.has(key)) { seen.add(key); lines.push(line.trim()); }
+      if (!entry) continue;
+      let counted = false;
+      for (const d of dishesOf(entry)) {
+        const choice = d.recipe_id ? choices.find((c) => c.id === d.recipe_id) : undefined;
+        const wanted = (choice?.ingredients ?? []).filter((line) => line.trim() && !isHeading(line));
+        if (wanted.length === 0) continue;
+        if (!counted) { dinners += 1; counted = true; }
+        for (const line of wanted) {
+          const key = line.trim().toLowerCase();
+          if (!seen.has(key)) { seen.add(key); lines.push(line.trim()); }
+        }
       }
     }
     if (lines.length === 0) { setShopNote(t('dinners.shopNone')); return; }
@@ -307,9 +337,38 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
                       <span className="dinner-card-meta"><Clock size={14} /> {formatMinutes(recipe.totalMinutes)}</span>
                     ) : null}
                   </button>
-                  <button type="button" className="dinner-card-change" onClick={() => setPicking(date)} aria-label={`${t('dinners.change')} ${dayLabel(date, 'long')}`}>
-                    <ArrowLeftRight size={16} /> {t('dinners.change')}
-                  </button>
+                  {extrasOf(entry).length > 0 && (
+                    <ul className="dinner-card-extras">
+                      {extrasOf(entry).map((d, i) => (
+                        <li key={`${i}-${d.name}`}>
+                          <button type="button" className="dinner-card-extra" onClick={() => openDish(date, d)}>
+                            <Plus size={14} aria-hidden="true" /> {d.name}
+                          </button>
+                          <button
+                            type="button"
+                            className="dinner-card-extra-remove"
+                            onClick={() => removeExtra(date, i)}
+                            aria-label={t('dinners.removeDish', { name: d.name })}
+                          >
+                            <X size={14} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="dinner-card-actions">
+                    <button type="button" className="dinner-card-change" onClick={() => setPicking(date)} aria-label={`${t('dinners.change')} ${dayLabel(date, 'long')}`}>
+                      <ArrowLeftRight size={16} /> {t('dinners.change')}
+                    </button>
+                    <button
+                      type="button"
+                      className="dinner-card-change"
+                      onClick={() => { setAddingDish(true); setPicking(date); }}
+                      aria-label={`${t('dinners.addDish')} ${dayLabel(date, 'long')}`}
+                    >
+                      <Plus size={16} /> {t('dinners.addDish')}
+                    </button>
+                  </div>
                 </>
               ) : suggestions[date] ? (
                 <SuggestedCard
@@ -361,11 +420,11 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
           since={since}
           today={today}
           locale={locale}
-          suggested={pickingEntry ? [] : suggestFor(picking, { choices, entries, weekDates: dates }).slice(0, 3)}
-          current={pickingEntry?.name}
+          suggested={pickingEntry ? [] : suggestFor(picking, { choices, entries: history, weekDates: dates }).slice(0, 3)}
+          current={addingDish ? undefined : pickingEntry?.name}
           onPick={(choice) => pick(picking, choice)}
-          onRemove={pickingEntry ? () => { void deleteMeal({ date: picking, meal_type: 'Dinner', id: pickingEntry.id }); setPicking(null); } : undefined}
-          onClose={() => setPicking(null)}
+          onRemove={pickingEntry && !addingDish ? () => { void deleteMeal({ date: picking, meal_type: 'Dinner', id: pickingEntry.id }); setPicking(null); } : undefined}
+          onClose={() => { setPicking(null); setAddingDish(false); }}
         />
       )}
     </>

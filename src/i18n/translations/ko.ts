@@ -1077,6 +1077,8 @@ export const ko: Record<TranslationKey, string> = {
   'chores.dueBy': '까지',
   'chores.photoHint': '선택 사항. 이 심부름의 작은 사진. JPEG, PNG, WebP, GIF, 최대 700 KB.',
   // ---- home page (fork) ----
+  'dinners.addDish': 'Add dish',
+  'dinners.removeDish': 'Remove {name}',
   'nextUp.leaveNow': 'Leave now',
   'nextUp.leaveIn': 'Leave in {minutes} min',
   'nextUp.leaveAt': 'Leave at {time}',

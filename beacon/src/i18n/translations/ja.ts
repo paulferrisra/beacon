@@ -1077,6 +1077,8 @@ export const ja: Record<TranslationKey, string> = {
   'chores.dueBy': 'まで',
   'chores.photoHint': '任意。このお手伝いの小さな写真。JPEG、PNG、WebP、GIF、700 KB まで。',
   // ---- home page (fork) ----
+  'dinners.addDish': 'Add dish',
+  'dinners.removeDish': 'Remove {name}',
   'nextUp.leaveNow': 'Leave now',
   'nextUp.leaveIn': 'Leave in {minutes} min',
   'nextUp.leaveAt': 'Leave at {time}',

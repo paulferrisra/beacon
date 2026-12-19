@@ -1077,6 +1077,8 @@ export const es: Record<TranslationKey, string> = {
   'chores.dueBy': 'Para las',
   'chores.photoHint': 'Opcional. Una foto pequeña para esta tarea. JPEG, PNG, WebP o GIF, hasta 700 KB.',
   // ---- home page (fork) ----
+  'dinners.addDish': 'Add dish',
+  'dinners.removeDish': 'Remove {name}',
   'nextUp.leaveNow': 'Leave now',
   'nextUp.leaveIn': 'Leave in {minutes} min',
   'nextUp.leaveAt': 'Leave at {time}',
