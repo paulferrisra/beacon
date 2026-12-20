@@ -1359,7 +1359,7 @@ export const en = {
   'recipes.textSize': 'Text size',
   'recipes.textSmaller': 'Smaller text',
   'recipes.textLarger': 'Larger text',
-  'nav.home': 'Home',
+  'nav.home': 'Power',
   'home.lights': 'Lights',
   'home.heating': 'Heating',
   'home.indoor': 'Indoors now',

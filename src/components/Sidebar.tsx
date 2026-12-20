@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   LayoutDashboard,
-  House,
+  Zap,
   Users,
   Calendar,
   ListChecks,
@@ -51,8 +51,9 @@ export const NAV_ITEMS: NavItem[] = [
   // Fork: to-do sits with chores; the timer sits under meals. Recipes and the
   // leaderboard live inside Meals and Chores, so the menu skips them.
   { id: 'dashboard', icon: <LayoutDashboard size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.dashboard' },
+  // Fork: lights, heating, door and power – a bolt reads less like "the main page" than a house.
+  { id: 'home', icon: <Zap size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.home' },
   { id: 'people', icon: <Users size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.people' },
-  { id: 'home', icon: <House size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.home' },
   { id: 'calendar', icon: <Calendar size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.calendar' },
   { id: 'chores', icon: <ListChecks size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.chores' },
   { id: 'tasks', icon: <ClipboardList size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />, labelKey: 'nav.tasks' },

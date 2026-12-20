@@ -381,7 +381,7 @@
 /* --- Dashboard card (sidebar width) --- */
 /* More room for the Home card than upstream's 300px sidebar: as wide as the weather card. */
 .dashboard.dashboard--default {
-  grid-template-columns: 1fr 470px;
+  grid-template-columns: 1fr 490px;
 }
 
 .home-heating--readonly {
@@ -818,7 +818,7 @@
 .home-dash-card .home-light-grid--compact .home-light-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
 /* On the dashboard the + sits at the foot of the calendar column, clear of the lights. */
 @media (min-width: 1101px) {
-  .beacon--view-dashboard { --fab-right: calc(32px + 470px + 16px + env(safe-area-inset-right, 0px)); }
+  .beacon--view-dashboard { --fab-right: calc(32px + 490px + 16px + env(safe-area-inset-right, 0px)); }
 }
 /* Sideways drags on a dimmable light set its brightness; vertical swipes still scroll. */
 .home-light--dimmable { touch-action: pan-y; }
@@ -859,3 +859,11 @@
 .home-dash-card .home-light-grid--compact { gap: 10px; }
 .home-dash-card .home-light-grid--compact .home-light { min-height: 60px; }
 .dash-sidebar-stack { gap: 24px; }
+/* The weather card lines up with the right column on both edges: as wide as the column's
+   content (490px less its 24px padding and 1px border), and out past the grid item's 8px
+   inset and the top bar's 2px padding. Otherwise it sizes to its text and drifts. */
+@media (min-width: 1101px) {
+  .dashboard.dashboard--default .dash-topbar-weather { width: 465px; box-sizing: border-box; margin-right: -10px; }
+  .dashboard.dashboard--default .dash-topbar-weather { gap: 12px; padding-left: 18px; padding-right: 18px; }
+  .dashboard.dashboard--default .dash-topbar-weather-rain { white-space: nowrap; }
+}
