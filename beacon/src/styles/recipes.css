@@ -281,3 +281,18 @@
 .cook-text-size .cook-icon-btn:disabled { opacity: 0.35; cursor: default; }
 /* Fork: a shorter, wider photo so the ingredients start higher up. */
 .cook-image { aspect-ratio: 2 / 1; max-height: 190px; margin-bottom: 12px; }
+/* Fork: times in a step are one-tap timers. The step is a div now, so the label is the button. */
+.cook-step-label { align-self: flex-start; background: none; border: none; padding: 0; font-family: inherit; cursor: pointer; }
+.cook-time {
+  display: inline-flex; align-items: baseline; gap: 4px; margin: 0 1px; padding: 1px 8px; border-radius: 8px;
+  border: 1.5px solid var(--color-brand, var(--accent)); background: rgba(247, 168, 50, 0.14);
+  font: inherit; font-weight: 600; color: var(--text-primary); cursor: pointer; white-space: nowrap;
+}
+.cook-time-icon { align-self: center; color: var(--color-brand-text, var(--accent)); }
+.cook-time-left { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--color-brand-text, var(--accent)); margin-left: 4px; }
+.cook-time--running, .cook-time--paused { background: var(--color-brand, var(--accent)); color: var(--color-ink, #000); }
+.cook-time--running .cook-time-icon, .cook-time--running .cook-time-left,
+.cook-time--paused .cook-time-icon, .cook-time--paused .cook-time-left { color: var(--color-ink, #000); }
+.cook-time--finished { animation: cook-time-ring 1s ease-in-out infinite alternate; }
+@keyframes cook-time-ring { to { background: var(--color-brand, var(--accent)); } }
+.cook-step--done .cook-time:not(.cook-time--running) { color: var(--text-muted); }

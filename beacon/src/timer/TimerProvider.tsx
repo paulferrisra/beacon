@@ -251,3 +251,8 @@ export function useTimers(): TimerStore {
   if (!store) throw new Error('useTimers must be used within TimerProvider');
   return store;
 }
+
+/** Fork: the timer store, or null outside a TimerProvider (tests, previews). */
+export function useOptionalTimers(): TimerStore | null {
+  return useContext(TimerContext);
+}

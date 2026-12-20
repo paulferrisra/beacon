@@ -2,16 +2,20 @@
  * Fork: a recipe laid out for cooking, after NYT Cooking's cook mode.
  * Ingredients on the left with tick-offs and serving scaling, steps on the
  * right in big type; tap a step to mark where you are. The screen stays on
- * (no dimming or screensaver) while it is open.
+ * (no dimming or screensaver) while it is open. Times in a step ("20 minutes")
+ * are buttons: one tap starts a countdown in the shared timer.
  */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { AArrowDown, AArrowUp, ArrowLeft, Check, Clock, Heart, Minus, Pencil, Plus, Repeat, ShoppingCart, Trash2, Users } from 'lucide-react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { AArrowDown, AArrowUp, AlarmClock, ArrowLeft, Check, Clock, Heart, Minus, Pencil, Plus, Repeat, ShoppingCart, Trash2, Users } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { oftenText } from '../dinners/reason';
 import { REPEAT_DAYS, type RepeatDays, formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/model';
 import { scaleIngredient } from '../../recipes/scale';
 import { recipeImageUrl } from './image';
 import { COOK_TEXT_SIZES, clampCookText, loadCookText, saveCookText } from './textSize';
+import { findStepTimes } from '../../recipes/times';
+import { formatTimerMs, remainingOf, sanitizeName } from '../../timer/model';
+import { useOptionalTimers, type TimerStore } from '../../timer/TimerProvider';
 
 function baseServings(servings?: string): number | null {
   const match = servings?.match(/\d+/);
@@ -20,6 +24,60 @@ function baseServings(servings?: string): number | null {
 }
 
 const MULTIPLIERS = [0.5, 1, 2, 3];
+
+/**
+ * Step text with each time as a button. A tap starts a timer named after the
+ * recipe and step; while it runs, the button counts down instead of starting
+ * a second one. When it rings, a tap on the button stops it.
+ */
+function StepText({ text, timerName, timers, onUse }: {
+  text: string;
+  timerName: (phrase: string, many: boolean) => string;
+  timers: TimerStore | null;
+  onUse: () => void;
+}) {
+  const { t } = useTranslation();
+  const times = timers ? findStepTimes(text) : [];
+  if (!timers || times.length === 0) return <>{text}</>;
+  const parts: ReactNode[] = [];
+  let at = 0;
+  const seen = new Map<string, number>();
+  times.forEach((time, n) => {
+    if (time.index > at) parts.push(text.slice(at, time.index));
+    // The same phrase twice in a step ("15 minutes … about 15 minutes longer") gets its own timer.
+    const repeat = (seen.get(time.text) ?? 0) + 1;
+    seen.set(time.text, repeat);
+    const phrase = repeat > 1 ? `${time.text} (${repeat})` : time.text;
+    const name = sanitizeName(timerName(phrase, times.length > 1));
+    const live = timers.timers.find((timer) => timer.name === name && timer.durationMs === time.ms);
+    const left = live ? remainingOf(live, timers.now) : 0;
+    const status = live?.status === 'finished'
+      ? t('recipes.timerDone')
+      : live ? t('recipes.timerRunning', { time: formatTimerMs(left, 'up') }) : null;
+    parts.push(
+      <button
+        key={n}
+        type="button"
+        className={`cook-time ${live ? `cook-time--${live.status}` : ''}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onUse();
+          if (!live) timers.startTimer(name, time.ms);
+          // Tapping a finished time stops its alarm; the next tap starts it again.
+          else if (live.status === 'finished') timers.removeTimer(live.id);
+        }}
+        aria-label={status ? `${time.text}, ${status}` : t('recipes.startTimer', { time: time.text })}
+      >
+        <AlarmClock size={16} aria-hidden="true" className="cook-time-icon" />
+        {time.text}
+        {status && <span className="cook-time-left">{status}</span>}
+      </button>,
+    );
+    at = time.index + time.text.length;
+  });
+  if (at < text.length) parts.push(text.slice(at));
+  return <>{parts}</>;
+}
 
 function useWakeLock() {
   useEffect(() => {
@@ -56,6 +114,7 @@ export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, 
   onAddToList: (lines: string[]) => Promise<number>;
 }) {
   const { t } = useTranslation();
+  const timers = useOptionalTimers();
   useWakeLock();
   const base = baseServings(recipe.servings);
   const [count, setCount] = useState(base ?? 1);
@@ -89,6 +148,8 @@ export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, 
   };
 
   let lastSection: string | undefined;
+  // Short, so the timer chip still shows the countdown after the name.
+  const shortName = recipe.name.length > 24 ? `${recipe.name.slice(0, 23).trimEnd()}…` : recipe.name;
   const image = recipeImageUrl(recipe.image);
 
   return (
@@ -205,10 +266,20 @@ export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, 
               return (
                 <li key={i}>
                   {showSection && <h3 className="cook-section">{step.section}</h3>}
-                  <button type="button" className={`cook-step ${state}`} onClick={() => setCurrent(i)} aria-current={i === current ? 'step' : undefined}>
-                    <span className="cook-step-label">{t('recipes.step', { n: i + 1 })}</span>
-                    <span className="cook-step-text">{step.text}</span>
-                  </button>
+                  {/* A div, not a button: the times inside are buttons of their own. */}
+                  <div className={`cook-step ${state}`} onClick={() => setCurrent(i)}>
+                    <button type="button" className="cook-step-label" onClick={() => setCurrent(i)} aria-current={i === current ? 'step' : undefined}>
+                      {t('recipes.step', { n: i + 1 })}
+                    </button>
+                    <span className="cook-step-text">
+                      <StepText
+                        text={step.text}
+                        timers={timers}
+                        onUse={() => setCurrent(i)}
+                        timerName={(phrase, many) => `${shortName} – ${t('recipes.step', { n: i + 1 }).toLowerCase()}${many ? ` · ${phrase}` : ''}`}
+                      />
+                    </span>
+                  </div>
                 </li>
               );
             })}
