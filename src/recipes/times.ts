@@ -1,8 +1,8 @@
 /**
  * Fork: find cooking times in a recipe step ("20 minutes", "1½ hours",
  * "20–25 min", "1 timme och 15 minuter") so each can start a timer with
- * one tap. A range starts at its lower end, so you check early. Seconds are
- * left out: too short for a timer.
+ * one tap. A range starts at its lower end, so you check early. Anything
+ * under a minute is left out: too short for a timer.
  */
 
 export interface StepTime {
@@ -14,6 +14,7 @@ export interface StepTime {
   ms: number;
 }
 
+const MIN_MS = 60 * 1000;
 const MAX_MS = 24 * 60 * 60 * 1000;
 
 const WORDS: Record<string, number> = {
@@ -72,8 +73,8 @@ export function findStepTimes(text: string): StepTime[] {
     const b = m[2] != null ? parseNumber(m[2]) : null;
     if (a == null || (m[2] != null && b == null)) continue;
     const unit = unitMs(m[3]);
-    // Seconds are too short to bother with a timer (and "a second baking sheet" is not one).
-    if (unit === 1000) continue;
+    // "a second baking sheet" is not a timer: seconds need a digit.
+    if (unit === 1000 && !/\d|[½¼¾⅓⅔]/.test(m[1])) continue;
     const low = b != null ? Math.min(a, b) : a;
     hits.push({ index: m.index!, text: m[0], ms: Math.round(low * unit), unit, range: b != null });
   }
@@ -97,6 +98,6 @@ export function findStepTimes(text: string): StepTime[] {
   }
 
   return merged
-    .filter((hit) => hit.ms >= 1000 && hit.ms <= MAX_MS)
+    .filter((hit) => hit.ms >= MIN_MS && hit.ms <= MAX_MS)
     .map(({ index, text: phrase, ms }) => ({ index, text: phrase, ms }));
 }

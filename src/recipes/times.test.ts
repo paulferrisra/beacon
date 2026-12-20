@@ -5,11 +5,14 @@ const MIN = 60_000;
 const one = (text: string) => findStepTimes(text).map((t) => [t.text, t.ms]);
 
 describe('findStepTimes', () => {
-  it('finds plain minutes and hours', () => {
+  it('finds minutes, hours and longer stretches of seconds', () => {
     expect(one('Simmer for 20 minutes.')).toEqual([['20 minutes', 20 * MIN]]);
     expect(one('Bake 1 hour.')).toEqual([['1 hour', 60 * MIN]]);
     expect(one('Rest 10 mins, then 5 min more')).toEqual([['10 mins', 10 * MIN], ['5 min', 5 * MIN]]);
     expect(one('Roast 2 hrs')).toEqual([['2 hrs', 120 * MIN]]);
+    expect(one('Microwave 90 seconds')).toEqual([['90 seconds', 90_000]]);
+    expect(one('Cook 1 minute 30 seconds')).toEqual([['1 minute 30 seconds', 90_000]]);
+    expect(one('Koka 1 minut och 30 sekunder')).toEqual([['1 minut och 30 sekunder', 90_000]]);
   });
 
   it('reads fractions and words', () => {
@@ -53,8 +56,8 @@ describe('findStepTimes', () => {
     expect(one('Marinate 48 hours')).toEqual([]);
     expect(one('Use 1 tsp minced garlic')).toEqual([]);
     expect(one('On a second baking sheet, toss the chickpeas')).toEqual([]);
-    expect(one('Whisk 30 seconds, then 90 sek')).toEqual([]);
-    expect(one('Cook 1 minute 30 seconds')).toEqual([['1 minute', 1 * MIN]]);
+    expect(one('Whisk 30 seconds')).toEqual([]);
+    expect(one('Stir for 45 sek')).toEqual([]);
   });
 
   it('gives the index of each phrase', () => {
