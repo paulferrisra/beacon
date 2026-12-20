@@ -120,7 +120,6 @@
   .cook-body { display: block; overflow-y: auto; }
   .cook-side { border-right: 0; padding: 16px; overflow: visible; }
   .cook-steps { padding: 8px 8px 180px; overflow: visible; }
-  .cook-step-text { font-size: 20px; }
   .recipe-editor-cols { grid-template-columns: 1fr; }
 }
 
@@ -270,3 +269,15 @@
   .dinner-card-actions .dinner-card-change { grid-area: auto; }
   .dinner-card-extras { grid-area: extras; padding-left: 84px; }
 }
+
+/* Fork: one text size for ingredients and method, set by the A−/A+ buttons (default 19px). */
+.cook { --cook-text: 19px; }
+.cook-ingredient { font-size: var(--cook-text); }
+.cook-ingredient-heading { font-size: calc(var(--cook-text) - 2px); }
+.cook-tick { margin-top: calc((var(--cook-text) * 1.4 - 24px) / 2); }
+.cook-step-text { font-size: var(--cook-text); }
+.cook-section { font-size: calc(var(--cook-text) + 1px); }
+.cook-text-size { display: flex; gap: 4px; padding-right: 8px; margin-right: 4px; border-right: 1px solid var(--border); }
+.cook-text-size .cook-icon-btn:disabled { opacity: 0.35; cursor: default; }
+/* Fork: a shorter, wider photo so the ingredients start higher up. */
+.cook-image { aspect-ratio: 2 / 1; max-height: 190px; margin-bottom: 12px; }

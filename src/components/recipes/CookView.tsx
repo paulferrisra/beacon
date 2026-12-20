@@ -4,13 +4,14 @@
  * right in big type; tap a step to mark where you are. The screen stays on
  * (no dimming or screensaver) while it is open.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Clock, Heart, Minus, Pencil, Plus, Repeat, ShoppingCart, Trash2, Users } from 'lucide-react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { AArrowDown, AArrowUp, ArrowLeft, Check, Clock, Heart, Minus, Pencil, Plus, Repeat, ShoppingCart, Trash2, Users } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { oftenText } from '../dinners/reason';
 import { REPEAT_DAYS, type RepeatDays, formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/model';
 import { scaleIngredient } from '../../recipes/scale';
 import { recipeImageUrl } from './image';
+import { COOK_TEXT_SIZES, clampCookText, loadCookText, saveCookText } from './textSize';
 
 function baseServings(servings?: string): number | null {
   const match = servings?.match(/\d+/);
@@ -64,6 +65,12 @@ export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, 
   const [current, setCurrent] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [added, setAdded] = useState<number | null>(null);
+  const [textSize, setTextSize] = useState(loadCookText);
+  const changeText = (step: number) => {
+    const next = clampCookText(textSize + step);
+    setTextSize(next);
+    saveCookText(next);
+  };
 
   const lines = useMemo(
     () => recipe.ingredients.map((line) => (isHeading(line) ? line : scaleIngredient(line, factor))),
@@ -85,12 +92,20 @@ export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, 
   const image = recipeImageUrl(recipe.image);
 
   return (
-    <div className="cook">
+    <div className="cook" style={{ '--cook-text': `${COOK_TEXT_SIZES[textSize]}px` } as CSSProperties}>
       <header className="cook-bar">
         <button type="button" className="cook-bar-back" onClick={onBack}>
           <ArrowLeft size={22} /> {backLabel ?? t('recipes.back')}
         </button>
         <div className="cook-bar-actions">
+          <div className="cook-text-size" role="group" aria-label={t('recipes.textSize')}>
+            <button type="button" className="cook-icon-btn" onClick={() => changeText(-1)} disabled={textSize === 0} aria-label={t('recipes.textSmaller')} title={t('recipes.textSmaller')}>
+              <AArrowDown size={22} />
+            </button>
+            <button type="button" className="cook-icon-btn" onClick={() => changeText(1)} disabled={textSize === COOK_TEXT_SIZES.length - 1} aria-label={t('recipes.textLarger')} title={t('recipes.textLarger')}>
+              <AArrowUp size={22} />
+            </button>
+          </div>
           {onPlan && (
             <button
               type="button"
