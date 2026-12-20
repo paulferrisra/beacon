@@ -25,6 +25,7 @@ const { attachHaWsBridge } = require('./lib/ha-ws-bridge.cjs');
 const { createHomeSensorGate } = require('./lib/home-sensor-gate.cjs');
 const { handleHomeSensorEntities } = require('./lib/home-sensor-entities.cjs');
 const { evaluateHaProxyPolicy, isHaMediaUpload, proxySettingsFromStore } = require('./lib/ha-proxy-policy.cjs');
+const { spotifyBrowseCommand, trimSpotifyBrowse } = require('./lib/spotify-browse.cjs');
 const { handleRecipeHttp, isRecipeRoute } = require('./lib/recipe-http.cjs');
 const { peopleToday } = require('./lib/people-today.cjs');
 const { createTravelTime } = require('./lib/travel-time.cjs');
@@ -1049,6 +1050,33 @@ function handleMediaBrowse(req, res) {
   });
 }
 
+/**
+ * Fork: POST /beacon-action/spotify-browse { list } or { type, uri }.
+ * Reads the family's Spotify library through the Spotify player in Settings.
+ */
+function handleSpotifyBrowse(req, res) {
+  if (req.method !== 'POST') {
+    rejectJson(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  collectBody(req).then(async (bodyBuf) => {
+    let body;
+    try { body = JSON.parse((bodyBuf || '{}').toString('utf8')); } catch { body = null; }
+    const scope = await loadHaProxySettings();
+    const check = spotifyBrowseCommand(body, scope.homeSpotify[0]);
+    if (!check.ok) {
+      rejectJson(res, check.status, { error: check.error });
+      return;
+    }
+    const result = await haWsCommand(check.command, 15000);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(trimSpotifyBrowse(result)));
+  }).catch((err) => {
+    if (res.headersSent) return;
+    rejectJson(res, 502, { error: err.message });
+  });
+}
+
 function handleMediaRemove(req, res) {
   if (req.method !== 'POST') {
     res.writeHead(405, { 'Content-Type': 'application/json' });
@@ -1711,6 +1739,10 @@ function handleRequest(req, res) {
   }
   if (mediaPath === '/beacon-action/media-remove') {
     handleMediaRemove(req, res);
+    return;
+  }
+  if (mediaPath === '/beacon-action/spotify-browse') {
+    handleSpotifyBrowse(req, res);
     return;
   }
 

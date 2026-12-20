@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarPlus, ShoppingCart, CheckSquare, Timer } from 'lucide-react';
+import { CalendarPlus, ShoppingCart, CheckSquare, Timer, Sparkles } from 'lucide-react';
 import { hapticTap } from '../hooks/useHaptics';
 import { useTranslation } from '../i18n';
 
@@ -11,6 +11,8 @@ interface OmniAddProps {
   onAddGroceryItem: () => void;
   onAddChore: () => void;
   onNavigateTimer: () => void;
+  /** Fork: Magic Import sits in this menu. Left out, there's no Import action. */
+  onImport?: () => void;
   sidebarPosition?: 'left' | 'right' | 'bottom';
 }
 
@@ -27,6 +29,7 @@ export function OmniAdd({
   onAddGroceryItem,
   onAddChore,
   onNavigateTimer,
+  onImport,
   sidebarPosition = 'left',
 }: OmniAddProps) {
   const { t } = useTranslation();
@@ -38,6 +41,7 @@ export function OmniAdd({
     { id: 'chore', label: t('omniAdd.chore'), icon: <CheckSquare size={22} />, handler: onAddChore },
     { id: 'grocery', label: t('omniAdd.grocery'), icon: <ShoppingCart size={22} />, handler: onAddGroceryItem },
     { id: 'event', label: t('omniAdd.event'), icon: <CalendarPlus size={22} />, handler: onAddEvent },
+    ...(onImport ? [{ id: 'import', label: t('import.open'), icon: <Sparkles size={22} />, handler: onImport }] : []),
   ].filter((action) => allowAddEvent || action.id !== 'event');
 
   const toggle = useCallback(() => {

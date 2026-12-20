@@ -379,9 +379,9 @@
 }
 
 /* --- Dashboard card (sidebar width) --- */
-/* More room for the Home card than upstream's 300px sidebar. */
+/* More room for the Home card than upstream's 300px sidebar: as wide as the weather card. */
 .dashboard.dashboard--default {
-  grid-template-columns: 1fr 420px;
+  grid-template-columns: 1fr 470px;
 }
 
 .home-heating--readonly {
@@ -613,65 +613,6 @@
   touch-action: manipulation;
 }
 
-/* Fork: brightness dialog */
-.home-dimmer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.3);
-}
-
-.home-dimmer {
-  width: min(420px, calc(100vw - 48px));
-  padding: 24px;
-  border-radius: 20px;
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.home-dimmer-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-.home-dimmer-name {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.home-dimmer-value {
-  font-size: 18px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.home-dimmer-slider {
-  width: 100%;
-  height: 44px;
-  accent-color: var(--color-brand);
-}
-
-.home-dimmer-done {
-  align-self: flex-end;
-  min-height: 44px;
-  padding: 0 20px;
-  border: none;
-  border-radius: 999px;
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 /* --- Front door (fork) --- */
 .home-door { display: flex; flex-direction: column; gap: 16px; }
 .home-door-state { display: flex; align-items: center; gap: 16px; }
@@ -761,7 +702,10 @@
 }
 .dash-sidebar-stack-item { flex: 0 0 auto; min-width: 0; }
 .dash-sidebar-stack-item:empty { display: none; }
-.dash-sidebar-stack-item--fill { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.dash-sidebar-stack-item--fill { flex: 1 1 auto; min-height: 0; }
+/* Home is as tall as it needs: the whole column scrolls if anything does,
+   never just the bottom of the Home card. */
+.dash-sidebar-stack-item--home { flex: 0 0 auto; }
 .dash-sidebar-stack-item--photo { min-height: 180px; }
 
 /* ─── Fork: calmer Home card – fewer edges, even rhythm, full names ─── */
@@ -852,3 +796,66 @@
   color: var(--color-ink);
   text-shadow: none;
 }
+
+/* ─── Fork: dashboard Home card fits the frame without scrolling (Dec 2026) ─── */
+.dash-sidebar-stack { gap: 14px; }
+.home-dash-card { gap: 12px; }
+.home-dash-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.home-dash-head .dash-sidebar-heading { margin: 0; }
+.home-dash-head .home-door--compact { font-size: 14px; gap: 6px; }
+.home-dash-head .home-door--compact svg { width: 18px; height: 18px; }
+/* Scenes in one row, as wide as their names; Goodnight keeps its moon. */
+.home-dash-card .home-scenes { display: flex; flex-wrap: wrap; }
+.home-dash-card .home-scene { flex: 1 1 auto; padding: 0 10px; }
+.home-dash-card .home-scene:not(.home-scene--goodnight) svg { display: none; }
+.home-dash-card .home-scenes-note { flex-basis: 100%; }
+/* Three lights across. */
+.home-dash-card .home-light-grid--compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-dash-card .home-light-grid--compact .home-light { min-height: 52px; padding: 8px 10px; }
+/* The fill shows brightness; the number shows only while dragging. Names get the room. */
+.home-dash-card .home-light-level { display: none; }
+.home-dash-card .home-light--dragging .home-light-level { display: inline; }
+.home-dash-card .home-light-grid--compact .home-light-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+/* On the dashboard the + sits at the foot of the calendar column, clear of the lights. */
+@media (min-width: 1101px) {
+  .beacon--view-dashboard { --fab-right: calc(32px + 470px + 16px + env(safe-area-inset-right, 0px)); }
+}
+/* Sideways drags on a dimmable light set its brightness; vertical swipes still scroll. */
+.home-light--dimmable { touch-action: pan-y; }
+.home-light--dragging { transform: scale(1.03); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); }
+/* Fork: touch the price curve to read the price at that time. */
+.home-price-plot { position: relative; touch-action: pan-y; cursor: crosshair; }
+.home-price-plot .home-price-now-dot { z-index: 1; }
+.home-price-probe-line { stroke: var(--text-primary); stroke-width: 1; }
+.home-price-probe-dot {
+  position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: var(--text-primary); box-shadow: 0 0 0 3px var(--bg-surface); z-index: 2; pointer-events: none;
+}
+.home-price-probe-label {
+  position: absolute; top: -30px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+  padding: 3px 10px; border-radius: 999px; background: var(--text-primary); color: var(--bg-surface);
+  font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.home-price-probe-label--start { transform: none; }
+.home-price-probe-label--end { transform: translateX(-100%); }
+/* Fork: the main column as a stack – next up, the calendar, then the lists. */
+.dash-main-stack { flex: 1 1 auto; padding-bottom: 84px; /* clear of the mic and + buttons */ }
+/* The calendar is as tall as the day; a busy day scrolls inside it, and the lists follow straight after. */
+.dash-main-stack .dash-sidebar-stack-item--family-calendar { flex: 0 1 auto; display: flex; flex-direction: column; overflow-y: auto; }
+/* Lists side by side across the wide column. */
+.dash-main-stack .dash-lists-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 32px; }
+.dash-main-stack .next-up--empty { padding: 14px 20px; min-height: 0; }
+/* Dashboard tiles show brightness again, now that a drag sets it: gold up to the level, pale gold after. */
+.home-dash-card .home-light-grid--compact .home-light--on {
+  background-color: rgba(247, 168, 50, 0.3);
+  background-image: linear-gradient(to right, var(--color-brand) var(--level, 100%), transparent var(--level, 100%));
+}
+/* With the lists under the calendar there's room again: door on its own line, more air between parts. */
+.home-dash-card { gap: 18px; }
+.home-dash-card .home-heating--readonly { margin-bottom: 0; }
+.home-dash-card .home-door--compact { margin-top: -6px; font-size: 15px; }
+.home-dash-card .home-scenes { gap: 8px; }
+.home-dash-card .home-scene { min-height: 48px; }
+.home-dash-card .home-light-grid--compact { gap: 10px; }
+.home-dash-card .home-light-grid--compact .home-light { min-height: 60px; }
+.dash-sidebar-stack { gap: 24px; }

@@ -144,7 +144,8 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
     else void deleteMeal({ date: from, meal_type: 'Dinner', id: a.id });
   };
 
-  const startDrag = (date: string, name: string) => (e: React.PointerEvent) => {
+  /** Fork: `onDrop` plans a suggestion on the day it's dropped on, instead of moving a planned dinner. */
+  const startDrag = (date: string, name: string, onDrop?: (target: string) => void) => (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     const start = { x: e.clientX, y: e.clientY };
     const touch = e.pointerType !== 'mouse';
@@ -235,7 +236,9 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
         window.setTimeout(() => { suppressClick.current = false; }, 300);
       }
       stop();
-      if (target && target !== date) moveDinner(date, target);
+      if (target && target !== date) {
+        if (onDrop) onDrop(target); else moveDinner(date, target);
+      }
       // Let go on the bar: show the week it went to.
       if (dropShift !== null && onShiftWeek) onShiftWeek(dropShift);
     };
@@ -376,8 +379,9 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
                   reason={reasonText(suggestions[date].suggestion.reason, t, today, locale)}
                   canSwap={suggestions[date].total > 1}
                   label={dayLabel(date, 'long')}
-                  onOpen={() => setPicking(date)}
+                  onOpen={() => { if (!suppressClick.current) setPicking(date); }}
                   onAccept={() => pick(date, suggestions[date].suggestion.choice)}
+                  onDragStart={startDrag(date, suggestions[date].suggestion.choice.name, (target) => pick(target, suggestions[date].suggestion.choice))}
                   onSwap={() => setSkips((prev) => ({ ...prev, [date]: (prev[date] ?? 0) + 1 }))}
                 />
               ) : (
@@ -431,7 +435,7 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
   );
 }
 
-function SuggestedCard({ choice, reason, canSwap, label, onOpen, onAccept, onSwap }: {
+function SuggestedCard({ choice, reason, canSwap, label, onOpen, onAccept, onSwap, onDragStart }: {
   choice: DinnerChoice;
   reason: string;
   canSwap: boolean;
@@ -439,13 +443,24 @@ function SuggestedCard({ choice, reason, canSwap, label, onOpen, onAccept, onSwa
   onOpen: () => void;
   onAccept: () => void;
   onSwap: () => void;
+  /** Fork: drag a suggestion to another day to plan it there. */
+  onDragStart?: (e: React.PointerEvent) => void;
 }) {
   const { t } = useTranslation();
   return (
     <>
-      <button type="button" className="dinner-card-main dinner-card-main--suggested" onClick={onOpen} aria-label={`${label}: ${t('dinners.suggested')} ${choice.name}`}>
+      <button
+        type="button"
+        className="dinner-card-main dinner-card-main--suggested dinner-card-main--draggable"
+        onClick={onOpen}
+        onPointerDown={onDragStart}
+        onContextMenu={(e) => e.preventDefault()}
+        aria-label={`${label}: ${t('dinners.suggested')} ${choice.name}`}
+      >
+        {/* Fork: a labelled, dashed "Idea" card instead of a faded one. */}
+        <span className="dinner-card-idea"><Sparkles size={14} /> {t('dinners.idea')}</span>
         {choice.image ? (
-          <img className="dinner-card-image" src={recipeImageUrl(choice.image)} alt="" loading="lazy" />
+          <img className="dinner-card-image" src={recipeImageUrl(choice.image)} alt="" loading="lazy" draggable={false} />
         ) : (
           <span className="dinner-card-image dinner-card-image--blank" aria-hidden="true">{choice.name.slice(0, 1)}</span>
         )}

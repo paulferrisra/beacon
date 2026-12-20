@@ -30,6 +30,9 @@ import type { HomeSensorPick } from '../home-sensors/types';
 
 export type { TodoItem } from '../types/dashboard-cards';
 
+/** Fork: in the main column the calendar takes whatever height is left. */
+const MAIN_FILLS: ReadonlySet<string> = new Set(['family-calendar', 'agenda-today', 'agenda-week', 'photo']);
+
 /** Fork: sessionStorage flag Settings sets to open the dashboard in edit mode. */
 export const EDIT_DASHBOARD_FLAG = 'beacon-edit-dashboard';
 
@@ -361,13 +364,18 @@ export function DashboardView({
       <main className="dash-main">
         {/* Fork: countdowns and events added from emails. */}
         <DashboardBanners members={members} />
-        <DashboardGridStack
-          region="main"
-          cards={regions.main}
-          context={context}
-          editMode={editMode}
-          onChange={(c) => updateRegion('main', c)}
-        />
+        {/* Fork: outside edit mode each card is as tall as it needs and the calendar takes the rest. */}
+        {editMode ? (
+          <DashboardGridStack
+            region="main"
+            cards={regions.main}
+            context={context}
+            editMode={editMode}
+            onChange={(c) => updateRegion('main', c)}
+          />
+        ) : (
+          <SidebarStack cards={regions.main} context={context} fills={MAIN_FILLS} className="dash-sidebar-stack dash-main-stack" />
+        )}
       </main>
 
       {/* ─── SIDEBAR: Menu + Tasks + Chores ─── */}

@@ -21,7 +21,7 @@ import { readPdfDocument, type PdfRead } from '../import/pdf-read';
 import { nameAiTaskEntity, photoImportUnavailable } from '../import/photo-route';
 import { importPinRequired } from '../import/pin-gate';
 import { verifyFamilyPin } from '../api/verify-pin';
-import { cameraCaptureAvailable } from '../native';
+import { cameraCaptureAvailable, filePickerAvailable } from '../native';
 import { useLocalTasks } from '../hooks/useLocalTasks';
 import { useTranslation, type TranslationKey } from '../i18n';
 
@@ -66,6 +66,8 @@ interface MagicImportModalProps {
   aiTaskEntityName?: string;
   /** Tests force the camera control. Otherwise native and touch devices show it. */
   showCamera?: boolean;
+  /** Fork: tests force the file buttons on or off. */
+  showFiles?: boolean;
   /** Tests replace HEIC decoding. A failure must surface import.heicError. */
   convertHeic?: (file: Blob) => Promise<Blob>;
   /** Tests replace pdfjs. The real reader lazy-loads pdfjs. */
@@ -181,6 +183,7 @@ export function MagicImportModal({
   aiTaskEntityId = '',
   aiTaskEntityName,
   showCamera,
+  showFiles,
   convertHeic,
   readPdf,
   extractImage,
@@ -209,7 +212,9 @@ export function MagicImportModal({
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
   const [pinUnreachable, setPinUnreachable] = useState(false);
-  const cameraOn = showCamera ?? cameraCaptureAvailable();
+  // Fork: no photo or PDF buttons where the browser can't open a file picker.
+  const filesOn = showFiles ?? filePickerAvailable();
+  const cameraOn = filesOn && (showCamera ?? cameraCaptureAvailable());
 
   const taskAgent = useMemo(() => {
     if (photoImportUnavailable(useHaAgent, aiTaskEntityId)) return null;
@@ -543,6 +548,7 @@ export function MagicImportModal({
         <div className="modal-body">
           {phase === 'paste' ? (
             <>
+              {filesOn && (
               <div className="magic-import-file">
                 <label className="settings-btn">
                   {t('import.addFile')}
@@ -571,6 +577,7 @@ export function MagicImportModal({
                   </button>
                 )}
               </div>
+              )}
               {fileName && (
                 <p className="magic-import-hint">{t('import.fileSelected', { name: fileName })}</p>
               )}

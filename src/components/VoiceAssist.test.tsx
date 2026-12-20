@@ -204,27 +204,24 @@ describe('VoiceAssist buttons', () => {
     Reflect.deleteProperty(window, 'webkitSpeechRecognition');
   });
 
-  it('shows the mic and the keyboard on web when the voice button is on', () => {
+  // Fork: no keyboard button. The on-screen keyboard opens from a text field,
+  // and the typed-command box still shows once you've held to talk.
+  it('shows the mic but no keyboard button on web when the voice button is on', () => {
     setPlatform('web');
     installSpeechRecognition();
     renderAssist(true);
 
     expect(screen.getByRole('button', { name: 'Hold to talk' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Type a command' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Type a command' })).toBeNull();
   });
 
-  it('shows the keyboard but not the mic on Android when the voice button is on', () => {
+  it('shows neither the mic nor a keyboard button on Android', () => {
     setPlatform('android');
     installSpeechRecognition();
     renderAssist(true);
 
     expect(screen.queryByRole('button', { name: 'Hold to talk' })).toBeNull();
-    const keyboard = screen.getByRole('button', { name: 'Type a command' });
-    fireEvent.click(keyboard);
-    const input = screen.getByRole('textbox', { name: 'Type a command' });
-    fireEvent.change(input, { target: { value: 'mark dishes as done' } });
-
-    expect(input).toHaveValue('mark dishes as done');
+    expect(screen.queryByRole('button', { name: 'Type a command' })).toBeNull();
     expect(FakeRecognition.constructed).toBe(0);
   });
 
@@ -261,11 +258,11 @@ describe('voice button setting', () => {
     expect(screen.getByText('Magic Import')).toBeInTheDocument();
   });
 
-  it('shows the type-a-command setting on Android without mentioning hold-to-talk', () => {
+  // Fork: the typed-command button is gone, so Android has no voice setting at all.
+  it('shows no voice or assist setting on Android', () => {
     setPlatform('android');
     renderDisplaySettings();
-    expect(screen.getByText('Assist button')).toBeInTheDocument();
-    expect(screen.getByText('Show a button to type commands to Home Assistant Assist.')).toBeInTheDocument();
+    expect(screen.queryByText('Assist button')).toBeNull();
     expect(screen.queryByText('Voice button')).toBeNull();
     expect(screen.queryByText(/hold-to-talk/i)).toBeNull();
     expect(screen.queryByText(/mic/i)).toBeNull();

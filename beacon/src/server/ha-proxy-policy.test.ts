@@ -327,4 +327,20 @@ describe('Spotify panel (fork)', () => {
     expectDenied('POST', '/api/services/media_player/select_source', { entity_id: 'media_player.spotify_familj', source: 'x', area_id: 'kok' }, store);
     expectDenied('POST', '/api/services/media_player/select_source', { entity_id: 'media_player.spotify_familj', source: 'x' }, {});
   });
+
+  it('adds one track to the Spotify queue, and nothing else (fork)', () => {
+    const track = 'spotify:track:4uLU6hMCjMI75M1A2tKUQC';
+    expectAllowed('POST', '/api/services/media_player/play_media', {
+      entity_id: 'media_player.spotify_familj', media_content_id: track, media_content_type: 'track', enqueue: 'add',
+    }, store);
+    expectDenied('POST', '/api/services/media_player/play_media', {
+      entity_id: 'media_player.spotify_familj', media_content_id: uri, media_content_type: 'playlist', enqueue: 'add',
+    }, store);
+    expectDenied('POST', '/api/services/media_player/play_media', {
+      entity_id: 'media_player.spotify_familj', media_content_id: track, media_content_type: 'track', enqueue: 'replace',
+    }, store);
+    expectDenied('POST', '/api/services/media_player/play_media', {
+      entity_id: 'media_player.kitchen', media_content_id: track, media_content_type: 'track', enqueue: 'add',
+    }, store);
+  });
 });

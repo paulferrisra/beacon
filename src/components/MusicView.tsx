@@ -102,7 +102,9 @@ export function MusicView({
   const [showPlayerDropdown, setShowPlayerDropdown] = useState(false);
 
   return (
-    <div className="music-view">
+    <div className={`music-view${homeControl?.spotifyPlayer ? ' music-view--two-col' : ''}`}>
+      {/* Fork: now playing on the left, the Spotify library on the right. */}
+      <div className="music-now">
       {/* Player selector */}
       {players.length > 1 && (
         <div className="music-player-selector">
@@ -236,7 +238,12 @@ export function MusicView({
         />
       </div>
 
-      {homeControl && <SpotifyPanel settings={homeControl} onPlayed={onSelectPlayer} />}
+      </div>
+      {homeControl && (
+        <div className="music-library">
+          <SpotifyPanel settings={homeControl} onPlayed={onSelectPlayer} />
+        </div>
+      )}
     </div>
   );
 }

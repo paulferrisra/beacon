@@ -51,12 +51,12 @@ function defaultLayoutFor(preset: DashboardPreset): DashboardRegionLayout {
   return {
     topbar,
     main: [
-      card('next-up', 'next-up', 'md', { x: 0, y: 0, w: 24, h: 6 }),
-      card('family-calendar', 'family-calendar', 'lg', { x: 0, y: 6, w: 24, h: 10 }),
+      card('next-up', 'next-up', 'md', { x: 0, y: 0, w: 24, h: 4 }),
+      card('family-calendar', 'family-calendar', 'lg', { x: 0, y: 4, w: 24, h: 9 }),
+      { ...card('dash-lists', 'dash-lists', 'sm', { x: 0, y: 13, w: 24, h: 3 }), config: { [LISTS_MOVED]: true } },
     ],
     sidebar: [
       card('family', 'family', 'sm', { x: 0, y: 0, w: 12, h: 5 }),
-      card('dash-lists', 'dash-lists', 'sm', { x: 0, y: 5, w: 12, h: 2 }),
       {
         ...card('home', 'home', 'md', { x: 0, y: 7, w: 12, h: 12 }),
         config: { show_heating: true, show_door: true, show_scenes: true, show_lights: true, show_prices: false },
@@ -119,10 +119,32 @@ export function withFamilyCard(regions: DashboardRegionLayout): DashboardRegionL
   };
 }
 
+/** Config flag on a lists card that has been through withListsUnderCalendar. */
+export const LISTS_MOVED = 'fork_lists_main';
+
+/**
+ * Fork, once per lists card: the to-do lists move from the side column to
+ * under the calendar, so planning sits together and the side has room for the
+ * lights. The flag stays on the card, so moving it back in Edit Dashboard sticks.
+ */
+export function withListsUnderCalendar(regions: DashboardRegionLayout): DashboardRegionLayout {
+  const lists = regions.sidebar.find((c) => c.type === 'dash-lists' && !c.config?.[LISTS_MOVED]);
+  if (!lists || regions.main.length === 0) return regions;
+  const bottom = Math.max(0, ...regions.main.map((c) => (c.layout?.y ?? 0) + (c.layout?.h ?? 0)));
+  return {
+    ...regions,
+    main: [
+      ...regions.main,
+      { ...lists, config: { ...lists.config, [LISTS_MOVED]: true }, layout: { x: 0, y: bottom, w: 24, h: 3 } },
+    ],
+    sidebar: regions.sidebar.filter((c) => c !== lists),
+  };
+}
+
 /** Migrates persisted dashboard layouts to the current multi-view grid shape. */
 export function migrate(stored: StoredDashboardLayoutV1 | StoredDashboardLayoutV2 | StoredDashboardLayoutV3, preset: DashboardPreset): StoredDashboardLayoutV3 {
   if ('version' in stored && stored.version === 3) {
-    return { ...stored, views: stored.views.map((view) => ({ ...view, regions: dedupeRegions(withFamilyCard(view.regions)) })) };
+    return { ...stored, views: stored.views.map((view) => ({ ...view, regions: dedupeRegions(withListsUnderCalendar(withFamilyCard(view.regions))) })) };
   }
   if ('version' in stored && stored.version === 2) {
     return {

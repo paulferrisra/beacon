@@ -93,7 +93,8 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
       const { memberId, day } = (e as CustomEvent<AllDoneDetail>).detail;
       if (seen.current.get(memberId) === day) return;
       const member = membersRef.current.find((m) => m.id === memberId);
-      if (!member) return;
+      // Fork: celebrations are for kids only, like the jokes.
+      if (!member || member.role !== 'child') return;
       seen.current.set(memberId, day);
       let last: string | null = null;
       try { last = localStorage.getItem(LAST_KEY); } catch { /* private mode */ }

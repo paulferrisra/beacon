@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { DoorClosed, Lightbulb, LightbulbOff, Minus, Moon, Plus, Sparkles, Thermometer, Zap } from 'lucide-react';
 import { hasToken } from '../api/ha-rest';
 import { useTranslation } from '../i18n';
@@ -217,11 +217,20 @@ function canDim(id: string, state: HaState | undefined): boolean {
   return modes.some((mode) => mode !== 'onoff');
 }
 
-const HOLD_MS = 450;
+/** Fork: how far a finger moves sideways before a tap becomes a brightness drag. */
+const DRAG_START_PX = 12;
+
+/** Brightness for a finger at `x` across a tile: 0 at the left edge, 100 at the right, in steps of 5. */
+export function dragPercent(x: number, left: number, width: number): number {
+  if (width <= 0) return 0;
+  const raw = ((x - left) / width) * 100;
+  return Math.min(100, Math.max(0, Math.round(raw / 5) * 5));
+}
 
 /**
- * Tap toggles. Press and hold a dimmable light (finger or mouse) to get a
- * brightness slider.
+ * Tap toggles. Drag sideways across a dimmable light to set its brightness:
+ * the fill follows your finger and the light changes when you let go.
+ * No hold-to-open slider: it popped up mid-drag on the frame.
  */
 export function LightTiles({
   lights,
@@ -237,15 +246,9 @@ export function LightTiles({
   compact?: boolean;
 }) {
   const { t } = useTranslation();
-  const [dimming, setDimming] = useState<string | null>(null);
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [drag, setDrag] = useState<{ id: string; percent: number } | null>(null);
   const held = useRef(false);
-
-  const cancelHold = () => {
-    if (holdTimer.current) clearTimeout(holdTimer.current);
-    holdTimer.current = null;
-  };
-  useEffect(() => cancelHold, []);
+  const press = useRef<{ id: string; x: number; y: number; dragging: boolean; percent: number } | null>(null);
 
   if (lights.length === 0) return null;
   return (
@@ -258,29 +261,51 @@ export function LightTiles({
           const brightness = numberAttr(state, 'brightness', 0);
           const dimmable = !!onDim && canDim(id, state);
           const name = friendlyName(state, id.split('.')[1]);
+          const dragging = drag?.id === id;
+          const percent = dragging
+            ? drag.percent
+            : on ? (brightness > 0 ? Math.max(4, Math.round((brightness / 255) * 100)) : 100) : 0;
           return (
             <button
               key={id}
               type="button"
-              className={`home-light ${on ? 'home-light--on' : ''}`}
-              // Brightness shows as the bar along the bottom of a lit tile.
-              style={{ '--level': `${on ? (brightness > 0 ? Math.max(4, Math.round((brightness / 255) * 100)) : 100) : 0}%` } as CSSProperties}
+              className={`home-light ${(dragging ? drag.percent > 0 : on) ? 'home-light--on' : ''}${dimmable ? ' home-light--dimmable' : ''}${dragging ? ' home-light--dragging' : ''}`}
+              // Brightness shows as the fill across a lit tile.
+              style={{ '--level': `${percent}%` } as CSSProperties}
               disabled={unavailable}
               aria-pressed={on}
               aria-label={name}
-              aria-haspopup={dimmable ? 'dialog' : undefined}
-              onPointerDown={() => {
+              onPointerDown={(event) => {
                 held.current = false;
-                if (!dimmable) return;
-                cancelHold();
-                holdTimer.current = setTimeout(() => {
-                  held.current = true;
-                  setDimming(id);
-                }, HOLD_MS);
+                press.current = { id, x: event.clientX, y: event.clientY, dragging: false, percent: 0 };
               }}
-              onPointerUp={cancelHold}
-              onPointerLeave={cancelHold}
-              onPointerCancel={cancelHold}
+              onPointerMove={(event) => {
+                const current = press.current;
+                if (!dimmable || !current || current.id !== id) return;
+                if (!current.dragging) {
+                  const dx = Math.abs(event.clientX - current.x);
+                  const dy = Math.abs(event.clientY - current.y);
+                  if (dx < DRAG_START_PX || dx < dy) return;
+                  current.dragging = true;
+                  try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
+                }
+                const rect = event.currentTarget.getBoundingClientRect();
+                current.percent = dragPercent(event.clientX, rect.left, rect.width);
+                setDrag({ id, percent: current.percent });
+              }}
+              onPointerUp={() => {
+                const current = press.current;
+                if (current?.dragging && current.id === id && onDim) {
+                  held.current = true;
+                  onDim(id, current.percent);
+                }
+                press.current = null;
+                setDrag(null);
+              }}
+              onPointerCancel={() => {
+                press.current = null;
+                setDrag(null);
+              }}
               onContextMenu={(event) => {
                 if (dimmable) event.preventDefault();
               }}
@@ -292,14 +317,16 @@ export function LightTiles({
                 onToggle(id);
               }}
             >
-              {on ? <Lightbulb size={compact ? 18 : 24} strokeWidth={1.75} /> : <LightbulbOff size={compact ? 18 : 24} strokeWidth={1.5} />}
+              {(dragging ? drag.percent > 0 : on) ? <Lightbulb size={compact ? 18 : 24} strokeWidth={1.75} /> : <LightbulbOff size={compact ? 18 : 24} strokeWidth={1.5} />}
               <span className="home-light-name">{name}</span>
-              {compact && on && dimmable && brightness > 0 && (
-                <span className="home-light-level">{Math.round((brightness / 255) * 100)}%</span>
+              {compact && dimmable && (dragging || (on && brightness > 0)) && (
+                <span className="home-light-level">{dragging ? (drag.percent === 0 ? t('home.off') : `${drag.percent}%`) : `${Math.round((brightness / 255) * 100)}%`}</span>
               )}
               {!compact && (
                 <span className="home-light-state">
-                  {unavailable
+                  {dragging
+                    ? (drag.percent === 0 ? t('home.off') : `${drag.percent}%`)
+                    : unavailable
                     ? t('home.unavailable')
                     : on
                       ? (dimmable && brightness > 0 ? `${t('home.on')} · ${Math.round((brightness / 255) * 100)}%` : t('home.on'))
@@ -310,65 +337,7 @@ export function LightTiles({
           );
         })}
       </div>
-      {dimming && onDim && (
-        <Dimmer
-          name={friendlyName(states[dimming], dimming.split('.')[1])}
-          percent={states[dimming]?.state === 'on'
-            ? Math.max(1, Math.round((numberAttr(states[dimming], 'brightness', 255) / 255) * 100))
-            : 0}
-          onChange={(percent) => onDim(dimming, percent)}
-          onClose={() => setDimming(null)}
-        />
-      )}
     </>
-  );
-}
-
-/** Brightness slider. Sends the value when the finger lifts, not on every pixel. */
-function Dimmer({
-  name,
-  percent,
-  onChange,
-  onClose,
-}: {
-  name: string;
-  percent: number;
-  onChange: (percent: number) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const [value, setValue] = useState(percent);
-  const commit = (next: number) => onChange(next);
-  return (
-    <div className="home-dimmer-backdrop" onClick={onClose}>
-      <div
-        className="home-dimmer"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('home.dimTitle', { name })}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="home-dimmer-head">
-          <span className="home-dimmer-name">{name}</span>
-          <span className="home-dimmer-value">{value === 0 ? t('home.off') : `${value} %`}</span>
-        </div>
-        <input
-          className="home-dimmer-slider"
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={value}
-          aria-label={t('home.brightness')}
-          onChange={(event) => setValue(Number(event.target.value))}
-          onPointerUp={(event) => commit(Number((event.target as HTMLInputElement).value))}
-          onKeyUp={(event) => commit(Number((event.target as HTMLInputElement).value))}
-        />
-        <button type="button" className="home-dimmer-done" onClick={onClose}>
-          {t('home.done')}
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -411,6 +380,25 @@ function PriceChart({
   }
   const area = `${line} V ${height} H ${x(from)} Z`;
   const nowSlot = slots.find((s) => s.start <= now && now < s.end);
+  // Fork: touch or drag along the curve to read the price at that time.
+  const [probe, setProbe] = useState<PriceSlot | null>(null);
+  const probeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (probeTimer.current) clearTimeout(probeTimer.current); }, []);
+  const probeAt = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const at = from + ratio * (to - from);
+    const slot = slots.find((s) => s.start <= at && at < s.end) ?? slots[slots.length - 1];
+    if (probeTimer.current) clearTimeout(probeTimer.current);
+    setProbe(slot);
+  };
+  const releaseProbe = () => {
+    if (probeTimer.current) clearTimeout(probeTimer.current);
+    probeTimer.current = setTimeout(() => setProbe(null), 4000);
+  };
+  const probeX = probe ? (x(probe.start) + x(probe.end)) / 2 : 0;
+  const probeLeft = probe ? (probeX / width) * 100 : 0;
 
   const ticks = slots
     .map((slot, i) => ({ slot, i, label: formatTime(slot.start) }))
@@ -418,6 +406,16 @@ function PriceChart({
 
   return (
     <div className={`home-price-chart ${compact ? 'home-price-chart--compact' : ''}`}>
+      <div
+        className="home-price-plot"
+        onPointerDown={(event) => {
+          try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
+          probeAt(event);
+        }}
+        onPointerMove={(event) => { if (event.buttons > 0 || event.pointerType === 'touch') probeAt(event); }}
+        onPointerUp={releaseProbe}
+        onPointerCancel={releaseProbe}
+      >
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={t('home.chartLabel')}>
         {highlight && highlight.end > from && (
           <rect
@@ -444,6 +442,9 @@ function PriceChart({
             vectorEffect="non-scaling-stroke"
           />
         )}
+        {probe && (
+          <line className="home-price-probe-line" x1={probeX} x2={probeX} y1={0} y2={height} vectorEffect="non-scaling-stroke" />
+        )}
       </svg>
       {nowSlot && (
         <span
@@ -451,6 +452,19 @@ function PriceChart({
           style={{ left: `${(x(now) / width) * 100}%`, top: `${(y(nowSlot.ore) / height) * 100}%` }}
         />
       )}
+      {probe && (
+        <>
+          <span className="home-price-probe-dot" style={{ left: `${probeLeft}%`, top: `${(y(probe.ore) / height) * 100}%` }} />
+          <span
+            className={`home-price-probe-label${probeLeft < 15 ? ' home-price-probe-label--start' : probeLeft > 85 ? ' home-price-probe-label--end' : ''}`}
+            style={{ left: `${probeLeft}%` }}
+            role="status"
+          >
+            {t('home.priceAt', { time: formatTime(probe.start), ore: Math.round(probe.ore) })}
+          </span>
+        </>
+      )}
+      </div>
       <div className="home-price-ticks">
         {ticks.map(({ slot, i, label }) => (
           <span key={slot.start} style={{ left: `${(x(slot.start) / width) * 100}%` }}>

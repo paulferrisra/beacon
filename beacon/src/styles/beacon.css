@@ -2744,3 +2744,50 @@ a:focus:not(:focus-visible) {
   color: var(--color-error);
   font-size: 0.85rem;
 }
+
+/* --- Fork: bigger nav buttons with labels on wide, tall screens (the kitchen frame) --- */
+.sidebar-icon-label { display: none; }
+@media (min-width: 1200px) and (min-height: 760px) {
+  .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact),
+  .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) {
+    --sidebar-width: 88px;
+  }
+  .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-nav-group,
+  .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-nav-group {
+    gap: 4px;
+    padding: 0 6px;
+  }
+  .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon,
+  .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon {
+    width: 76px;
+    height: 64px;
+    flex-direction: column;
+    gap: 4px;
+    border-radius: 14px;
+  }
+  .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon svg,
+  .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+  .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon-label,
+  .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-divider,
+  .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-divider {
+    width: 48px;
+    margin: 8px 0;
+  }
+}
+/* Fork: on touch screens a tapped nav button kept its hover colour, so two looked selected. */
+@media (hover: none) {
+  .sidebar-icon:not(.sidebar-icon--active):hover { background: none; color: var(--text-muted); }
+}

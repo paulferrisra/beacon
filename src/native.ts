@@ -41,6 +41,21 @@ export function getPlatform(): string {
   return Capacitor.getPlatform();
 }
 
+/**
+ * Fork: a plain Android WebView (a kiosk app, not Beacon's own shell) has no
+ * file picker unless the app adds one, so photo and PDF buttons do nothing
+ * there. The kitchen frame is one.
+ */
+export function filePickerAvailable(userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  try {
+    if (isNative()) return true;
+  } catch {
+    /* Capacitor is absent in some tests */
+  }
+  if (userAgent.includes('BeaconAndroidShell')) return true;
+  return !(/Android/.test(userAgent) && /; wv\)/.test(userAgent));
+}
+
 /** Camera capture is offered in the Capacitor shell and on coarse pointers. */
 export function cameraCaptureAvailable(): boolean {
   try {

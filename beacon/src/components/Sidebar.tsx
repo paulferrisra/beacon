@@ -109,6 +109,8 @@ export function Sidebar({
               aria-label={t(item.labelKey)}
             >
               {item.icon}
+              {/* Fork: a short label under the icon where there's room (the kitchen frame). */}
+              <span className="sidebar-icon-label" aria-hidden="true">{t(item.labelKey)}</span>
             </button>
           ))}
         </div>
@@ -127,6 +129,7 @@ export function Sidebar({
             aria-label={t('nav.settings')}
           >
             <Settings size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />
+            <span className="sidebar-icon-label" aria-hidden="true">{t('nav.settings')}</span>
           </button>
         </div>
         )}

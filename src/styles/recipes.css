@@ -157,8 +157,13 @@
 .dinner-week-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
 .dinner-tool { display: inline-flex; align-items: center; gap: 8px; }
 .dinner-week-note { font-size: 15px; color: var(--text-muted); }
-.dinner-card--suggested .dinner-card-image { opacity: 0.55; }
-.dinner-card-main--suggested .dinner-card-name { color: var(--text-secondary, var(--text-muted)); }
+.dinner-card--suggested { border: 2px dashed var(--border); background: transparent; box-shadow: none; }
+.dinner-card-main--suggested { position: relative; }
+.dinner-card-idea {
+  position: absolute; top: 6px; left: 6px; z-index: 1; display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 999px; background: var(--bg-surface); color: var(--text-primary);
+  font-size: 13px; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
 .dinner-card-reason { font-style: italic; }
 .dinner-card-suggest { display: flex; gap: 6px; margin-top: auto; }
 .dinner-card--suggested { height: 100%; }

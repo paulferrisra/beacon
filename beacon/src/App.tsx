@@ -779,6 +779,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       }
       // All other views: close any open panel and switch view
       setShowLeaderboard(false);
+      // Fork: Calendar and Chores always open on everyone. The People page
+      // still carries its person across when you tap through from there.
+      if (view === 'calendar' || view === 'chores') setPersonFilter(null);
       setActiveView(view);
     },
     [guest.active],
@@ -942,6 +945,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   // Kid Display mode: replace the entire shell (same pattern as onboarding)
   const showVoiceAssist = voiceAssistVisible(settings.voiceButton);
+  // Fork: Import lives in the + menu.
+  const canImport = settings.magicImport && !settings.kioskMode && guest.canSee('magicImport');
   const voiceControl = showVoiceAssist ? (
     <VoiceAssist
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}
@@ -1037,7 +1042,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   return (
     <I18nContext.Provider value={i18n}>
     <TimerProvider>
-    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}${cooking ? ' beacon--cooking' : ''}`}>
+    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}${cooking ? ' beacon--cooking' : ''} beacon--view-${activeView}`}>
       {/* Kiosk hides the sidebar until the corner gesture (or Escape) reveals it. */}
       {(offerKioskGesture || offerGuestGesture) && (
         <HiddenCornerGesture
@@ -1112,17 +1117,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               onAddGroceryItem={() => setActiveView('grocery')}
               onAddChore={() => handleChangeView('chores')}
               onNavigateTimer={() => setActiveView('timer')}
+              onImport={canImport ? () => setShowImport(true) : undefined}
               sidebarPosition={sidebarPos}
             />
-            {settings.magicImport && !settings.kioskMode && guest.canSee('magicImport') && (
-              <button
-                type="button"
-                className={`settings-btn settings-btn--primary magic-import-launch${showVoiceAssist ? ' magic-import-launch--beside-voice' : ''}`}
-                onClick={() => setShowImport(true)}
-              >
-                {t('import.open')}
-              </button>
-            )}
           </>
         ) : activeView === 'chores' ? (
           settings.choresEnabled ? (
@@ -1207,15 +1204,6 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
                 )}
               </div>
               <div className="header-right">
-                {settings.magicImport && !settings.kioskMode && guest.canSee('magicImport') && (
-                  <button
-                    type="button"
-                    className="settings-btn magic-import-header-btn"
-                    onClick={() => setShowImport(true)}
-                  >
-                    {t('import.open')}
-                  </button>
-                )}
                 <Clock />
               </div>
             </header>
@@ -1277,6 +1265,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               onAddGroceryItem={() => setActiveView('grocery')}
               onAddChore={() => handleChangeView('chores')}
               onNavigateTimer={() => setActiveView('timer')}
+              onImport={canImport ? () => setShowImport(true) : undefined}
               sidebarPosition={sidebarPos}
             />
           </>

@@ -74,6 +74,8 @@ function spotifyCallAllowed(domain, service, ids, body, settings) {
   if (domain !== 'media_player') return false;
   if (service === 'select_source') return typeof body.source === 'string' && body.source.length <= 100;
   if (service === 'play_media') {
+    // Fork: `enqueue: add` puts one track in the Spotify queue. Nothing else.
+    if (body.enqueue !== undefined && !(body.enqueue === 'add' && body.media_content_type === 'track')) return false;
     return typeof body.media_content_id === 'string'
       && SPOTIFY_URI.test(body.media_content_id)
       && SPOTIFY_TYPES.has(body.media_content_type)

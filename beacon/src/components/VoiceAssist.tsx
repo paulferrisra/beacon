@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Mic } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import { callHaService, haFetch, callBeaconAction } from '../api/ha-rest';
 import type { HomeAssistantClient } from '../api/homeassistant';
 import type { SidebarView } from './Sidebar';
@@ -282,20 +282,6 @@ export function VoiceAssist({
             </span>
           </button>
         )}
-        <button
-          type="button"
-          className="voice-assist-type"
-          aria-label={t('voice.typeCommand')}
-          title={t('voice.typeCommand')}
-          onClick={() => {
-            setOpen(true);
-            setPhase((current) => (current === 'listening' || current === 'working' ? current : 'idle'));
-          }}
-        >
-          <span className="voice-assist-icon">
-            <Keyboard size={22} strokeWidth={1.75} />
-          </span>
-        </button>
       </div>
     </div>
   );

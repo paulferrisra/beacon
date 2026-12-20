@@ -30,7 +30,7 @@ describe('voice assist button icons', () => {
     root.removeAttribute('data-theme');
   });
 
-  it('gives the mic and the keyboard an accessible name and a title', () => {
+  it('gives the mic an accessible name and a title (fork: no keyboard button)', () => {
     Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
     Object.defineProperty(window, 'SpeechRecognition', {
       value: FakeRecognition,
@@ -46,7 +46,8 @@ describe('voice assist button icons', () => {
       />,
     );
 
-    for (const name of ['Hold to talk', 'Type a command']) {
+    expect(screen.queryByRole('button', { name: 'Type a command' })).toBeNull();
+    for (const name of ['Hold to talk']) {
       const button = screen.getByRole('button', { name });
       expect(button).toHaveAttribute('title', name);
       expect(button.querySelector('svg')).not.toBeNull();

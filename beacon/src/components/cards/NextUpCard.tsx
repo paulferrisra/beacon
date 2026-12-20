@@ -46,6 +46,13 @@ export function NextUpCard({ context }: DashboardCardProps) {
   const place = next && !next.now && next.minutes <= TRAVEL_LOOKAHEAD_MIN ? next.event.location?.trim() || null : null;
   const drive = useDriveMinutes(place);
   if (!next) {
+    // Fork: with nothing on today at all the calendar already says so; say it once.
+    const today = new Date(now);
+    const anyToday = events.some((e) => {
+      const start = new Date(e.start);
+      return start.getFullYear() === today.getFullYear() && start.getMonth() === today.getMonth() && start.getDate() === today.getDate();
+    });
+    if (!anyToday) return null;
     return <section className="next-up next-up--empty">{t('nextUp.nothing')}</section>;
   }
 

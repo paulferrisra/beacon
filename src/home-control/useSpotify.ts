@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { callHaService, haFetch, hasToken } from '../api/ha-rest';
+import { callBeaconAction, callHaService, haFetch, hasToken } from '../api/ha-rest';
 import { spotifyType } from './spotify';
 
 interface SpotifyState {
@@ -79,6 +79,14 @@ export function useSpotify(entityId: string) {
     await callHaService('media_player', 'select_source', { entity_id: entityId, source: speaker });
   }), [run, entityId]);
 
+  /** Fork: add one track to the end of the Spotify queue. */
+  const queue = useCallback((uri: string) => run(() => callHaService('media_player', 'play_media', {
+    entity_id: entityId,
+    media_content_id: uri,
+    media_content_type: 'track',
+    enqueue: 'add',
+  })), [run, entityId]);
+
   return {
     speakers: Array.isArray(entity?.attributes.source_list) ? entity!.attributes.source_list! : [],
     source: entity?.attributes.source,
@@ -90,5 +98,51 @@ export function useSpotify(entityId: string) {
     failed,
     play,
     moveTo,
+    queue,
   };
+}
+
+/** Fork: one list from the family's Spotify library, as the Music page shows it. */
+export interface SpotifyItem {
+  title: string;
+  uri: string;
+  kind: 'playlist' | 'album' | 'artist' | 'track' | 'episode' | 'show';
+  thumbnail: string | null;
+}
+
+export type SpotifyLibraryRequest =
+  | { list: 'current_user_playlists' | 'current_user_saved_tracks' | 'current_user_recently_played' | 'current_user_top_tracks' }
+  | { type: 'playlist' | 'album'; uri: string };
+
+const libraryCache = new Map<string, { at: number; items: SpotifyItem[] }>();
+const LIBRARY_TTL_MS = 5 * 60_000;
+
+export function useSpotifyLibrary(request: SpotifyLibraryRequest | null) {
+  const key = request ? JSON.stringify(request) : '';
+  const cached = key ? libraryCache.get(key) : undefined;
+  const [items, setItems] = useState<SpotifyItem[] | null>(cached?.items ?? null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!key) { setItems(null); return; }
+    const hit = libraryCache.get(key);
+    if (hit) {
+      setItems(hit.items);
+      if (Date.now() - hit.at < LIBRARY_TTL_MS) return;
+    } else {
+      setItems(null);
+    }
+    let live = true;
+    setFailed(false);
+    callBeaconAction('/beacon-action/spotify-browse', JSON.parse(key) as Record<string, unknown>)
+      .then((data) => {
+        const list = Array.isArray((data as { items?: unknown })?.items) ? (data as { items: SpotifyItem[] }).items : [];
+        libraryCache.set(key, { at: Date.now(), items: list });
+        if (live) setItems(list);
+      })
+      .catch(() => { if (live) { setFailed(true); setItems((prev) => prev ?? []); } });
+    return () => { live = false; };
+  }, [key]);
+
+  return { items, failed, loading: items === null && !failed };
 }

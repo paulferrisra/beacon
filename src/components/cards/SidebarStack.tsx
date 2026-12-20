@@ -10,16 +10,22 @@ const FILLS = new Set(['home', 'photo']);
  * (no chores today) still kept its slot. Here each card is as tall as its
  * content, in the order set while editing, and Home takes the rest.
  */
-export function SidebarStack({ cards, context }: { cards: DashboardCard[]; context: DashboardCardContext }) {
+export function SidebarStack({ cards, context, fills = FILLS, className = 'dash-sidebar-stack' }: {
+  cards: DashboardCard[];
+  context: DashboardCardContext;
+  /** Fork: the main column reuses this, with the calendar taking the rest. */
+  fills?: ReadonlySet<string>;
+  className?: string;
+}) {
   const ordered = [...cards].sort((a, b) => (a.layout?.y ?? 0) - (b.layout?.y ?? 0) || (a.layout?.x ?? 0) - (b.layout?.x ?? 0));
   return (
-    <div className="dash-sidebar-stack">
+    <div className={className}>
       {ordered.map((card) => {
         const definition = cardRegistry[card.type];
         if (!definition) return null;
         const Component = definition.component;
         return (
-          <div key={card.id} className={`dash-sidebar-stack-item dash-sidebar-stack-item--${card.type}${FILLS.has(card.type) ? ' dash-sidebar-stack-item--fill' : ''}`}>
+          <div key={card.id} className={`dash-sidebar-stack-item dash-sidebar-stack-item--${card.type}${fills.has(card.type) ? ' dash-sidebar-stack-item--fill' : ''}`}>
             <Component config={card.config} context={context} />
           </div>
         );
