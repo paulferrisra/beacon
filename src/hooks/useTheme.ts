@@ -76,6 +76,25 @@ function applyThemeToDOM(theme: Theme): void {
   root.style.setProperty('--bg-page', colors.surface);
   root.style.setProperty('--bg-hover', mixHex(colors.text, colors.background, isDark ? 0.1 : 0.06));
   root.style.setProperty('--bg-tertiary', mixHex(colors.text, colors.surface, isDark ? 0.08 : 0.05));
+  // Channels for rgba() tints, which stand in for color-mix() in the stylesheets.
+  setChannels(root, '--accent-rgb', colors.accent);
+  setChannels(root, '--text-primary-rgb', colors.text);
+  setChannels(root, '--bg-surface-rgb', colors.surface);
+}
+
+function setChannels(root: HTMLElement, name: string, hex: string): void {
+  const channels = rgbChannels(hex);
+  if (channels) root.style.setProperty(name, channels);
+  else root.style.removeProperty(name);
+}
+
+/** '#3b82f6' → '59, 130, 246', for rgba(var(--x-rgb), alpha). Null if not #rrggbb or #rgb. */
+export function rgbChannels(hex: string | undefined): string | null {
+  if (!hex) return null;
+  let h = hex.trim().replace('#', '');
+  if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map((c) => c + c).join('');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ');
 }
 
 /** `amount` of colour a blended into colour b, both #rrggbb. Falls back to a. */

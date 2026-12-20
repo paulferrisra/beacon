@@ -95,7 +95,7 @@
 html[data-theme="dark"] .voice-assist-mic:not(.voice-assist-mic--hot),
 html[data-theme="dark"] .voice-assist-type,
 html[data-theme="dark"] .voice-assist-card {
-  border-color: color-mix(in srgb, var(--text-primary, #f8fafc) 42%, transparent);
+  border-color: rgba(var(--text-primary-rgb, 248, 250, 252), 0.42);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
 }
 

@@ -10,7 +10,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 16px;
-  background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+  background: rgba(var(--bg-surface-rgb), 0.75);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--border-subtle);

@@ -172,12 +172,12 @@
 }
 
 .fm-btn-icon--danger:hover {
-  background: color-mix(in srgb, var(--color-error, #ef4444) 8%, transparent);
+  background: rgba(var(--color-error-rgb, 239, 68, 68), 0.08);
   color: var(--color-error, #ef4444);
 }
 
 .fm-btn-icon--confirm {
-  background: color-mix(in srgb, var(--color-error, #ef4444) 8%, transparent) !important;
+  background: rgba(var(--color-error-rgb, 239, 68, 68), 0.08) !important;
   color: var(--color-error, #ef4444) !important;
 }
 
@@ -517,7 +517,7 @@
 }
 
 .chore-card-action-btn--danger:hover {
-  background: color-mix(in srgb, var(--color-error, #ef4444) 6%, transparent);
+  background: rgba(var(--color-error-rgb, 239, 68, 68), 0.06);
   color: var(--color-error, #ef4444);
 }
 

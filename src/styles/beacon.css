@@ -12,12 +12,14 @@
   /* These are fallback defaults — the theme hook overrides them at runtime */
   --bg-primary: #faf9f6;
   --bg-surface: #ffffff;
-  --bg-hover: color-mix(in srgb, var(--text-primary, #1a1a1a) 6%, var(--bg-primary, #faf9f6));
+  --bg-surface-rgb: 255, 255, 255; /* rgb channels for rgba() tints; useTheme keeps them in step */
+  --bg-hover: #edece9; /* 6% text over background; useTheme recomputes it per theme */
   --bg-today: rgba(59, 130, 246, 0.04);
   --bg-header: #ffffff;
   --bg-sidebar: #f0eeeb;
 
   --text-primary: #1a1a1a;
+  --text-primary-rgb: 26, 26, 26;
   --text-secondary: #4b5563;  /* was #6b7280 — darker for better contrast */
   --text-muted: #6b7280;      /* was #9ca3af — much darker for legibility */
   --text-light: #9ca3af;
@@ -26,6 +28,7 @@
   --border: #e5e5e5;
   --border-subtle: #f0efec;
   --accent: #3b82f6;
+  --accent-rgb: 59, 130, 246;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 
   /* These pastel/full color pairs power the family-member/calendar color
@@ -241,7 +244,7 @@ a:focus:not(:focus-visible) {
 
 .kiosk-reveal-hotzone:focus-visible {
   opacity: 1;
-  background: color-mix(in srgb, var(--accent, #3b82f6) 18%, transparent);
+  background: rgba(var(--accent-rgb, 59, 130, 246), 0.18);
 }
 
 .kiosk-reveal-sr {
@@ -444,12 +447,12 @@ a:focus:not(:focus-visible) {
 }
 
 .sidebar-icon:hover {
-  background: color-mix(in srgb, var(--accent, #3b82f6) 12%, transparent);
+  background: rgba(var(--accent-rgb, 59, 130, 246), 0.12);
   color: var(--text-primary);
 }
 
 .sidebar-icon--active {
-  background: color-mix(in srgb, var(--accent, #3b82f6) 15%, transparent);
+  background: rgba(var(--accent-rgb, 59, 130, 246), 0.15);
   color: var(--color-brand-text, var(--accent, #3b82f6));
 }
 
@@ -1352,7 +1355,7 @@ a:focus:not(:focus-visible) {
 
 /* --- Drop target highlight --- */
 .week-hour-cell-btn--drop-target {
-  background: color-mix(in srgb, var(--accent, #3b82f6) 10%, transparent) !important;
+  background: rgba(var(--accent-rgb, 59, 130, 246), 0.1) !important;
   outline: 2px dashed var(--accent, #3b82f6);
   outline-offset: -2px;
   border-radius: 4px;
@@ -1362,7 +1365,7 @@ a:focus:not(:focus-visible) {
 .drag-ghost-preview {
   position: absolute;
   inset: 2px;
-  background: color-mix(in srgb, var(--accent, #3b82f6) 15%, transparent);
+  background: rgba(var(--accent-rgb, 59, 130, 246), 0.15);
   border: 1px dashed var(--accent, #3b82f6);
   border-radius: var(--radius-sm);
   display: flex;
@@ -1739,7 +1742,7 @@ a:focus:not(:focus-visible) {
 }
 
 .btn--danger:hover {
-  background: color-mix(in srgb, var(--color-error, #ef4444) 6%, transparent);
+  background: rgba(var(--color-error-rgb, 239, 68, 68), 0.06);
 }
 
 /* --- Animations --- */

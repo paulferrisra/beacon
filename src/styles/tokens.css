@@ -18,6 +18,7 @@
 
   /* Brand + primary functional accent */
   --color-brand: #f7a832;
+  --color-brand-rgb: 247, 168, 50; /* rgba() tints: the frame's WebView 106 has no color-mix() */
   --color-accent: #3b82f6;
 
   /* Category colors (4) — used for calendar/family-member color coding */
@@ -28,10 +29,13 @@
 
   /* Semantic state colors — deliberately distinct from brand/category hues */
   --color-success: #22c55e;
+  --color-success-rgb: 34, 197, 94;
+  --color-warning-rgb: 217, 119, 6;
   --color-warning: #d97706; /* NOT #f7a832 — that's brand gold; warning needs
                                 its own hue so a warning toast is never visually
                                 identical to the Beacon brand mark */
   --color-error: #ef4444;
+  --color-error-rgb: 239, 68, 68;
   /* Fork: several stylesheets read --color-danger; it was never defined. */
   --color-danger: var(--color-error);
 

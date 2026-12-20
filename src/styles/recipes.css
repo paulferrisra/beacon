@@ -178,7 +178,7 @@
 .cook-often--on { color: var(--text-primary); border-color: var(--text-primary); }
 .cook-often select { border: 0; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 600; padding: 0 4px; cursor: pointer; }
 .cook-often select:focus-visible { outline: none; }
-.cook-often:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand, var(--accent)) 35%, transparent); }
+.cook-often:focus-within { box-shadow: 0 0 0 3px rgba(var(--color-brand-rgb, var(--accent-rgb)), 0.35); }
 .cook-icon-btn--on { color: var(--color-danger, #c0392b); }
 .dinner-week { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; }
 .dinner-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; }

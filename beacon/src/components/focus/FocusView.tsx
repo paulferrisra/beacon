@@ -36,6 +36,7 @@ import { loadKidDisplayFonts } from './kid-fonts';
 import type { KidWeatherHint } from './kid-model';
 import { Check, CloudRain, Palette, Shirt, Sun } from 'lucide-react';
 import { RewardStrip } from '../../rewards/RewardsBoard';
+import { rgbChannels } from '../../hooks/useTheme';
 
 interface FocusViewProps {
   memberId: string;
@@ -240,6 +241,7 @@ export function FocusView({
       ].filter(Boolean).join(' ')}
       style={{
         '--focus-accent': member.color,
+        '--focus-accent-rgb': rgbChannels(member.color) ?? undefined,
         '--focus-ink': ink,
       } as CSSProperties}
     >
