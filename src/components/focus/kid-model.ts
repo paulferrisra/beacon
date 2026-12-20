@@ -27,13 +27,13 @@ const LEGACY_BUDDY: Record<string, KidBuddyId> = {
 
 /** Parent-approved avatars a child can pick without a PIN. */
 export const KID_AVATARS = [
-  '🧒', '👦', '👧', '👶', '🦸', '🧚', '🧑‍🚀', '🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🦁', '🐸', '🦄', '🐧', '🦉', '🦋', '🐢',
+  '🧒', '👦', '👧', '👶', '🧚', '👩‍🚀', '👨‍🚀', '🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🦁', '🐸', '🦄', '🐧', '🦉', '🦋', '🐢',
 ];
 
 /** Curated pictures for routine steps and chores. */
 export const KID_TASK_EMOJIS = [
-  '🪥', '👕', '🎒', '🍽️', '📚', '🛏️', '🐕', '🚿', '🌙', '☀️', '⚽', '🧸',
-  '🧹', '🧺', '🧼', '🍎', '🚌', '✏️', '🥤', '🦷', '🧦', '📖', '🌱', '🎵',
+  '😁', '👕', '🎒', '🍽️', '📚', '🛏️', '🐕', '🚿', '🌙', '☀️', '⚽', '🎈',
+  '✨', '🗑️', '🛁', '🍎', '🚌', '✏️', '🥤', '👖', '🧦', '📖', '🌱', '🎵',
 ];
 
 export interface KidSavingsGoal {
@@ -76,7 +76,7 @@ export const ROUTINE_TEMPLATES: RoutineTemplate[] = [
     nameKey: 'settings.family.templateMorning',
     time_of_day: 'morning',
     tasks: [
-      { nameKey: 'settings.family.taskBrush', icon: '🪥' },
+      { nameKey: 'settings.family.taskBrush', icon: '😁' },
       { nameKey: 'settings.family.taskDressed', icon: '👕' },
       { nameKey: 'settings.family.taskBreakfast', icon: '🍽️' },
       { nameKey: 'settings.family.taskPack', icon: '🎒' },
@@ -98,7 +98,7 @@ export const ROUTINE_TEMPLATES: RoutineTemplate[] = [
     time_of_day: 'evening',
     tasks: [
       { nameKey: 'settings.family.taskPajamas', icon: '👕' },
-      { nameKey: 'settings.family.taskBrush', icon: '🪥' },
+      { nameKey: 'settings.family.taskBrush', icon: '😁' },
       { nameKey: 'settings.family.taskStory', icon: '📖' },
       { nameKey: 'settings.family.taskLights', icon: '🌙' },
     ],

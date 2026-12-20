@@ -125,7 +125,7 @@ export const DEMO_CHORES: Chore[] = [
   { id: 'chore-dog', name: 'Feed the dog', assigned_to: ['sam-rivera'], frequency: 'daily', value_cents: 100, icon: '🐕' },
   { id: 'chore-homework', name: 'Homework', assigned_to: ['sam-rivera'], frequency: 'daily', value_cents: 0, icon: '📚' },
   { id: 'chore-table', name: 'Set the table', assigned_to: ['riley-rivera'], frequency: 'daily', value_cents: 50, icon: '🍽️' },
-  { id: 'chore-toys', name: 'Put away toys', assigned_to: ['riley-rivera'], frequency: 'daily', value_cents: 50, icon: '🧺' },
+  { id: 'chore-toys', name: 'Put away toys', assigned_to: ['riley-rivera'], frequency: 'daily', value_cents: 50, icon: '🎈' },
   { id: 'chore-trash', name: 'Take out trash', assigned_to: ['alex-rivera'], frequency: 'weekly', value_cents: 0, icon: '🗑️' },
   { id: 'chore-plants', name: 'Water the plants', assigned_to: ['jordan-rivera'], frequency: 'weekly', value_cents: 0, icon: '🌱' },
 ];
@@ -157,7 +157,7 @@ export const DEMO_ROUTINES: Routine[] = [
     member_id: 'sam-rivera',
     time_of_day: 'morning',
     tasks: [
-      { id: 'task-brush', name: 'Brush teeth', order: 0, icon: '🪥' },
+      { id: 'task-brush', name: 'Brush teeth', order: 0, icon: '😁' },
       { id: 'task-dress', name: 'Get dressed', order: 1, icon: '👕' },
       { id: 'task-pack', name: 'Pack backpack', order: 2, icon: '🎒' },
     ],
@@ -179,7 +179,7 @@ export const DEMO_ROUTINES: Routine[] = [
     member_id: 'riley-rivera',
     time_of_day: 'morning',
     tasks: [
-      { id: 'task-riley-brush', name: 'Brush teeth', order: 0, icon: '🪥' },
+      { id: 'task-riley-brush', name: 'Brush teeth', order: 0, icon: '😁' },
       { id: 'task-riley-pack', name: 'Pack backpack', order: 1, icon: '🎒' },
       { id: 'task-riley-piano', name: 'Practice piano', order: 2, icon: '🎹' },
     ],

@@ -101,5 +101,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // The kitchen frame runs Android System WebView 106. Its CSS parser rejects the
+    // 4- and 8-digit hex colours the minifier produces from rgba(), so keep rgba().
+    cssTarget: 'chrome61',
   },
 });

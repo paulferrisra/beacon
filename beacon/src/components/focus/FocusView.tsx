@@ -439,7 +439,7 @@ export function FocusView({
 
 const WEATHER_EMOJI: Record<KidWeatherHint, string> = {
   coat: '🧥',
-  shorts: '🩳',
+  shorts: '👕',
   rain: '☔',
   sun: '☀️',
 };

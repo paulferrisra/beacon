@@ -19,7 +19,7 @@ const EMPTY_CHORE_FORM = {
   value_cents: 100,
   frequency: 'daily' as Chore['frequency'],
   assigned_to: [] as string[],
-  icon: '🧹',
+  icon: '✨',
   photo: '',
   dueBy: '',
 };
@@ -226,7 +226,7 @@ export function ChoresView({ guestActive = false, person = null, onPerson, onOpe
       value_cents: chore.value_cents,
       frequency: chore.frequency,
       assigned_to: [...chore.assigned_to],
-      icon: chore.icon || '🧹',
+      icon: chore.icon || '✨',
       photo: chore.photo || '',
       dueBy: chore.dueBy || '',
     });
