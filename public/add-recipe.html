@@ -39,18 +39,49 @@
   var detail = document.getElementById('detail');
 
   // Runs on the recipe page. HUB is filled in below with this page's origin.
+  // The window it opens saves the recipe, sends the result back here and
+  // closes at once; the result shows as a note on the recipe page.
   function bookmarklet() {
     var HUB = '__HUB__';
+    function note(text, bad, ms) {
+      var el = document.getElementById('beacon-add-note');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'beacon-add-note';
+        document.body.appendChild(el);
+      }
+      el.textContent = text;
+      el.style.cssText = 'position:fixed;z-index:2147483647;top:16px;right:16px;max-width:340px;padding:12px 16px;'
+        + 'border-radius:10px;font:600 15px/1.4 system-ui,sans-serif;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.25);'
+        + 'background:' + (bad ? '#b42318' : '#26262d');
+      clearTimeout(el.beaconTimer);
+      el.beaconTimer = setTimeout(function () { el.remove(); }, ms || (bad ? 6000 : 3000));
+    }
     var texts = [].map.call(document.querySelectorAll('script[type="application/ld+json"]'), function (s) { return s.textContent; })
       .filter(function (t) { return /Recipe/.test(t); });
-    if (!texts.length) { alert('No recipe found on this page.'); return; }
+    if (!texts.length) { note('No recipe found on this page.', true); return; }
+    window.addEventListener('message', function done(e) {
+      if (e.origin !== HUB || !e.data || e.data.beaconAdd !== 1) return;
+      window.removeEventListener('message', done);
+      note(String(e.data.text), !e.data.ok);
+    });
+    note('Adding to Beacon…', false, 8000);
     var data = encodeURIComponent(JSON.stringify({ url: location.href, jsonld: texts }));
-    if (!window.open(HUB + '/add-recipe.html#r=' + data, 'beacon-add', 'width=440,height=260')) {
-      alert('Allow pop-ups for this site, then click Add to Beacon again.');
+    var left = Math.max(0, screen.availWidth - 340);
+    if (!window.open(HUB + '/add-recipe.html#m=' + data, 'beacon-add', 'width=320,height=140,top=40,left=' + left)) {
+      note('Allow pop-ups for this site, then click Add to Beacon again.', true);
     }
   }
 
   function show(state, heading, text) {
+    if (reportBack && state) {
+      try {
+        window.opener.postMessage({ beaconAdd: 1, ok: state === 'ok', text: text ? heading + ' ' + text : heading },
+          new URL(payload.url).origin);
+        window.close();
+        return;
+      } catch (e) { /* fall through and show it here */ }
+    }
     status.hidden = false;
     title.textContent = heading;
     title.className = state;
@@ -58,7 +89,10 @@
   }
 
   var hash = location.hash;
-  if (hash.indexOf('#r=') !== 0) {
+  // #m= comes from the current bookmark: report back to the recipe page and
+  // close at once. #r= is the older bookmark: show the result here.
+  var reportBack = hash.indexOf('#m=') === 0 && !!window.opener;
+  if (hash.indexOf('#r=') !== 0 && hash.indexOf('#m=') !== 0) {
     var src = String(bookmarklet).replace('__HUB__', location.origin);
     document.getElementById('bookmarklet').href = 'javascript:(' + encodeURIComponent(src) + ')()';
     install.hidden = false;
