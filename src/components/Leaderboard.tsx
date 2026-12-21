@@ -128,15 +128,19 @@ export function Leaderboard({ open, onClose }: LeaderboardProps) {
 }
 
 /**
- * Fork: the leaderboard as a strip at the top of Chores, instead of its own
- * menu item. Same numbers as the panel: chores done and earnings this week
- * or month, with streaks.
+ * Fork: the leaderboard lives in the Chores columns instead of its own strip,
+ * so each name shows once. This gives each person's rank and chores done this
+ * week or month; ChoresPeriodToggle switches between them.
  */
-export function ChoresLeaderboard() {
-  const { t } = useTranslation();
+export interface ChoreStanding {
+  rank: number;
+  choreCount: number;
+  totalCents: number;
+}
+
+export function useChoreStandings() {
   const { members } = useFamily();
-  const { settings } = useSettings();
-  const { getEarningsForPeriod, getStreakForMember } = useChores();
+  const { getEarningsForPeriod } = useChores();
   const [period, setPeriod] = useState<Period>('week');
   const [earnings, setEarnings] = useState<MemberEarnings[]>([]);
   const [start, end] = period === 'week' ? getWeekRange() : getMonthRange();
@@ -145,66 +149,44 @@ export function ChoresLeaderboard() {
     getEarningsForPeriod(start, end).then(setEarnings);
   }, [start, end, getEarningsForPeriod]);
 
-  const ranked = useMemo(() => {
+  const standings = useMemo(() => {
     const earningsMap = new Map(earnings.map((e) => [e.member_id, e]));
-    return members
-      .map((m) => ({
-        member: m,
-        earnings: earningsMap.get(m.id) ?? { member_id: m.id, total_cents: 0, chore_count: 0 },
-        streak: getStreakForMember(m.id),
-      }))
-      .sort((a, b) => b.earnings.total_cents - a.earnings.total_cents || b.earnings.chore_count - a.earnings.chore_count);
-  }, [members, earnings, getStreakForMember]);
+    const ranked = members
+      .map((m) => earningsMap.get(m.id) ?? { member_id: m.id, total_cents: 0, chore_count: 0 })
+      .sort((a, b) => b.total_cents - a.total_cents || b.chore_count - a.chore_count);
+    return new Map<string, ChoreStanding>(
+      ranked.map((e, index) => [e.member_id, { rank: index + 1, choreCount: e.chore_count, totalCents: e.total_cents }]),
+    );
+  }, [members, earnings]);
 
-  if (ranked.length === 0) return null;
-  const anyValue = ranked.some((r) => r.earnings.total_cents > 0);
+  return { period, setPeriod, standings };
+}
 
+export function rankDecoration(standing: ChoreStanding | undefined): string {
+  if (!standing || standing.choreCount === 0 || standing.rank > 3) return '';
+  return RANK_DECORATIONS[standing.rank - 1];
+}
+
+export function ChoresPeriodToggle({ period, onChange }: { period: Period; onChange: (period: Period) => void }) {
+  const { t } = useTranslation();
   return (
-    <section className="chores-lb" aria-label={t('leaderboard.title')}>
-      <div className="chores-lb-head">
-        <h2 className="chores-section-title">{t('leaderboard.title')}</h2>
-        <div className="lb-period-toggle chores-lb-toggle">
-          <button
-            type="button"
-            className={`lb-period-btn ${period === 'week' ? 'lb-period-btn--active' : ''}`}
-            onClick={() => setPeriod('week')}
-          >
-            {t('leaderboard.thisWeek')}
-          </button>
-          <button
-            type="button"
-            className={`lb-period-btn ${period === 'month' ? 'lb-period-btn--active' : ''}`}
-            onClick={() => setPeriod('month')}
-          >
-            {t('leaderboard.thisMonth')}
-          </button>
-        </div>
-      </div>
-      <ol className="chores-lb-list">
-        {ranked.map((entry, index) => (
-          <li key={entry.member.id} className="chores-lb-item">
-            <span className="chores-lb-rank">
-              {entry.earnings.chore_count === 0 ? '' : index < 3 ? RANK_DECORATIONS[index] : `#${index + 1}`}
-            </span>
-            <span
-              className="lb-avatar chores-lb-avatar"
-              style={{ backgroundColor: entry.member.color + '22', borderColor: entry.member.color }}
-            >
-              {entry.member.avatar}
-            </span>
-            <span className="chores-lb-text">
-              <span className="chores-lb-name">{entry.member.name}</span>
-              <span className="chores-lb-stats">
-                {entry.earnings.chore_count === 1
-                  ? t('leaderboard.choreCompletedSingular', { count: entry.earnings.chore_count })
-                  : t('leaderboard.choresCompleted', { count: entry.earnings.chore_count })}
-                {anyValue && ` · ${formatChoreValue(entry.earnings.total_cents, settings.currencySymbol)}`}
-              </span>
-            </span>
-            <StreakBadge streak={entry.streak} size="sm" />
-          </li>
-        ))}
-      </ol>
-    </section>
+    <div className="lb-period-toggle chores-lb-toggle" role="group" aria-label={t('leaderboard.title')}>
+      <button
+        type="button"
+        className={`lb-period-btn ${period === 'week' ? 'lb-period-btn--active' : ''}`}
+        aria-pressed={period === 'week'}
+        onClick={() => onChange('week')}
+      >
+        {t('leaderboard.thisWeek')}
+      </button>
+      <button
+        type="button"
+        className={`lb-period-btn ${period === 'month' ? 'lb-period-btn--active' : ''}`}
+        aria-pressed={period === 'month'}
+        onClick={() => onChange('month')}
+      >
+        {t('leaderboard.thisMonth')}
+      </button>
+    </div>
   );
 }

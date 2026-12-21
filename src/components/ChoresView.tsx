@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Chore, FamilyMember, STAR_CURRENCY, UNCREDITED_MEMBER_ID, formatChoreValue } from '../types/family';
 import { ChoreCard } from './ChoreCard';
-import { ChoresLeaderboard } from './Leaderboard';
+import { ChoresPeriodToggle, rankDecoration, useChoreStandings } from './Leaderboard';
 import { ViewTabs } from './ViewTabs';
 import { RewardsBoard } from '../rewards/RewardsBoard';
 import { StreakBadge } from './StreakBadge';
@@ -190,6 +190,7 @@ export function ChoresView({ guestActive = false, person = null, onPerson, onOpe
   // Fork: Chores | Rewards
   const [tab, setTab] = useState<'chores' | 'rewards'>('chores');
   const { settings } = useSettings();
+  const { period, setPeriod, standings } = useChoreStandings();
   const {
     chores,
     addChore,
@@ -314,6 +315,9 @@ export function ChoresView({ guestActive = false, person = null, onPerson, onOpe
           onChange={setTab}
           label={t('chores.title')}
         />
+        {tab === 'chores' && members.length > 0 && (
+          <ChoresPeriodToggle period={period} onChange={setPeriod} />
+        )}
         {tab === 'chores' && members.length > 0 && !guestActive && (
           <button
             type="button"
@@ -340,7 +344,6 @@ export function ChoresView({ guestActive = false, person = null, onPerson, onOpe
         </div>
       ) : (
         <>
-          <ChoresLeaderboard />
           {unassignedChores.length > 0 && (
             <section className="chores-unassigned-section">
               <h2 className="chores-section-title">{t('chores.openChores')}</h2>
@@ -369,17 +372,35 @@ export function ChoresView({ guestActive = false, person = null, onPerson, onOpe
           >
           {memberChoreGroups.map(({ member, chores: memberChores, progress, streak }) => (
             <section key={member.id} className="chores-member-col">
-              <div className="dash-member-header">
+              <div className="chores-member-head">
                 <span
                   className="dash-member-avatar"
                   style={{ backgroundColor: member.color + '22', borderColor: member.color }}
                 >
                   {member.avatar}
                 </span>
-                <span className="dash-member-name" style={{ color: member.color }}>
-                  {member.name}
+                <span className="chores-member-text">
+                  <span className="chores-member-name">{member.name}</span>
+                  <span className="chores-member-stats">
+                    {(() => {
+                      const standing = standings.get(member.id);
+                      const count = standing?.choreCount ?? 0;
+                      const value = formatChoreValue(standing?.totalCents ?? 0, settings.currencySymbol);
+                      const done = count === 1
+                        ? t('leaderboard.choreCompletedSingular', { count })
+                        : t('leaderboard.choresCompleted', { count });
+                      return value ? `${done} · ${value}` : done;
+                    })()}
+                  </span>
                 </span>
-                <StreakBadge streak={streak} size="sm" />
+                <span className="chores-member-badges">
+                  <StreakBadge streak={streak} size="sm" />
+                  {rankDecoration(standings.get(member.id)) && (
+                    <span className="chores-member-rank" aria-label={`#${standings.get(member.id)?.rank}`}>
+                      {rankDecoration(standings.get(member.id))}
+                    </span>
+                  )}
+                </span>
               </div>
 
               {memberChores.length > 0 && (
