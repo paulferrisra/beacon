@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { AlarmClock, Timer as TimerIcon } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import {
-  ADJUST_MS,
   formatTimerMs,
   remainingOf,
   type CountdownTimer,
@@ -30,10 +29,13 @@ function soonestRunning(timers: CountdownTimer[], now: number): CountdownTimer |
   return best;
 }
 
+/** Fork: extra time offered on the alert, in minutes. */
+const MORE_MINUTES = [1, 3, 5, 10];
+
 /**
  * Fork: a finished timer takes over the screen, flashing, on every view, so
  * it can't be missed by someone who doesn't hear the alarm. Stop silences
- * every finished timer; +1 min gives a single timer another minute.
+ * every finished timer; a single timer can also run on for a few minutes.
  */
 function TimerAlert({ finished }: { finished: CountdownTimer[] }) {
   const { t } = useTranslation();
@@ -48,14 +50,16 @@ function TimerAlert({ finished }: { finished: CountdownTimer[] }) {
         {finished.slice(0, 4).map((timer) => <p key={timer.id}>{timer.name}</p>)}
       </div>
       <p className="timer-alert-done">{one ? t('timer.alertDone') : t('timer.chipDoneMany', { count: finished.length })}</p>
-      <div className="timer-alert-actions">
-        <button ref={stopRef} type="button" className="timer-alert-stop" onClick={dismissFinished}>{t('timer.alertStop')}</button>
-        {one && (
-          <button type="button" className="timer-alert-more" onClick={() => adjustTimer(finished[0].id, ADJUST_MS)}>
-            {t('timer.alertMore')}
-          </button>
-        )}
-      </div>
+      <button ref={stopRef} type="button" className="timer-alert-stop" onClick={dismissFinished}>{t('timer.alertStop')}</button>
+      {one && (
+        <div className="timer-alert-more-row" role="group" aria-label={t('timer.alertMoreLabel')}>
+          {MORE_MINUTES.map((n) => (
+            <button key={n} type="button" className="timer-alert-more" onClick={() => adjustTimer(finished[0].id, n * 60_000)}>
+              {t('timer.alertMore', { n })}
+            </button>
+          ))}
+        </div>
+      )}
     </div>,
     document.body,
   );

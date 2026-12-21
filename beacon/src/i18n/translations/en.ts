@@ -829,7 +829,8 @@ export const en = {
   'timer.tooMany': 'Remove a timer before starting another',
   'timer.alertDone': 'Done',
   'timer.alertStop': 'Stop',
-  'timer.alertMore': '1 min more',
+  'timer.alertMore': '+{n} min',
+  'timer.alertMoreLabel': 'More time',
 
   // ---- countdown widget (Dashboard sidebar) ----
   'countdown.title': 'Countdown',

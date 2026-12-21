@@ -205,22 +205,23 @@ describe('Timer view', () => {
 
     render(<Harness initial="other" />);
     expect(screen.getByRole('alertdialog', { name: '2 timers are done' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /1 min more/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+1 min' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
 
     const stored = JSON.parse(localStorage.getItem(TIMERS_STORAGE_KEY) ?? '{}') as { timers: { id: string; status: string }[] };
     expect(stored.timers.map((t) => [t.id, t.status])).toEqual([['plain', 'paused']]);
   });
 
-  it('gives a single finished timer one more minute', () => {
+  it('gives a single finished timer more time', () => {
     localStorage.setItem(TIMERS_STORAGE_KEY, JSON.stringify({
       version: 1,
       timers: [{ id: 'egg', name: 'Eggs', durationMs: 60_000, status: 'running', endsAt: T0 - 1_000, remainingMs: 60_000 }],
     }));
     render(<Harness initial="other" />);
-    fireEvent.click(screen.getByRole('button', { name: /1 min more/ }));
+    expect(screen.getAllByRole('button', { name: /^\+\d+ min$/ }).map((b) => b.textContent)).toEqual(['+1 min', '+3 min', '+5 min', '+10 min']);
+    fireEvent.click(screen.getByRole('button', { name: '+5 min' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Eggs · 01:00')).toBeInTheDocument();
+    expect(screen.getByText('Eggs · 05:00')).toBeInTheDocument();
   });
 
   it('ignores corrupted storage instead of crashing', () => {
