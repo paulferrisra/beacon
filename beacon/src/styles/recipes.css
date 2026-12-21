@@ -19,13 +19,26 @@
 
 .recipes-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .recipe-card {
-  width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 0 0 12px; border: 0; background: none;
+  position: relative; width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 0 0 12px; border: 0; background: none;
   text-align: left; cursor: pointer; color: var(--text-primary); font: inherit;
 }
 .recipe-card-image { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--bg-hover); }
 .recipe-card-image--blank {
   display: flex; align-items: center; justify-content: center; font-size: 56px; font-weight: 700;
   color: var(--color-brand-text, var(--accent)); text-transform: uppercase;
+}
+.recipe-card-new {
+  position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px;
+  background: var(--color-brand, var(--accent)); color: #fff; font-size: 14px; font-weight: 700;
+}
+.cook-new {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; margin: 4px 0 8px;
+  border-radius: 12px; background: var(--bg-hover); font-size: 15px; color: var(--text-primary);
+}
+.cook-new > span { flex: 1 1 140px; }
+.cook-new-dismiss {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px;
+  background: transparent; color: var(--text-muted); cursor: pointer;
 }
 .recipe-card-name { font-size: 18px; font-weight: 600; line-height: 1.25; }
 .recipe-card-meta { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--text-muted); }

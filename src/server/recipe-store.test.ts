@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { saveSharedRecipe } from '../../lib/recipe-store.cjs';
+import { removeSharedRecipe, saveSharedRecipe } from '../../lib/recipe-store.cjs';
 import { parseJsonLdTexts, parseRecipeBlocks } from '../../lib/recipe-import.cjs';
 
 const recipe = {
@@ -32,5 +32,22 @@ describe('shared recipes (fork)', () => {
     const texts = ['not json', JSON.stringify({ '@type': 'Recipe', name: 'Toast', recipeIngredient: ['Bread'], recipeInstructions: [{ '@type': 'HowToStep', text: 'Toast.' }] })];
     expect(parseRecipeBlocks(parseJsonLdTexts(texts), 'https://x.se/t')).toMatchObject({ name: 'Toast', steps: [{ text: 'Toast.' }] });
     expect(parseJsonLdTexts('nope')).toEqual([]);
+  });
+
+  it('marks only recipes the family did not have as new from email, and can remove one', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'recipes-'));
+    const kept = await saveSharedRecipe(dir, recipe, async () => '');
+    const again = await saveSharedRecipe(dir, { ...recipe, fromEmail: 'Robin' }, async () => '');
+    const fresh = await saveSharedRecipe(dir, { ...recipe, sourceUrl: undefined, name: 'Dal', fromEmail: 'Robin' }, async () => '');
+    let cookbook = JSON.parse(readFileSync(join(dir, 'fork_cookbook.json'), 'utf8'));
+    expect(again.id).toBe(kept.id);
+    expect(cookbook.recipes.find((r: { id: string }) => r.id === kept.id).fromEmail).toBeUndefined();
+    expect(cookbook.recipes.find((r: { id: string }) => r.id === fresh.id).fromEmail).toBe('Robin');
+    expect(await removeSharedRecipe(dir, fresh.id)).toBe(true);
+    expect(await removeSharedRecipe(dir, fresh.id)).toBe(false);
+    cookbook = JSON.parse(readFileSync(join(dir, 'fork_cookbook.json'), 'utf8'));
+    expect(cookbook.recipes.map((r: { name: string }) => r.name)).toEqual(['Soup']);
+    const planner = JSON.parse(readFileSync(join(dir, 'beacon_recipes.json'), 'utf8'));
+    expect(planner.recipes.map((r: { name: string }) => r.name)).toEqual(['Soup']);
   });
 });

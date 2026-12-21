@@ -27,6 +27,9 @@ const { handleHomeSensorEntities } = require('./lib/home-sensor-entities.cjs');
 const { evaluateHaProxyPolicy, isHaMediaUpload, proxySettingsFromStore } = require('./lib/ha-proxy-policy.cjs');
 const { spotifyBrowseCommand, trimSpotifyBrowse } = require('./lib/spotify-browse.cjs');
 const { handleRecipeHttp, isRecipeRoute } = require('./lib/recipe-http.cjs');
+const crypto = require('crypto');
+const { importRecipeFromUrl, storeRecipeImage } = require('./lib/recipe-import.cjs');
+const { saveSharedRecipe, removeSharedRecipe } = require('./lib/recipe-store.cjs');
 const { peopleToday } = require('./lib/people-today.cjs');
 const { createTravelTime } = require('./lib/travel-time.cjs');
 const { createEmailImport, watchImapEvents } = require('./lib/email-import.cjs');
@@ -1226,6 +1229,69 @@ const travelTime = createTravelTime({ haRequest: (method, apiPath, body) => haRe
   if (!r || r.status >= 400) throw new Error(`Home Assistant ${r ? r.status : 'error'}`);
   return r.data;
 }) });
+/** First local media folder Home Assistant offers, for AI Task attachments. */
+async function localMediaFolder() {
+  const find = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 4) return null;
+    if (node.can_expand === true && typeof node.media_content_id === 'string' && node.media_content_id.startsWith('media-source://media_source/')) return node.media_content_id;
+    for (const child of Array.isArray(node.children) ? node.children : []) {
+      const found = find(child, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  const browsed = await haWsCommand({ type: 'media_source/browse_media', media_content_id: 'media-source://media_source' }).catch(() => null);
+  return find(browsed, 0) || 'media-source://media_source/local/.';
+}
+
+/** Fork: put an email photo in Home Assistant's local media for one AI call. The bytes never touch /data. */
+async function uploadEmailPhoto(buffer, filename, mime) {
+  const boundary = `beacon${crypto.randomBytes(12).toString('hex')}`;
+  const folder = await localMediaFolder();
+  const body = Buffer.concat([
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="media_content_id"\r\n\r\n${folder}\r\n`),
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename.replace(/[^a-z0-9._-]/gi, '')}"\r\nContent-Type: ${mime}\r\n\r\n`),
+    buffer,
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  const result = await haForward('POST', '/api/media_source/local_source/upload', body, `multipart/form-data; boundary=${boundary}`);
+  if (!result || result.status >= 400) throw new Error(`upload ${result ? result.status : 'failed'}`);
+  const id = JSON.parse(result.body.toString('utf8') || '{}').media_content_id;
+  if (typeof id !== 'string' || !id.startsWith('media-source://media_source/')) throw new Error('upload gave no media id');
+  return id;
+}
+
+/**
+ * Fork: Home Assistant's media folder, for PDFs from emails (HA's upload only
+ * takes images). The add-on maps it at /media; locally set BEACON_HA_MEDIA_DIR.
+ * Files go in beacon-email/ and are deleted after the one AI call.
+ */
+const HA_MEDIA_DIR = process.env.BEACON_HA_MEDIA_DIR
+  || (fs.existsSync('/data/options.json') && fs.existsSync('/media') ? '/media' : '');
+const STAGED_PREFIX = 'media-source://media_source/local/beacon-email/';
+
+async function stageEmailFile(buffer, filename) {
+  if (!HA_MEDIA_DIR) throw new Error('no media folder');
+  const dir = path.join(HA_MEDIA_DIR, 'beacon-email');
+  await fs.promises.mkdir(dir, { recursive: true });
+  // Clear anything a crash left behind.
+  for (const old of await fs.promises.readdir(dir).catch(() => [])) {
+    const file = path.join(dir, old);
+    const stat = await fs.promises.stat(file).catch(() => null);
+    if (stat && Date.now() - stat.mtimeMs > 3_600_000) await fs.promises.unlink(file).catch(() => {});
+  }
+  const name = filename.replace(/[^a-z0-9._-]/gi, '');
+  await fs.promises.writeFile(path.join(dir, name), buffer, { mode: 0o644 });
+  return `${STAGED_PREFIX}${name}`;
+}
+
+async function unstageEmailFile(id) {
+  if (!HA_MEDIA_DIR || typeof id !== 'string' || !id.startsWith(STAGED_PREFIX)) return;
+  const name = id.slice(STAGED_PREFIX.length);
+  if (!/^[a-z0-9._-]+$/i.test(name) || name.startsWith('.')) return;
+  await fs.promises.unlink(path.join(HA_MEDIA_DIR, 'beacon-email', name)).catch(() => {});
+}
+
 const emailImport = createEmailImport({
   readJson: (name) => readStoredJson(name),
   writeJson: (name, value) => atomicWriteJson(path.join(DATA_DIR, name), value),
@@ -1233,6 +1299,16 @@ const emailImport = createEmailImport({
   haRequest: haData,
   haWsCommand: (command) => haWsCommand(command),
   now: () => new Date(),
+  uploadPhoto: uploadEmailPhoto,
+  removePhoto: (id) => haWsCommand({ type: 'media_source/local_source/remove', media_content_id: id }),
+  ...(HA_MEDIA_DIR ? { stageFile: stageEmailFile, unstageFile: unstageEmailFile } : {}),
+  saveRecipe: (recipe, { imageUrl } = {}) => saveSharedRecipe(DATA_DIR, recipe, async (id) => {
+    if (!imageUrl) return '';
+    const stored = await storeRecipeImage(imageUrl, path.join(DATA_DIR, 'recipe-images'), id).catch(() => '');
+    return stored ? `beacon-recipe-image/${stored}` : '';
+  }),
+  removeRecipe: (id) => removeSharedRecipe(DATA_DIR, id),
+  readRecipeLink: (url) => importRecipeFromUrl(url),
 });
 
 /** haRequest with a deadline so a hung Home Assistant call cannot stall the server. */
@@ -1800,6 +1876,8 @@ function handleRequest(req, res) {
       const id = typeof body?.id === 'string' ? body.id : '';
       if (body?.op === 'undo' && Number.isInteger(body.index)) {
         json(res, 200, { ok: await emailImport.undo(id, body.index) });
+      } else if (body?.op === 'undo-recipe' && Number.isInteger(body.index)) {
+        json(res, 200, { ok: await emailImport.undoRecipe(id, body.index) });
       } else if (body?.op === 'dismiss') {
         json(res, 200, { ok: await emailImport.dismiss(id) });
       } else {

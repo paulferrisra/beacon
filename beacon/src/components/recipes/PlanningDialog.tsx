@@ -10,7 +10,7 @@ import { useTranslation } from '../../i18n';
 import { MAX_GOES_WITH, REPEAT_DAYS, SEASONS, type CookbookRecipe, type RepeatDays, type Season } from '../../recipes/model';
 import { oftenText } from '../dinners/reason';
 
-export type PlanPatch = Partial<Pick<CookbookRecipe, 'favourite' | 'every' | 'side' | 'season' | 'goesWith'>>;
+export type PlanPatch = Partial<Pick<CookbookRecipe, 'favourite' | 'every' | 'side' | 'season' | 'goesWith' | 'fromEmail'>>;
 
 const SHOWN_MATCHES = 6;
 

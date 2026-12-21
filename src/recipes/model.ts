@@ -37,6 +37,8 @@ export interface CookbookRecipe {
   season?: Season;
   /** Other recipes (br_ ids) that come with it when it's suggested. */
   goesWith?: string[];
+  /** Who emailed it in. Shows a New tag until someone dismisses it. */
+  fromEmail?: string;
 }
 
 export type RepeatDays = 14 | 28;
@@ -118,6 +120,7 @@ export function normalizeRecipe(value: unknown, fallbackId?: string): CookbookRe
     ...(record.side !== true && repeatOf(record.every) ? { every: repeatOf(record.every) } : {}),
     ...(SEASONS.includes(record.season as Season) ? { season: record.season as Season } : {}),
     ...goesWithOf(record.goesWith, id),
+    ...(text(record.fromEmail, 60) ? { fromEmail: text(record.fromEmail, 60) } : {}),
   };
 }
 

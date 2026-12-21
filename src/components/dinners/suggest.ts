@@ -2,9 +2,10 @@
  * Fork: dinner suggestions from the meal plan's own history. Plain rules, no
  * AI, and each suggestion says which rule picked it:
  *  1. Regulars that are due ("every 2 weeks"), most overdue first.
- *  2. Favourites not had for six weeks or more, longest gap first.
- *  3. Something new – never planned – at most one a week.
- *  4. Everything else, longest since it was last planned.
+ *  2. Recipes emailed in and never planned yet, so they aren't missed.
+ *  3. Favourites not had for six weeks or more, longest gap first.
+ *  4. Something new – never planned – at most one a week.
+ *  5. Everything else, longest since it was last planned.
  * Never: sides and snacks, a winter or summer dish out of its season,
  * anything within 10 days of when it was (or will be) planned, or already on
  * this week's plan. Within each rule, dishes for this season go first, then
@@ -22,7 +23,8 @@ export type SuggestionReason =
   | { kind: 'due'; every: number }
   /** lastDay: day number it was last planned before the suggested day. */
   | { kind: 'missed'; lastDay: number | null }
-  | { kind: 'new' }
+  /** from: who emailed it in, when it came by email. */
+  | { kind: 'new'; from?: string }
   | { kind: 'gap'; lastDay: number | null };
 
 export interface Suggestion {
@@ -107,13 +109,15 @@ export function suggestFor(date: string, ctx: SuggestContext, options: { newTake
     if ((since !== null && since < VARIETY_DAYS) || (until !== null && until < VARIETY_DAYS)) continue;
 
     const lastDay = before.length ? Math.max(...before) : null;
-    if (choice.favourite && (since === null || since >= MISSED_DAYS)) {
-      tiers.push({ rank: 2, sort: -(since ?? 10_000), s: make(choice, { kind: 'missed', lastDay }) });
+    if (choice.fromEmail && days.length === 0) {
+      tiers.push({ rank: 2, sort: 0, s: make(choice, { kind: 'new', from: choice.fromEmail }) });
+    } else if (choice.favourite && (since === null || since >= MISSED_DAYS)) {
+      tiers.push({ rank: 3, sort: -(since ?? 10_000), s: make(choice, { kind: 'missed', lastDay }) });
     } else if (days.length === 0) {
-      if (!weekNew) tiers.push({ rank: 3, sort: choice.cookable ? 0 : 1, s: make(choice, { kind: 'new' }) });
+      if (!weekNew) tiers.push({ rank: 4, sort: choice.cookable ? 0 : 1, s: make(choice, { kind: 'new' }) });
       else later.push({ sort: 0, s: make(choice, { kind: 'gap', lastDay: null }) });
     } else {
-      tiers.push({ rank: 4, sort: -(since ?? 10_000), s: make(choice, { kind: 'gap', lastDay }) });
+      tiers.push({ rank: 5, sort: -(since ?? 10_000), s: make(choice, { kind: 'gap', lastDay }) });
     }
   }
 
@@ -133,11 +137,12 @@ export function suggestFor(date: string, ctx: SuggestContext, options: { newTake
     return a.sort - b.sort || a.s.choice.name.localeCompare(b.s.choice.name, 'sv');
   });
   const out = ordered.map((row) => row.s);
-  // Only the first "new" counts as new; the rest wait for another week.
-  const firstNew = out.findIndex((s) => s.reason.kind === 'new');
-  const extraNew = out.filter((s, i) => s.reason.kind === 'new' && i !== firstNew)
+  // Only the first "new" counts as new; the rest wait for another week. Emailed ones don't count.
+  const plainNew = (s: Suggestion) => s.reason.kind === 'new' && !s.reason.from;
+  const firstNew = out.findIndex(plainNew);
+  const extraNew = out.filter((s, i) => plainNew(s) && i !== firstNew)
     .map((s) => ({ ...s, reason: { kind: 'gap', lastDay: null } as SuggestionReason }));
-  return [...out.filter((s, i) => s.reason.kind !== 'new' || i === firstNew), ...later.map((l) => l.s), ...extraNew];
+  return [...out.filter((s, i) => !plainNew(s) || i === firstNew), ...later.map((l) => l.s), ...extraNew];
 }
 
 /** recipe id → days since it was last planned, counting only days before `today`. */
@@ -171,7 +176,7 @@ export function suggestWeek(emptyDates: string[], ctx: SuggestContext, skips: Re
     if (list.length === 0) continue;
     const pick = list[(skips[date] ?? 0) % list.length];
     out[date] = { suggestion: pick, total: list.length };
-    if (pick.reason.kind === 'new') newTaken = true;
+    if (pick.reason.kind === 'new' && !pick.reason.from) newTaken = true;
     entries = [
       ...entries,
       ...[pick.choice, ...pick.extras].map((c): MealPlanEntry => ({ date, meal_type: 'Dinner', name: c.name, recipe_id: c.id })),

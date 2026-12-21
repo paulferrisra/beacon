@@ -6,6 +6,7 @@ const {
   createEmailImport,
   parseSender,
   eventsFromResponse,
+  replyFromResponse,
   calendarEvent,
 } = require('../../lib/email-import.cjs');
 
@@ -14,7 +15,14 @@ const SETTINGS = {
   homeControl: { emailImport: { calendar: 'calendar.family', senders: ['robin@example.com'] } },
 };
 
-function harness(reply: unknown, settings: unknown = SETTINGS) {
+interface Extra {
+  text?: string;
+  parts?: Record<string, { content_type: string }>;
+  partData?: Record<string, string>;
+  links?: Record<string, unknown>;
+}
+
+function harness(reply: unknown, settings: unknown = SETTINGS, extra: Extra = {}) {
   const files = new Map<string, unknown>();
   const calls: { method: string; path: string; body?: unknown }[] = [];
   const ws: unknown[] = [];
@@ -26,7 +34,11 @@ function harness(reply: unknown, settings: unknown = SETTINGS) {
     now: () => new Date('2026-12-19T09:00:00Z'),
     haRequest: async (method: string, path: string, body?: unknown) => {
       calls.push({ method, path, body });
-      if (path.startsWith('/api/services/imap/fetch')) return { service_response: { text: 'Party at ours Sat 9 Jan 2pm' } };
+      if (path.startsWith('/api/services/imap/fetch_part')) {
+        const part = (body as { part: string }).part;
+        return { service_response: { part_data: extra.partData?.[part] ?? '', content_transfer_encoding: 'base64', content_type: 'image/jpeg' } };
+      }
+      if (path.startsWith('/api/services/imap/fetch')) return { service_response: { text: extra.text ?? 'Party at ours Sat 9 Jan 2pm', parts: extra.parts ?? {} } };
       if (path === '/api/config') return { time_zone: 'Europe/Stockholm' };
       if (path.startsWith('/api/services/ai_task')) return { service_response: { data: reply } };
       if (path.startsWith('/api/calendars/')) {
@@ -40,7 +52,29 @@ function harness(reply: unknown, settings: unknown = SETTINGS) {
       return {};
     },
   };
-  return { importer: createEmailImport(deps), files, calls, ws };
+  const uploaded: { name: string; size: number }[] = [];
+  const staged: string[] = [];
+  const unstaged: string[] = [];
+  const removedMedia: string[] = [];
+  const saved: { recipe: Record<string, unknown>; imageUrl?: string }[] = [];
+  const removedRecipes: string[] = [];
+  const more = {
+    uploadPhoto: async (buffer: Buffer, name: string) => { uploaded.push({ name, size: buffer.length }); return `media-source://media_source/local/${name}`; },
+    removePhoto: async (id: string) => { removedMedia.push(id); },
+    stageFile: async (buffer: Buffer, name: string) => { staged.push(name); return `media-source://media_source/local/beacon-email/${name}`; },
+    unstageFile: async (id: string) => { unstaged.push(id); },
+    saveRecipe: async (recipe: Record<string, unknown>, opts: { imageUrl?: string }) => {
+      saved.push({ recipe, imageUrl: opts.imageUrl });
+      return { id: `br_saved${saved.length}`, updated: recipe.name === 'Old favourite' };
+    },
+    removeRecipe: async (id: string) => { removedRecipes.push(id); return true; },
+    readRecipeLink: async (url: string) => {
+      const found = extra.links?.[url];
+      if (!found) throw new Error('blocked');
+      return found;
+    },
+  };
+  return { importer: createEmailImport({ ...deps, ...more }), files, calls, ws, uploaded, removedMedia, saved, removedRecipes, staged, unstaged };
 }
 
 const PARTY = { events: [{ title: "Milo – Sam's party", date: '2027-01-09', allDay: false, start: '14:00', end: '', location: '', notes: 'Bring a present' }] };
@@ -82,5 +116,94 @@ describe('email import', () => {
     expect(parseSender('noah@x.se')).toEqual({ address: 'noah@x.se', name: 'noah' });
     const [event] = eventsFromResponse({ service_response: { data: { events: [{ title: 'Sports day', date: '2027-02-01', allDay: true, start: '', end: '' }] } } });
     expect(calendarEvent(event, '')).toEqual({ summary: 'Sports day', dtstart: '2027-02-01', dtend: '2027-02-02' });
+  });
+
+  const DAL = { name: 'Dal', servings: '4', total_minutes: 40, ingredients: '- 2 dl red lentils\n1.5 dl water\nTo serve:', method: '1. Rinse the lentils.\n2) Simmer for 20 minutes.' };
+
+  it('saves a recipe from the email, marked new, and its Undo takes it out again', async () => {
+    const { importer, saved, removedRecipes, ws } = harness({ events: [], recipes: [DAL], recipe_links: [] });
+    const record = await importer.onImapContent({ entry_id: 'e1', uid: '20', sender: 'Robin <robin@example.com>', subject: 'Try this' });
+    expect(record.status).toBe('added');
+    expect(ws).toHaveLength(0);
+    expect(saved[0].recipe).toMatchObject({
+      name: 'Dal',
+      servings: '4',
+      totalMinutes: 40,
+      ingredients: ['2 dl red lentils', '1.5 dl water', 'To serve:'],
+      steps: [{ text: 'Rinse the lentils.' }, { text: 'Simmer for 20 minutes.' }],
+      fromEmail: 'Robin',
+    });
+    const [summary] = await importer.recent();
+    expect(summary.recipes).toEqual([{ index: 0, id: 'br_saved1', name: 'Dal', updated: false, undone: false }]);
+    expect(await importer.undoRecipe(record.id, 0)).toBe(true);
+    expect(removedRecipes).toEqual(['br_saved1']);
+    expect(await importer.recent()).toHaveLength(0);
+  });
+
+  it('never removes a recipe the family already had', async () => {
+    const { importer, removedRecipes } = harness({ events: [], recipes: [{ ...DAL, name: 'Old favourite' }], recipe_links: [] });
+    const record = await importer.onImapContent({ entry_id: 'e1', uid: '21', sender: 'robin@example.com', subject: 'S' });
+    expect(record.recipes[0].updated).toBe(true);
+    expect(await importer.undoRecipe(record.id, 0)).toBe(false);
+    expect(removedRecipes).toEqual([]);
+  });
+
+  it('follows recipe links only when the email has them, and notes sites it could not read', async () => {
+    const text = 'Look: https://www.bbcgoodfood.com/recipes/dal and https://cooking.nytimes.com/recipes/1'.trim();
+    const { importer, saved } = harness(
+      { events: [], recipes: [], recipe_links: [{ url: 'https://www.bbcgoodfood.com/recipes/dal' }, { url: 'https://cooking.nytimes.com/recipes/1' }, { url: 'https://evil.example.com/x' }] },
+      SETTINGS,
+      { text, links: { 'https://www.bbcgoodfood.com/recipes/dal': { name: 'BBC dal', ingredients: ['lentils'], steps: [{ text: 'Cook.' }], sourceUrl: 'https://www.bbcgoodfood.com/recipes/dal', image: 'https://img.example.com/dal.jpg' } } },
+    );
+    const record = await importer.onImapContent({ entry_id: 'e1', uid: '22', sender: 'robin@example.com', subject: 'Links' });
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ recipe: { name: 'BBC dal', fromEmail: 'robin' }, imageUrl: 'https://img.example.com/dal.jpg' });
+    expect(saved[0].recipe.image).toBeUndefined();
+    expect(record.missedLinks).toEqual([{ host: 'cooking.nytimes.com' }]);
+  });
+
+  it('sends photo attachments to the AI and removes them after, skipping tiny images', async () => {
+    const big = Buffer.alloc(20_000, 1).toString('base64');
+    const tiny = Buffer.alloc(500, 1).toString('base64');
+    const { importer, calls, uploaded, removedMedia } = harness(PARTY, SETTINGS, {
+      parts: { 0: { content_type: 'text/plain' }, 1: { content_type: 'image/jpeg' }, 2: { content_type: 'image/png' }, 3: { content_type: 'application/pdf' } },
+      partData: { 1: big, 2: tiny },
+    });
+    await importer.onImapContent({ entry_id: 'e1', uid: '23', sender: 'robin@example.com', subject: 'Notice' });
+    expect(uploaded).toEqual([{ name: 'beacon-email-23-1.jpg', size: 20_000 }]);
+    const ai = calls.find((c) => c.path.startsWith('/api/services/ai_task')) as { body: { attachments: unknown; instructions: string } };
+    expect(ai.body.attachments).toEqual([{ media_content_id: 'media-source://media_source/local/beacon-email-23-1.jpg', media_content_type: 'image/jpeg' }]);
+    expect(ai.body.instructions).toContain('with 1 attachment (photos or PDFs) in order');
+    expect(removedMedia).toEqual(['media-source://media_source/local/beacon-email-23-1.jpg']);
+  });
+
+  it('saves recipes but adds no events when no calendar is picked', async () => {
+    const settings = { ...SETTINGS, homeControl: { emailImport: { calendar: '', senders: ['robin@example.com'] } } };
+    const { importer, ws, saved } = harness({ ...PARTY, recipes: [DAL], recipe_links: [] }, settings);
+    const record = await importer.onImapContent({ entry_id: 'e1', uid: '24', sender: 'robin@example.com', subject: 'Both' });
+    expect(ws).toHaveLength(0);
+    expect(saved).toHaveLength(1);
+    expect(record.events).toEqual([]);
+  });
+
+  it('drops recipes that do not fit', () => {
+    expect(replyFromResponse({ events: [], recipes: [{ ...DAL, extra: 1 }, { name: 'No method', ingredients: 'x', method: '' }], recipe_links: [] }, '')!.recipes).toEqual([]);
+    expect(replyFromResponse({ nothing: true }, '')).toBeNull();
+  });
+
+  it('puts PDFs in Home Assistant\'s media folder for the call and takes them out after', async () => {
+    const pdf = Buffer.from('%PDF-1.7 school newsletter').toString('base64');
+    const notPdf = Buffer.from('<html>').toString('base64');
+    const { importer, calls, staged, unstaged, uploaded } = harness(PARTY, SETTINGS, {
+      parts: { 1: { content_type: 'application/pdf' }, 2: { content_type: 'application/octet-stream', filename: 'Newsletter.PDF' } as never, 3: { content_type: 'application/pdf' } },
+      partData: { 1: pdf, 2: pdf, 3: notPdf },
+    });
+    await importer.onImapContent({ entry_id: 'e1', uid: '30', sender: 'robin@example.com', subject: 'Newsletter' });
+    expect(staged).toEqual(['beacon-email-30-1.pdf', 'beacon-email-30-2.pdf']);
+    expect(uploaded).toEqual([]);
+    const ai = calls.find((c) => c.path.startsWith('/api/services/ai_task')) as { body: { attachments: { media_content_type: string }[]; instructions: string } };
+    expect(ai.body.attachments.map((a) => a.media_content_type)).toEqual(['application/pdf', 'application/pdf']);
+    expect(ai.body.instructions).toContain('2 attachments (photos or PDFs)');
+    expect(unstaged).toEqual(['media-source://media_source/local/beacon-email/beacon-email-30-1.pdf', 'media-source://media_source/local/beacon-email/beacon-email-30-2.pdf']);
   });
 });

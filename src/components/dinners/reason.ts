@@ -31,7 +31,7 @@ export function reasonText(reason: SuggestionReason, t: T, today: string, locale
   switch (reason.kind) {
     case 'due': return t(reason.every === 28 ? 'dinners.due28' : 'dinners.due14');
     case 'missed': return reason.lastDay == null ? t('dinners.missedNever') : t('dinners.missed', { n: Math.floor(ago(reason.lastDay) / 7) });
-    case 'new': return t('dinners.new');
+    case 'new': return reason.from ? t('dinners.newFrom', { name: reason.from }) : t('dinners.new');
     case 'gap': return reason.lastDay == null ? t('dinners.notYet') : t('dinners.lastHad', { when: agoText(ago(reason.lastDay), t) });
   }
 }

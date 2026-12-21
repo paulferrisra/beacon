@@ -6,7 +6,7 @@
  * are buttons: one tap starts a countdown in the shared timer.
  */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { AArrowDown, AArrowUp, AlarmClock, ArrowLeft, Check, Clock, Heart, Minus, Pencil, Plus, Repeat, ShoppingCart, Trash2, Users } from 'lucide-react';
+import { AArrowDown, AArrowUp, AlarmClock, ArrowLeft, Check, Clock, Heart, Mail, Minus, Pencil, Plus, Repeat, ShoppingCart, Trash2, Users, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/model';
 import { PlanningDialog, planningLabel, type PlanPatch } from './PlanningDialog';
@@ -222,6 +222,15 @@ export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDe
             {recipe.totalMinutes ? <span><Clock size={16} /> {formatMinutes(recipe.totalMinutes)}</span> : null}
             {recipe.sourceName ? <span>{recipe.author ? `${recipe.author} · ` : ''}{recipe.sourceName}</span> : null}
           </p>
+          {recipe.fromEmail && onPlan && (
+            <div className="cook-new" role="status">
+              <Mail size={18} aria-hidden="true" />
+              <span>{t('recipes.newFromEmail', { name: recipe.fromEmail })}</span>
+              <button type="button" className="cook-new-dismiss" onClick={() => onPlan({ fromEmail: undefined })} aria-label={t('emailImport.dismiss')} title={t('emailImport.dismiss')}>
+                <X size={18} />
+              </button>
+            </div>
+          )}
 
           <div className="cook-servings">
             <Users size={18} />

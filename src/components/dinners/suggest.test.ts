@@ -86,4 +86,15 @@ describe('dinner suggestions (fork)', () => {
     const summer = suggestFor('2027-07-08', { choices: [stew, gazpacho, toast], entries, weekDates: july });
     expect(summer.map((s) => s.choice.name)).toEqual(['Gazpacho', 'Cheese toast']);
   });
+
+  it('suggests emailed recipes straight away, even when this week already has something new', () => {
+    const emailed = c('br_mailed', 'Kålpudding', { fromEmail: 'Robin' });
+    const soup2 = c('br_soup2', 'Soppa', { fromEmail: 'Robin' });
+    const entries = [dinner('2026-12-15', 'br_fresh'), dinner('2026-11-01', 'br_curry')];
+    const list = suggestFor('2026-12-19', { choices: [fresh, emailed, soup2, curry, pasta], entries, weekDates: week });
+    expect(list.slice(0, 3).map((s) => [s.choice.name, s.reason.kind])).toEqual([['Kålpudding', 'new'], ['Soppa', 'new'], ['Curry', 'missed']]);
+    expect(list[0].reason).toEqual({ kind: 'new', from: 'Robin' });
+    const filled = suggestWeek(['2026-12-18', '2026-12-19'], { choices: [emailed, soup2, curry], entries: [], weekDates: week });
+    expect(Object.values(filled).map((d) => d.suggestion.choice.name)).toEqual(['Kålpudding', 'Soppa']);
+  });
 });

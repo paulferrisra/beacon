@@ -18,6 +18,8 @@ export interface DinnerChoice {
   side?: boolean;
   season?: Season;
   goesWith?: string[];
+  /** Emailed in and not opened yet: first pick for Something new. */
+  fromEmail?: string;
 }
 
 export const QUICK_MINUTES = 40;
@@ -40,6 +42,7 @@ export function allChoices(cookbook: CookbookRecipe[], planner: BeaconRecipe[]):
       side: recipe.side,
       season: recipe.season,
       goesWith: recipe.goesWith,
+      fromEmail: recipe.fromEmail,
     });
   }
   for (const recipe of planner) {

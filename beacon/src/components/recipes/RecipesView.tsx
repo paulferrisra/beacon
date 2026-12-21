@@ -86,6 +86,7 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
           {shown.map((recipe) => (
             <li key={recipe.id}>
               <button type="button" className="recipe-card" onClick={() => setOpenId(recipe.id)}>
+                {recipe.fromEmail && <span className="recipe-card-new">{t('recipes.new')}</span>}
                 {recipe.image ? (
                   <img className="recipe-card-image" src={recipeImageUrl(recipe.image)} alt="" loading="lazy" />
                 ) : (

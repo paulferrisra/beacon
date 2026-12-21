@@ -845,6 +845,9 @@
 /* Lists side by side across the wide column. */
 .dash-main-stack .dash-lists-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 32px; }
 .dash-main-stack .next-up--empty { padding: 14px 20px; min-height: 0; }
+/* Next up sizes its text to its own height (container-type: size), so it needs a height of its own or it shrinks to nothing. */
+.dash-main-stack .dash-sidebar-stack-item--next-up { flex: none; height: clamp(96px, 15vh, 132px); }
+.dash-main-stack .dash-sidebar-stack-item--next-up:has(.next-up--empty) { height: 56px; }
 /* Dashboard tiles show brightness again, now that a drag sets it: gold up to the level, pale gold after. */
 .home-dash-card .home-light-grid--compact .home-light--on {
   background-color: rgba(247, 168, 50, 0.3);

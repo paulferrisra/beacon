@@ -193,6 +193,8 @@
 .dash-main {
   grid-area: main;
   min-height: 0;
+  /* Fork: long one-line text (the email summary) must not widen the column. */
+  min-width: 0;
 }
 
 .dashboard--advanced .dash-main {
@@ -1328,6 +1330,8 @@
 
 /* ─── Fork: countdown bars and emailed events above the calendar ─── */
 .dash-banners { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+/* Fork: never more than a third of the column, so Next up and the calendar keep their room. */
+.dash-main > .dash-banners { flex: none; max-height: 34%; overflow-y: auto; }
 .dash-banners:empty { display: none; }
 .countdowns { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
 .countdown {
@@ -1349,28 +1353,33 @@
 .countdown-title { position: relative; flex: 1; min-width: 0; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .countdown-when { position: relative; flex: none; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
 
-.email-imports { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.email-import {
-  display: flex; align-items: flex-start; gap: 12px; padding: 12px 8px 12px 16px;
+.email-imports {
+  flex: none; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 0; min-height: 48px;
   border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle, var(--border));
 }
-.email-import--failed { border-color: #ebb983; }
-.email-import-icon { flex: none; margin-top: 2px; color: var(--text-muted); }
-.email-import-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.email-import-head { display: flex; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; font-size: 15px; }
-.email-import-subject { font-weight: 400; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.email-import-event { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 15px; }
-.email-import-event-title { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
-.email-import-event--undone .email-import-event-title,
-.email-import-event--undone .email-import-event-when { text-decoration: line-through; color: var(--text-muted); }
-.email-import-event-when { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.email-imports--problem { border-color: #ebb983; }
+.email-imports-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 8px 0 16px;
+  border: 0; border-radius: 14px; background: transparent; font: inherit; font-size: 15px; color: var(--text-primary); text-align: left; cursor: pointer;
+}
+.email-imports-title { flex: none; font-weight: 600; }
+.email-imports-summary { flex: 1; min-width: 0; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.email-import-icon { flex: none; color: var(--text-muted); }
+.email-import-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.email-import-row { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 17px; }
+.email-import-row--note { min-height: 0; font-size: 14px; color: var(--text-muted); }
+.email-import-row-icon { flex: none; color: var(--text-muted); }
+.email-import-row-title { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.email-import-row-meta { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.email-import-row--undone .email-import-row-title,
+.email-import-row--undone .email-import-row-meta { text-decoration: line-through; color: var(--text-muted); }
 .email-import-undo {
-  flex: none; height: 36px; padding: 0 14px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 14px;
+  flex: none; height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 14px;
   border: 1px solid var(--border-subtle, var(--border)); background: transparent; color: var(--text-primary); cursor: pointer;
 }
 .email-import-removed { flex: none; font-size: 14px; color: var(--text-muted); }
 .email-import-dismiss {
-  flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 999px;
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 999px;
   background: transparent; color: var(--text-muted); cursor: pointer;
 }
 
