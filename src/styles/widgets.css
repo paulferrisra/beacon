@@ -816,3 +816,93 @@
     gap: 12px;
   }
 }
+
+/* Fork: a finished timer takes over the screen. Flashes once a second
+   (well under the three-a-second limit) between two strong colours. */
+.timer-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 10040;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vh, 20px);
+  padding: 32px;
+  box-sizing: border-box;
+  background: #c2410c;
+  color: #fff;
+  text-align: center;
+  animation: timer-alert-flash 1s steps(1, end) infinite;
+}
+
+@keyframes timer-alert-flash {
+  0% { background: #c2410c; }
+  50% { background: #991b1b; }
+}
+
+.timer-alert-icon {
+  width: clamp(72px, 16vh, 140px);
+  height: clamp(72px, 16vh, 140px);
+  animation: timer-alert-ring 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes timer-alert-ring {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(12deg); }
+}
+
+.timer-alert-names p {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vh, 3rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.timer-alert-done {
+  margin: 0;
+  font-size: clamp(2.4rem, 10vh, 6rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.timer-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: clamp(8px, 3vh, 32px);
+}
+
+.timer-alert-stop,
+.timer-alert-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 88px;
+  padding: 0 48px;
+  border-radius: 999px;
+  font-size: clamp(1.6rem, 4.5vh, 2.4rem);
+  font-weight: 800;
+}
+
+.timer-alert-stop {
+  min-width: min(80vw, 320px);
+  background: #fff;
+  color: #991b1b;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.timer-alert-more {
+  background: transparent;
+  color: #fff;
+  border: 3px solid #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer-alert-icon { animation: none; }
+}

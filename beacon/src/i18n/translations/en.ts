@@ -827,6 +827,9 @@ export const en = {
   'timer.chipDoneOne': '{name} is done',
   'timer.chipDoneMany': '{count} timers are done',
   'timer.tooMany': 'Remove a timer before starting another',
+  'timer.alertDone': 'Done',
+  'timer.alertStop': 'Stop',
+  'timer.alertMore': '1 min more',
 
   // ---- countdown widget (Dashboard sidebar) ----
   'countdown.title': 'Countdown',

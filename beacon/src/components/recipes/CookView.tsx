@@ -62,7 +62,7 @@ function StepText({ text, timerName, timers, onUse }: {
         onClick={(e) => {
           e.stopPropagation();
           onUse();
-          if (!live) timers.startTimer(name, time.ms);
+          if (!live) timers.startTimer(name, time.ms, { once: true });
           // Tapping a finished time stops its alarm; the next tap starts it again.
           else if (live.status === 'finished') timers.removeTimer(live.id);
         }}

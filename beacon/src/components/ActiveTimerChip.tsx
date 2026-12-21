@@ -1,6 +1,9 @@
-import { AlarmClock, BellOff, Timer as TimerIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { AlarmClock, Timer as TimerIcon } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import {
+  ADJUST_MS,
   formatTimerMs,
   remainingOf,
   type CountdownTimer,
@@ -28,43 +31,47 @@ function soonestRunning(timers: CountdownTimer[], now: number): CountdownTimer |
 }
 
 /**
+ * Fork: a finished timer takes over the screen, flashing, on every view, so
+ * it can't be missed by someone who doesn't hear the alarm. Stop silences
+ * every finished timer; +1 min gives a single timer another minute.
+ */
+function TimerAlert({ finished }: { finished: CountdownTimer[] }) {
+  const { t } = useTranslation();
+  const { dismissFinished, adjustTimer } = useTimers();
+  const stopRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { stopRef.current?.focus(); }, []);
+  const one = finished.length === 1;
+  return createPortal(
+    <div className="timer-alert" role="alertdialog" aria-modal="true" aria-label={one ? t('timer.chipDoneOne', { name: finished[0].name }) : t('timer.chipDoneMany', { count: finished.length })}>
+      <AlarmClock className="timer-alert-icon" size={120} strokeWidth={1.75} aria-hidden="true" />
+      <div className="timer-alert-names">
+        {finished.slice(0, 4).map((timer) => <p key={timer.id}>{timer.name}</p>)}
+      </div>
+      <p className="timer-alert-done">{one ? t('timer.alertDone') : t('timer.chipDoneMany', { count: finished.length })}</p>
+      <div className="timer-alert-actions">
+        <button ref={stopRef} type="button" className="timer-alert-stop" onClick={dismissFinished}>{t('timer.alertStop')}</button>
+        {one && (
+          <button type="button" className="timer-alert-more" onClick={() => adjustTimer(finished[0].id, ADJUST_MS)}>
+            {t('timer.alertMore')}
+          </button>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
  * Compact countdown shown on every view except Timer.
- * A finished timer keeps an alarm chip, with Dismiss, on every view including Timer.
+ * Fork: a finished timer shows the full-screen alert instead.
  */
 export function ActiveTimerChip({ showRunning, onOpen }: ActiveTimerChipProps) {
   const { t } = useTranslation();
-  const { timers, now, dismissFinished } = useTimers();
+  const { timers, now } = useTimers();
   const finished = timers.filter((timer) => timer.status === 'finished');
   const running = timers.filter((timer) => timer.status === 'running');
 
-  if (finished.length > 0) {
-    const label = finished.length === 1
-      ? t('timer.chipDoneOne', { name: finished[0].name })
-      : t('timer.chipDoneMany', { count: finished.length });
-    return (
-      <div className="timer-chip-wrap">
-        <div className="timer-chip timer-chip--alarm" role="status">
-          <button
-            type="button"
-            className="timer-chip-open"
-            onClick={onOpen}
-            aria-label={t('timer.chipOpen', { label })}
-          >
-            <AlarmClock size={16} aria-hidden="true" />
-            <span className="timer-chip-text">{label}</span>
-          </button>
-          <button
-            type="button"
-            className="timer-chip-dismiss"
-            onClick={dismissFinished}
-          >
-            <BellOff size={16} aria-hidden="true" />
-            <span>{t('timer.dismissAlarm')}</span>
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (finished.length > 0) return <TimerAlert finished={finished} />;
 
   if (!showRunning || running.length === 0) return null;
 

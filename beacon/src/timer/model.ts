@@ -39,6 +39,8 @@ export interface CountdownTimer {
   /** Remaining ms while paused. Ignored while running. */
   remainingMs: number;
   status: TimerStatus;
+  /** Fork: started from a recipe step. Stopping its alarm removes it instead of resetting it. */
+  once?: true;
 }
 
 interface StorageLike {
@@ -125,7 +127,18 @@ function finishedTimer(id: string, name: string, durationMs: number): CountdownT
   return { id, name, durationMs, endsAt: null, remainingMs: 0, status: 'finished' };
 }
 
+/** Fork: finish a live timer, keeping its recipe marker. */
+function finishedFrom(timer: CountdownTimer): CountdownTimer {
+  const done = finishedTimer(timer.id, timer.name, timer.durationMs);
+  return timer.once ? { ...done, once: true } : done;
+}
+
 function sanitizeTimer(value: unknown, now: number): CountdownTimer | null {
+  const timer = sanitizeTimerFields(value, now);
+  return timer && isRecord(value) && value.once === true ? { ...timer, once: true } : timer;
+}
+
+function sanitizeTimerFields(value: unknown, now: number): CountdownTimer | null {
   if (!isRecord(value)) return null;
   if (typeof value.id !== 'string') return null;
   const id = value.id.trim().slice(0, 80);
@@ -236,6 +249,7 @@ export function createCountdown(
   durationMs: number,
   now: number,
   id?: string,
+  once?: boolean,
 ): CountdownTimer | null {
   if (typeof durationMs !== 'number' || !Number.isFinite(durationMs)) return null;
   const ms = Math.round(durationMs);
@@ -249,6 +263,7 @@ export function createCountdown(
     remainingMs: ms,
     endsAt: now + ms,
     status: 'running',
+    ...(once ? { once: true as const } : {}),
   };
 }
 
@@ -258,7 +273,7 @@ export function reconcileTimers(timers: CountdownTimer[], now: number): Countdow
   const next = timers.map((timer) => {
     if (timer.status !== 'running' || timer.endsAt == null || timer.endsAt > now) return timer;
     changed = true;
-    return finishedTimer(timer.id, timer.name, timer.durationMs);
+    return finishedFrom(timer);
   });
   return changed ? next : timers;
 }
@@ -266,13 +281,13 @@ export function reconcileTimers(timers: CountdownTimer[], now: number): Countdow
 export function pauseCountdown(timer: CountdownTimer, now: number): CountdownTimer {
   if (timer.status !== 'running') return timer;
   const remaining = remainingOf(timer, now);
-  if (remaining <= 0) return finishedTimer(timer.id, timer.name, timer.durationMs);
+  if (remaining <= 0) return finishedFrom(timer);
   return { ...timer, status: 'paused', endsAt: null, remainingMs: remaining };
 }
 
 export function resumeCountdown(timer: CountdownTimer, now: number): CountdownTimer {
   if (timer.status !== 'paused') return timer;
-  if (timer.remainingMs <= 0) return finishedTimer(timer.id, timer.name, timer.durationMs);
+  if (timer.remainingMs <= 0) return finishedFrom(timer);
   return {
     ...timer,
     status: 'running',

@@ -153,11 +153,11 @@ describe('Timer view', () => {
     });
 
     expect(playSoundOnce).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Eggs is done')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss alarm' }));
+    // Fork: a finished timer takes over the screen; Stop silences it.
+    expect(screen.getByRole('alertdialog', { name: 'Eggs is done' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
 
-    expect(screen.queryByRole('button', { name: 'Dismiss alarm' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Eggs is done')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 
     const callsAfterDismiss = vi.mocked(playSoundOnce).mock.calls.length;
     await act(async () => {
@@ -187,10 +187,40 @@ describe('Timer view', () => {
     render(<Harness initial="other" />);
 
     expect(screen.getByText('Calendar view')).toBeInTheDocument();
-    expect(screen.getByText('Cookies is done')).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog', { name: 'Cookies is done' })).toBeInTheDocument();
     expect(playSoundOnce).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss alarm' }));
-    expect(screen.queryByText('Cookies is done')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  // Fork: a recipe step's timer is removed when its alarm stops, so the step goes back to plain.
+  it('removes a finished recipe timer on Stop and resets an ordinary one', () => {
+    const finished = (id: string, name: string, once?: true) => ({
+      id, name, durationMs: 180_000, status: 'running', endsAt: T0 - 1_000, remainingMs: 180_000, ...(once ? { once } : {}),
+    });
+    localStorage.setItem(TIMERS_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      timers: [finished('step', 'Soup – step 2', true), finished('plain', 'Tea')],
+    }));
+
+    render(<Harness initial="other" />);
+    expect(screen.getByRole('alertdialog', { name: '2 timers are done' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /1 min more/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+
+    const stored = JSON.parse(localStorage.getItem(TIMERS_STORAGE_KEY) ?? '{}') as { timers: { id: string; status: string }[] };
+    expect(stored.timers.map((t) => [t.id, t.status])).toEqual([['plain', 'paused']]);
+  });
+
+  it('gives a single finished timer one more minute', () => {
+    localStorage.setItem(TIMERS_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      timers: [{ id: 'egg', name: 'Eggs', durationMs: 60_000, status: 'running', endsAt: T0 - 1_000, remainingMs: 60_000 }],
+    }));
+    render(<Harness initial="other" />);
+    fireEvent.click(screen.getByRole('button', { name: /1 min more/ }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Eggs · 01:00')).toBeInTheDocument();
   });
 
   it('ignores corrupted storage instead of crashing', () => {

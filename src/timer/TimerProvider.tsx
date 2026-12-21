@@ -26,7 +26,8 @@ export interface TimerStore {
   sound: SoundName;
   setSound: (sound: SoundName) => void;
   previewSound: (sound: SoundName) => void;
-  startTimer: (name: string, durationMs: number) => boolean;
+  /** Fork: `once` for a recipe step's timer, removed when its alarm is stopped. */
+  startTimer: (name: string, durationMs: number, options?: { once?: boolean }) => boolean;
   pauseTimer: (id: string) => void;
   resumeTimer: (id: string) => void;
   dismissTimer: (id: string) => void;
@@ -155,9 +156,9 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     playSoundOnce(next);
   }, []);
 
-  const startTimer = useCallback((name: string, durationMs: number) => {
+  const startTimer = useCallback((name: string, durationMs: number, options?: { once?: boolean }) => {
     const startedAt = Date.now();
-    const created = createCountdown(name, durationMs, startedAt);
+    const created = createCountdown(name, durationMs, startedAt, undefined, options?.once);
     if (!created) return false;
     // React 19 runs setState updaters asynchronously, so the accept/reject
     // decision has to be made from the latest committed list, not inside
@@ -187,13 +188,21 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const dismissTimer = useCallback((id: string) => {
-    setTimers((prev) => mapOne(prev, id, dismissCountdown));
+    setTimers((prev) => {
+      // Fork: a recipe step's timer goes away once its alarm is stopped.
+      if (prev.some((timer) => timer.id === id && timer.once && timer.status === 'finished')) {
+        return prev.filter((timer) => timer.id !== id);
+      }
+      return mapOne(prev, id, dismissCountdown);
+    });
   }, []);
 
   const dismissFinished = useCallback(() => {
     setTimers((prev) => {
       let changed = false;
-      const next = prev.map((timer) => {
+      const kept = prev.filter((timer) => !(timer.once && timer.status === 'finished'));
+      if (kept.length !== prev.length) changed = true;
+      const next = kept.map((timer) => {
         const updated = dismissCountdown(timer);
         if (updated !== timer) changed = true;
         return updated;

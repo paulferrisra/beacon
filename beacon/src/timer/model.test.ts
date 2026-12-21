@@ -13,6 +13,7 @@ import {
   parseStoredTimers,
   parseTimePart,
   pauseCountdown,
+  reconcileTimers,
   remainingOf,
   resumeCountdown,
   saveTimers,
@@ -198,5 +199,17 @@ describe('localStorage sanitize', () => {
     expect(storage.getItem(TIMERS_STORAGE_KEY)).toContain('"endsAt"');
     expect(restored[0].endsAt).toBe(T0 + 60_000);
     expect(remainingOf(restored[0], T0 + 5_000)).toBe(55_000);
+  });
+
+  // Fork: a recipe step's timer keeps its marker when it finishes, so Stop can remove it.
+  it('keeps the recipe marker through finishing and storage', () => {
+    const started = createCountdown('Soup – step 2', 60_000, 0, 'r1', true)!;
+    expect(started.once).toBe(true);
+    const [done] = reconcileTimers([started], 60_000);
+    expect(done).toMatchObject({ status: 'finished', once: true });
+    expect(pauseCountdown(started, 61_000)).toMatchObject({ status: 'finished', once: true });
+    const [restored] = parseStoredTimers(JSON.stringify({ version: 1, timers: [started] }), 1_000);
+    expect(restored.once).toBe(true);
+    expect(createCountdown('Tea', 60_000, 0)!.once).toBeUndefined();
   });
 });
