@@ -179,8 +179,7 @@ describe('screen saver mode', () => {
 
   it.each([
     ['key press', () => fireEvent.keyDown(window, { key: 'a' })],
-    ['touch', () => fireEvent.touchStart(window)],
-    ['mouse move', () => fireEvent.mouseMove(window)],
+    ['mouse move', () => fireEvent.pointerMove(window)],
   ])('wakes on %s and leaves the current view in place', async (_label, wake) => {
     render(<Host />);
     const view = screen.getByTestId('prior-view');
@@ -192,6 +191,36 @@ describe('screen saver mode', () => {
     expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
     expect(screen.getByTestId('prior-view')).toBe(view);
     expect(view).toHaveTextContent('Calendar');
+  });
+
+  // Fork: the tap that wakes the screen must not also tap what's underneath.
+  // A touchscreen aims its click when the finger lifts, so the overlay has to
+  // still be there then; it goes on its own click.
+  it.each([['saver', 1], ['dim', 10]] as const)('a touch on the %s overlay keeps it until its own click', async (_label, saverMin) => {
+    render(<Host dimTimeoutMin={1} screenSaverTimeoutMin={saverMin} />);
+    await idleFor(60_000);
+    const overlay = screen.getByTestId(saverMin === 1 ? 'screensaver-overlay' : 'screensaver-dim');
+
+    fireEvent.pointerDown(overlay, { pointerType: 'touch' });
+    fireEvent.touchStart(overlay);
+    fireEvent.pointerMove(overlay, { pointerType: 'touch' });
+    fireEvent.mouseMove(overlay);
+    fireEvent.mouseDown(overlay);
+    expect(overlay).toBeInTheDocument();
+
+    fireEvent.click(overlay);
+    expect(overlay).not.toBeInTheDocument();
+  });
+
+  it('wakes on a long press or a swipe, which send no click', async () => {
+    render(<Host />);
+    await idleFor(60_000);
+    fireEvent.contextMenu(screen.getByTestId('screensaver-overlay'));
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
+
+    await idleFor(60_000);
+    fireEvent.pointerCancel(screen.getByTestId('screensaver-overlay'));
+    expect(screen.queryByTestId('screensaver-overlay')).not.toBeInTheDocument();
   });
 
   it('wakes immediately when suppressed, stays awake, and resumes the idle timer', async () => {

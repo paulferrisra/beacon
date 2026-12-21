@@ -86,6 +86,8 @@ export function ScreenSaver({
   const [now, setNow] = useState(new Date());
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const lastActivityRef = useRef(Date.now());
+  const phaseRef = useRef<Phase>('awake');
+  phaseRef.current = phase;
 
   const dimAfterMs = dimTimeoutMin * 60 * 1000;
   const screenSaverAfterMs = screenSaverTimeoutMin * 60 * 1000;
@@ -116,14 +118,35 @@ export function ScreenSaver({
     if (phase === 'screensaver') onScreensaverRef.current?.();
   }, [phase]);
 
-  // Listen for user interaction globally
+  // Listen for user interaction globally.
+  // Fork: while the dim or saver overlay is up, a touch must not wake from
+  // here. Taking the overlay away on touchstart let the same tap land on
+  // whatever was underneath (a touchscreen picks the tap's target when the
+  // finger lifts). The overlay's own click wakes instead, and swallows the tap.
+  // Touch also sends mouse events just before its click, so the mouse is
+  // read from pointer events, which say what made them.
   useEffect(() => {
-    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'];
-    events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    const onActivity = (e: Event) => {
+      if (phaseRef.current !== 'awake') {
+        const pointerType = (e as PointerEvent).pointerType;
+        const mouseMove = e.type === 'pointermove' && pointerType !== 'touch' && pointerType !== 'pen';
+        if (!mouseMove && e.type !== 'keydown') return;
+      }
+      wake();
+    };
+    const events = ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'scroll'];
+    events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
     return () => {
-      events.forEach((e) => window.removeEventListener(e, wake));
+      events.forEach((e) => window.removeEventListener(e, onActivity));
     };
   }, [wake]);
+
+  // Fork: a long press or a swipe on the overlay sends no click, so wake on those too.
+  const overlayWake = {
+    onClick: wake,
+    onPointerCancel: wake,
+    onContextMenu: (e: { preventDefault: () => void }) => { e.preventDefault(); wake(); },
+  };
 
   // Idle timer — check every 10 seconds
   useEffect(() => {
@@ -188,7 +211,7 @@ export function ScreenSaver({
   if (!enabled || phase === 'awake') return null;
 
   if (phase === 'dim') {
-    return <div className="screensaver-dim" data-testid="screensaver-dim" onClick={wake} />;
+    return <div className="screensaver-dim" data-testid="screensaver-dim" {...overlayWake} />;
   }
 
   const visibleMode = showPhotos ? requestedMode : 'clock';
@@ -198,7 +221,7 @@ export function ScreenSaver({
       className="screensaver-overlay"
       data-testid="screensaver-overlay"
       data-screensaver-mode={visibleMode}
-      onClick={wake}
+      {...overlayWake}
     >
       {showPhotos && (
         <ScreenSaverSlideshow
