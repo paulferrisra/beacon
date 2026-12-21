@@ -10,7 +10,7 @@ import { useTranslation } from '../../i18n';
 import { formatMinutes } from '../../recipes/model';
 import { recipeImageUrl } from '../recipes/image';
 import { matches, QUICK_MINUTES, type DinnerChoice, type RecentDinner } from './choices';
-import { agoText, oftenText, reasonText } from './reason';
+import { agoText, oftenText, suggestionText, withText } from './reason';
 import type { Suggestion } from './suggest';
 
 const A_WHILE_DAYS = 42;
@@ -80,7 +80,7 @@ export function DinnerPicker({ title, choices, recent, since, today, locale, sug
           {suggestedShown.length > 0 && (
             <Section title={t('dinners.suggested')}>
               {suggestedShown.map((s) => (
-                <li key={s.choice.id}><ChoiceRow choice={s.choice} note={reasonText(s.reason, t, today, locale)} current={current} onPick={onPick} /></li>
+                <li key={s.choice.id}><ChoiceRow choice={s.choice} note={[withText(s.extras.map((c) => c.name), t), suggestionText(s, t, today, locale)].filter(Boolean).join(' · ')} current={current} onPick={onPick} /></li>
               ))}
             </Section>
           )}

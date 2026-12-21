@@ -5,10 +5,13 @@
  *  2. Favourites not had for six weeks or more, longest gap first.
  *  3. Something new – never planned – at most one a week.
  *  4. Everything else, longest since it was last planned.
- * Never: anything within 10 days of when it was (or will be) planned, or
- * already on this week's plan. Monday to Thursday, quick recipes go first
- * within each rule. A planned dinner counts as cooked once its day has passed.
+ * Never: sides and snacks, a winter or summer dish out of its season,
+ * anything within 10 days of when it was (or will be) planned, or already on
+ * this week's plan. Within each rule, dishes for this season go first, then
+ * (Monday to Thursday) quick ones. A suggestion brings the recipes it goes
+ * with. A planned dinner counts as cooked once its day has passed.
  */
+import { seasonOf, type Season } from '../../recipes/model';
 import type { MealPlanEntry } from '../../types/meals';
 import { dayNumber, QUICK_MINUTES, type DinnerChoice } from './choices';
 
@@ -25,6 +28,10 @@ export type SuggestionReason =
 export interface Suggestion {
   choice: DinnerChoice;
   reason: SuggestionReason;
+  /** Set when it's a winter or summer dish (and so in season). */
+  season?: Season;
+  /** The recipes it goes with, planned as extra dishes. */
+  extras: DinnerChoice[];
 }
 
 export interface SuggestContext {
@@ -66,11 +73,24 @@ export function suggestFor(date: string, ctx: SuggestContext, options: { newTake
     return days && days.every((d) => week.has(d)) && days.some((d) => week.has(d) && d !== target);
   });
 
+  const season = seasonOf(date);
+  const byId = new Map(ctx.choices.map((choice) => [choice.id, choice]));
+  const extrasOf = (choice: DinnerChoice) => (choice.goesWith ?? [])
+    .map((id) => byId.get(id))
+    .filter((c): c is DinnerChoice => !!c && c.id !== choice.id);
+  const make = (choice: DinnerChoice, reason: SuggestionReason): Suggestion => ({
+    choice,
+    reason,
+    extras: extrasOf(choice),
+    ...(choice.season ? { season: choice.season } : {}),
+  });
+
   const tiers: { rank: number; sort: number; s: Suggestion }[] = [];
   const later: { sort: number; s: Suggestion }[] = [];
 
   for (const choice of ctx.choices) {
-    if (!choice.id) continue;
+    if (!choice.id || choice.side) continue;
+    if (choice.season && choice.season !== season) continue;
     if (planned && (planned.recipe_id === choice.id)) continue;
     const days = (history.get(choice.id) ?? []).filter((d) => d !== target);
     if (days.some((d) => week.has(d))) continue;
@@ -81,25 +101,30 @@ export function suggestFor(date: string, ctx: SuggestContext, options: { newTake
 
     if (choice.every) {
       const due = (since === null || since >= choice.every) && (until === null || until >= choice.every);
-      if (due) tiers.push({ rank: 1, sort: -(since ?? 10_000), s: { choice, reason: { kind: 'due', every: choice.every } } });
+      if (due) tiers.push({ rank: 1, sort: -(since ?? 10_000), s: make(choice, { kind: 'due', every: choice.every }) });
       continue;
     }
     if ((since !== null && since < VARIETY_DAYS) || (until !== null && until < VARIETY_DAYS)) continue;
 
     const lastDay = before.length ? Math.max(...before) : null;
     if (choice.favourite && (since === null || since >= MISSED_DAYS)) {
-      tiers.push({ rank: 2, sort: -(since ?? 10_000), s: { choice, reason: { kind: 'missed', lastDay } } });
+      tiers.push({ rank: 2, sort: -(since ?? 10_000), s: make(choice, { kind: 'missed', lastDay }) });
     } else if (days.length === 0) {
-      if (!weekNew) tiers.push({ rank: 3, sort: choice.cookable ? 0 : 1, s: { choice, reason: { kind: 'new' } } });
-      else later.push({ sort: 0, s: { choice, reason: { kind: 'gap', lastDay: null } } });
+      if (!weekNew) tiers.push({ rank: 3, sort: choice.cookable ? 0 : 1, s: make(choice, { kind: 'new' }) });
+      else later.push({ sort: 0, s: make(choice, { kind: 'gap', lastDay: null }) });
     } else {
-      tiers.push({ rank: 4, sort: -(since ?? 10_000), s: { choice, reason: { kind: 'gap', lastDay } } });
+      tiers.push({ rank: 4, sort: -(since ?? 10_000), s: make(choice, { kind: 'gap', lastDay }) });
     }
   }
 
   const quickFirst = isWeeknight(date);
   const ordered = tiers.sort((a, b) => {
     if (a.rank !== b.rank) return a.rank - b.rank;
+    if (a.rank > 1) {
+      const sa = a.s.season ? 0 : 1;
+      const sb = b.s.season ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+    }
     if (quickFirst && a.rank > 1) {
       const qa = isQuick(a.s.choice) ? 0 : 1;
       const qb = isQuick(b.s.choice) ? 0 : 1;
@@ -147,7 +172,10 @@ export function suggestWeek(emptyDates: string[], ctx: SuggestContext, skips: Re
     const pick = list[(skips[date] ?? 0) % list.length];
     out[date] = { suggestion: pick, total: list.length };
     if (pick.reason.kind === 'new') newTaken = true;
-    entries = [...entries, { date, meal_type: 'Dinner', name: pick.choice.name, recipe_id: pick.choice.id }];
+    entries = [
+      ...entries,
+      ...[pick.choice, ...pick.extras].map((c): MealPlanEntry => ({ date, meal_type: 'Dinner', name: c.name, recipe_id: c.id })),
+    ];
   }
   return out;
 }

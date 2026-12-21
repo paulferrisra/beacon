@@ -57,4 +57,33 @@ describe('dinner suggestions (fork)', () => {
     const swapped = suggestWeek(days, { choices, entries, weekDates: week }, { '2026-12-18': 1 });
     expect(swapped['2026-12-18'].suggestion.choice.name).not.toBe('Veggie burgers');
   });
+
+  it('never suggests sides, and brings the recipes a dinner goes with', () => {
+    const naan = c('br_naan', 'Naan', { side: true });
+    const dal = c('br_dal', 'Dal', { goesWith: ['br_naan', 'br_gone'] });
+    const list = suggestFor('2026-12-19', { choices: [naan, dal], entries: [], weekDates: week });
+    expect(list.map((s) => s.choice.name)).toEqual(['Dal']);
+    expect(list[0].extras.map((e) => e.name)).toEqual(['Naan']);
+  });
+
+  it('keeps a linked dish for the rest of the week once it is suggested', () => {
+    const salad = c('br_salad', 'Salad');
+    const fish = c('br_fish', 'Fish', { every: 14, goesWith: ['br_salad'] });
+    const filled = suggestWeek(['2026-12-18', '2026-12-19'], { choices: [fish, salad], entries: [], weekDates: week });
+    expect(filled['2026-12-18'].suggestion.choice.name).toBe('Fish');
+    expect(filled['2026-12-19']).toBeUndefined();
+  });
+
+  it('drops out-of-season dishes and puts in-season ones first', () => {
+    const stew = c('br_stew', 'Stew', { season: 'winter' });
+    const gazpacho = c('br_gazpacho', 'Gazpacho', { season: 'summer' });
+    const toast = c('br_toast', 'Cheese toast', { totalMinutes: 10 });
+    const entries = [dinner('2026-11-01', 'br_stew'), dinner('2026-10-01', 'br_toast'), dinner('2026-06-01', 'br_gazpacho')];
+    const winter = suggestFor('2026-12-17', { choices: [stew, gazpacho, toast], entries, weekDates: week });
+    expect(winter.map((s) => s.choice.name)).toEqual(['Stew', 'Cheese toast']);
+    expect(winter[0].season).toBe('winter');
+    const july = ['2027-07-05', '2027-07-06', '2027-07-07', '2027-07-08', '2027-07-09', '2027-07-10', '2027-07-11'];
+    const summer = suggestFor('2027-07-08', { choices: [stew, gazpacho, toast], entries, weekDates: july });
+    expect(summer.map((s) => s.choice.name)).toEqual(['Gazpacho', 'Cheese toast']);
+  });
 });

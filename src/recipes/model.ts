@@ -29,12 +29,33 @@ export interface CookbookRecipe {
   addedAt: string;
   /** A dish the family wants to keep coming back to. */
   favourite?: boolean;
-  /** A regular: suggest it every 7, 14 or 28 days. */
+  /** A regular: suggest it every 14 or 28 days. */
   every?: RepeatDays;
+  /** A side or snack: never suggested on its own. */
+  side?: true;
+  /** Suggested only in its half of the year, and ahead of other dishes then. */
+  season?: Season;
+  /** Other recipes (br_ ids) that come with it when it's suggested. */
+  goesWith?: string[];
 }
 
-export type RepeatDays = 7 | 14 | 28;
-export const REPEAT_DAYS: readonly RepeatDays[] = [7, 14, 28];
+export type RepeatDays = 14 | 28;
+export const REPEAT_DAYS: readonly RepeatDays[] = [14, 28];
+export type Season = 'winter' | 'summer';
+export const SEASONS: readonly Season[] = ['winter', 'summer'];
+export const MAX_GOES_WITH = 6;
+
+/** Northern Europe: summer is April to September, winter October to March. */
+export function seasonOf(date: string): Season {
+  const month = Number(date.slice(5, 7));
+  return month >= 4 && month <= 9 ? 'summer' : 'winter';
+}
+
+/** Weekly regulars were dropped: they become fortnightly. */
+function repeatOf(value: unknown): RepeatDays | undefined {
+  if (value === 7) return 14;
+  return REPEAT_DAYS.includes(value as RepeatDays) ? value as RepeatDays : undefined;
+}
 
 export interface CookbookStore {
   schema_version: 1;
@@ -93,8 +114,18 @@ export function normalizeRecipe(value: unknown, fallbackId?: string): CookbookRe
     steps,
     addedAt: text(record.addedAt, 40) || new Date().toISOString(),
     ...(record.favourite === true ? { favourite: true } : {}),
-    ...(REPEAT_DAYS.includes(record.every as RepeatDays) ? { every: record.every as RepeatDays } : {}),
+    ...(record.side === true ? { side: true as const } : {}),
+    ...(record.side !== true && repeatOf(record.every) ? { every: repeatOf(record.every) } : {}),
+    ...(SEASONS.includes(record.season as Season) ? { season: record.season as Season } : {}),
+    ...goesWithOf(record.goesWith, id),
   };
+}
+
+function goesWithOf(value: unknown, self: string): { goesWith?: string[] } {
+  if (!Array.isArray(value)) return {};
+  const ids = [...new Set(value.filter((v): v is string => typeof v === 'string' && /^br_[a-z0-9]{4,40}$/.test(v) && v !== self))]
+    .slice(0, MAX_GOES_WITH);
+  return ids.length ? { goesWith: ids } : {};
 }
 
 export function cookbookOf(value: unknown): CookbookRecipe[] {

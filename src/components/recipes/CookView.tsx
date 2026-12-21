@@ -8,8 +8,8 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { AArrowDown, AArrowUp, AlarmClock, ArrowLeft, Check, Clock, Heart, Minus, Pencil, Plus, Repeat, ShoppingCart, Trash2, Users } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { oftenText } from '../dinners/reason';
-import { REPEAT_DAYS, type RepeatDays, formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/model';
+import { formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/model';
+import { PlanningDialog, planningLabel, type PlanPatch } from './PlanningDialog';
 import { scaleIngredient } from '../../recipes/scale';
 import { recipeImageUrl } from './image';
 import { COOK_TEXT_SIZES, clampCookText, loadCookText, saveCookText } from './textSize';
@@ -102,13 +102,15 @@ function useWakeLock() {
   }, []);
 }
 
-export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, onAddToList }: {
+export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDelete, onPlan, onAddToList }: {
   recipe: CookbookRecipe;
+  /** Fork: the whole cookbook, for Goes with. */
+  recipes?: CookbookRecipe[];
   /** Where Back goes; Recipes by default. */
   backLabel?: string;
   onBack: () => void;
-  /** Fork: save Favourite and How often for the dinner planner. */
-  onPlan?: (patch: { favourite?: boolean; every?: RepeatDays }) => void;
+  /** Fork: save Favourite and the planning settings for the dinner planner. */
+  onPlan?: (patch: PlanPatch) => void;
   onEdit?: () => void;
   onDelete?: () => void;
   onAddToList: (lines: string[]) => Promise<number>;
@@ -123,6 +125,7 @@ export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, 
   const [ticked, setTicked] = useState<Set<number>>(() => new Set());
   const [current, setCurrent] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [added, setAdded] = useState<number | null>(null);
   const [textSize, setTextSize] = useState(loadCookText);
   const changeText = (step: number) => {
@@ -171,7 +174,7 @@ export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, 
             <button
               type="button"
               className={`cook-icon-btn ${recipe.favourite ? 'cook-icon-btn--on' : ''}`}
-              onClick={() => onPlan({ favourite: !recipe.favourite, every: recipe.every })}
+              onClick={() => onPlan({ favourite: !recipe.favourite })}
               aria-pressed={recipe.favourite === true}
               aria-label={t('dinners.favourite')}
               title={t('dinners.favourite')}
@@ -180,21 +183,17 @@ export function CookView({ recipe, backLabel, onBack, onEdit, onDelete, onPlan, 
             </button>
           )}
           {onPlan && (
-            <label className={`cook-often ${recipe.every ? 'cook-often--on' : ''}`} title={t('dinners.howOften')}>
-              <Repeat size={18} aria-hidden="true" />
-              <select
-                value={recipe.every ?? ''}
-                aria-label={t('dinners.howOften')}
-                onChange={(e) => {
-                  const every = Number(e.target.value) as RepeatDays;
-                  onPlan({ favourite: recipe.favourite, every: REPEAT_DAYS.includes(every) ? every : undefined });
-                }}
-              >
-                {([undefined, ...REPEAT_DAYS] as (RepeatDays | undefined)[]).map((every) => (
-                  <option key={every ?? 0} value={every ?? ''}>{oftenText(every, t)}</option>
-                ))}
-              </select>
-            </label>
+            <button
+              type="button"
+              className={`cook-often ${recipe.every || recipe.side || recipe.season || recipe.goesWith?.length ? 'cook-often--on' : ''}`}
+              onClick={() => setPlanning(true)}
+              title={t('dinners.planning')}
+            >
+              <Repeat size={18} aria-hidden="true" /> {planningLabel(recipe, t)}
+            </button>
+          )}
+          {onPlan && planning && (
+            <PlanningDialog recipe={recipe} recipes={recipes} onPlan={onPlan} onClose={() => setPlanning(false)} />
           )}
           <button type="button" className="cook-icon-btn" onClick={addToList} aria-label={t('recipes.addToList')} title={t('recipes.addToList')}>
             {added == null ? <ShoppingCart size={20} /> : <Check size={20} />}

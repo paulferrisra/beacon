@@ -1,7 +1,7 @@
 /**
  * Fork: what the dinner picker lists. Pure, so it can be tested.
  */
-import type { CookbookRecipe } from '../../recipes/model';
+import type { CookbookRecipe, Season } from '../../recipes/model';
 import type { BeaconRecipe, MealPlanEntry } from '../../types/meals';
 
 export interface DinnerChoice {
@@ -15,6 +15,9 @@ export interface DinnerChoice {
   cookable: boolean;
   favourite?: boolean;
   every?: number;
+  side?: boolean;
+  season?: Season;
+  goesWith?: string[];
 }
 
 export const QUICK_MINUTES = 40;
@@ -34,6 +37,9 @@ export function allChoices(cookbook: CookbookRecipe[], planner: BeaconRecipe[]):
       cookable: true,
       favourite: recipe.favourite,
       every: recipe.every,
+      side: recipe.side,
+      season: recipe.season,
+      goesWith: recipe.goesWith,
     });
   }
   for (const recipe of planner) {

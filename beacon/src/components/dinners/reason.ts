@@ -1,7 +1,7 @@
 /** Fork: one short line saying why a dinner is suggested. */
 import type { useTranslation } from '../../i18n';
 import { dayNumber } from './choices';
-import type { SuggestionReason } from './suggest';
+import type { Suggestion, SuggestionReason } from './suggest';
 
 type T = ReturnType<typeof useTranslation>['t'];
 
@@ -12,7 +12,7 @@ export function agoText(days: number, t: T): string {
 }
 
 export function oftenText(every: number | undefined, t: T): string {
-  return every === 7 ? t('dinners.often7') : every === 14 ? t('dinners.often14') : every === 28 ? t('dinners.often28') : t('dinners.oftenNone');
+  return every === 14 ? t('dinners.often14') : every === 28 ? t('dinners.often28') : t('dinners.oftenNone');
 }
 
 /**
@@ -29,9 +29,20 @@ export function reasonText(reason: SuggestionReason, t: T, today: string, locale
     return plannedFor(reason.lastDay);
   }
   switch (reason.kind) {
-    case 'due': return t(reason.every === 7 ? 'dinners.due7' : reason.every === 28 ? 'dinners.due28' : 'dinners.due14');
+    case 'due': return t(reason.every === 28 ? 'dinners.due28' : 'dinners.due14');
     case 'missed': return reason.lastDay == null ? t('dinners.missedNever') : t('dinners.missed', { n: Math.floor(ago(reason.lastDay) / 7) });
     case 'new': return t('dinners.new');
     case 'gap': return reason.lastDay == null ? t('dinners.notYet') : t('dinners.lastHad', { when: agoText(ago(reason.lastDay), t) });
   }
+}
+
+/** The reason, with "Winter" or "Summer" in front for a seasonal dish. */
+export function suggestionText(s: Suggestion, t: T, today: string, locale: string): string {
+  const reason = reasonText(s.reason, t, today, locale);
+  return s.season ? `${t(s.season === 'winter' ? 'dinners.winter' : 'dinners.summer')} · ${reason}` : reason;
+}
+
+/** "With Naan, Raita", or '' when it goes with nothing. */
+export function withText(names: string[], t: T): string {
+  return names.length ? t('dinners.withDishes', { names: names.join(', ') }) : '';
 }

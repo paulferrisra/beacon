@@ -56,6 +56,7 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
       <CookView
         key={open.id}
         recipe={open}
+        recipes={recipes}
         onBack={() => setOpenId(null)}
         onEdit={() => setDraft(open)}
         onDelete={() => { void remove(open); setOpenId(null); }}

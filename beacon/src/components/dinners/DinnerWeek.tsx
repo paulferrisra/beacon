@@ -20,7 +20,7 @@ import { CookView } from '../recipes/CookView';
 import { recipeImageUrl } from '../recipes/image';
 import { allChoices, dayNumber, dishesOf, expandDinners, extrasOf, recentDinners, type DinnerChoice, type Dish } from './choices';
 import { DinnerPicker } from './DinnerPicker';
-import { reasonText } from './reason';
+import { suggestionText, withText } from './reason';
 import { daysSinceLast, suggestFor, suggestWeek } from './suggest';
 
 export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upsertMeal, deleteMeal, groceryListId, onCooking, onShiftWeek }: {
@@ -62,6 +62,7 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
   const recent = useMemo(() => recentDinners(history, choices, today), [history, choices, today]);
   const since = useMemo(() => daysSinceLast(history, today), [history, today]);
   const byId = useMemo(() => new Map(cookbook.map((recipe) => [recipe.id, recipe])), [cookbook]);
+  const choicesById = useMemo(() => new Map(choices.map((choice) => [choice.id, choice])), [choices]);
 
   const dinnerOn = (date: string) => entries.find((entry) => entry.date === date && entry.meal_type === 'Dinner');
   const emptyDays = dates.filter((date) => date >= today && !dinnerOn(date));
@@ -82,6 +83,7 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
       <CookView
         key={cooking.id}
         recipe={cooking}
+        recipes={cookbook}
         backLabel={t('meals.title')}
         onBack={() => setCookingId(null)}
         onPlan={(patch) => { void save({ ...cooking, ...patch } as CookbookRecipe); }}
@@ -106,12 +108,19 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
       setAddingDish(false);
       return;
     }
+    // Fork: a recipe brings the ones it goes with, on top of any extras already there.
+    const extras = extrasOf(existing);
+    for (const id of choice.goesWith ?? []) {
+      const dish = choicesById.get(id);
+      if (dish && id !== choice.id && !extras.some((d) => d.recipe_id === id)) extras.push({ name: dish.name, recipe_id: id });
+    }
     void upsertMeal({
       ...(existing ?? {}),
       date,
       meal_type: 'Dinner',
       name: choice.name,
       recipe_id: choice.id || null,
+      ...(extras.length ? { extras } : {}),
     } as MealPlanEntry);
     setPicking(null);
   };
@@ -376,7 +385,8 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
               ) : suggestions[date] ? (
                 <SuggestedCard
                   choice={suggestions[date].suggestion.choice}
-                  reason={reasonText(suggestions[date].suggestion.reason, t, today, locale)}
+                  reason={suggestionText(suggestions[date].suggestion, t, today, locale)}
+                  withDishes={withText(suggestions[date].suggestion.extras.map((c) => c.name), t)}
                   canSwap={suggestions[date].total > 1}
                   label={dayLabel(date, 'long')}
                   onOpen={() => { if (!suppressClick.current) setPicking(date); }}
@@ -435,9 +445,11 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
   );
 }
 
-function SuggestedCard({ choice, reason, canSwap, label, onOpen, onAccept, onSwap, onDragStart }: {
+function SuggestedCard({ choice, reason, withDishes, canSwap, label, onOpen, onAccept, onSwap, onDragStart }: {
   choice: DinnerChoice;
   reason: string;
+  /** "With Naan, Raita", or ''. */
+  withDishes: string;
   canSwap: boolean;
   label: string;
   onOpen: () => void;
@@ -465,6 +477,7 @@ function SuggestedCard({ choice, reason, canSwap, label, onOpen, onAccept, onSwa
           <span className="dinner-card-image dinner-card-image--blank" aria-hidden="true">{choice.name.slice(0, 1)}</span>
         )}
         <span className="dinner-card-name">{choice.name}</span>
+        {withDishes && <span className="dinner-card-with">{withDishes}</span>}
         <span className="dinner-card-meta dinner-card-reason">{reason}</span>
       </button>
       <div className="dinner-card-suggest">
