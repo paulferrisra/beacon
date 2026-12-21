@@ -532,14 +532,12 @@ export function ElectricityPanel({
         <ul className="home-runs">
           {advice.map(({ appliance, best }, index) => {
             let action = t('home.noWindow');
+            // Fork: one instruction either way – how long to set the machine's timer for.
+            // Whether that timer means a delayed start or a finish time is the appliance's mode.
             if (best) {
-              if (best.mode === 'start') {
-                action = best.delayMinutes === 0
-                  ? t('home.startNow')
-                  : t('home.delayStart', { hours: formatHours(best.delayMinutes) });
-              } else {
-                action = t('home.delayFinish', { hours: formatHours(best.delayMinutes) });
-              }
+              action = best.mode === 'start' && best.delayMinutes === 0
+                ? t('home.startNow')
+                : t('home.setTimer', { hours: formatHours(best.delayMinutes) });
             }
             return (
               <li key={`${appliance.name}-${index}`} className="home-run">

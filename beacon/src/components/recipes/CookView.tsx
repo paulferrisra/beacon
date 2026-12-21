@@ -102,7 +102,7 @@ function useWakeLock() {
   }, []);
 }
 
-export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDelete, onPlan, onAddToList }: {
+export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDelete, onPlan, onPlanRecipe, onAddToList }: {
   recipe: CookbookRecipe;
   /** Fork: the whole cookbook, for Goes with. */
   recipes?: CookbookRecipe[];
@@ -111,6 +111,8 @@ export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDe
   onBack: () => void;
   /** Fork: save Favourite and the planning settings for the dinner planner. */
   onPlan?: (patch: PlanPatch) => void;
+  /** Fork: change another recipe, for a side's Goes with. */
+  onPlanRecipe?: (other: CookbookRecipe, patch: PlanPatch) => void;
   onEdit?: () => void;
   onDelete?: () => void;
   onAddToList: (lines: string[]) => Promise<number>;
@@ -193,7 +195,7 @@ export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDe
             </button>
           )}
           {onPlan && planning && (
-            <PlanningDialog recipe={recipe} recipes={recipes} onPlan={onPlan} onClose={() => setPlanning(false)} />
+            <PlanningDialog recipe={recipe} recipes={recipes} onPlan={onPlan} onPlanRecipe={onPlanRecipe} onClose={() => setPlanning(false)} />
           )}
           <button type="button" className="cook-icon-btn" onClick={addToList} aria-label={t('recipes.addToList')} title={t('recipes.addToList')}>
             {added == null ? <ShoppingCart size={20} /> : <Check size={20} />}

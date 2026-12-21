@@ -87,6 +87,7 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
         backLabel={t('meals.title')}
         onBack={() => setCookingId(null)}
         onPlan={(patch) => { void save({ ...cooking, ...patch } as CookbookRecipe); }}
+        onPlanRecipe={(other, patch) => { void save({ ...other, ...patch }); }}
         onAddToList={(lines) => addIngredientsToGroceryList(lines, groceryListId)}
       />
     );
@@ -110,7 +111,7 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
     }
     // Fork: a recipe brings the ones it goes with, on top of any extras already there.
     const extras = extrasOf(existing);
-    for (const id of choice.goesWith ?? []) {
+    for (const id of choice.side ? [] : choice.goesWith ?? []) {
       const dish = choicesById.get(id);
       if (dish && id !== choice.id && !extras.some((d) => d.recipe_id === id)) extras.push({ name: dish.name, recipe_id: id });
     }

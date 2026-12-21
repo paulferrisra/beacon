@@ -61,6 +61,7 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
         onEdit={() => setDraft(open)}
         onDelete={() => { void remove(open); setOpenId(null); }}
         onPlan={(patch) => { void save({ ...open, ...patch }); }}
+        onPlanRecipe={(other, patch) => { void save({ ...other, ...patch }); }}
         onAddToList={(lines) => addIngredientsToGroceryList(lines, groceryListId)}
       />
     );
