@@ -12,7 +12,7 @@ export function isRestDayFor(
   choreDay: string,
 ): boolean;
 
-export function frequencyOf(chore: unknown): 'daily' | 'weekly' | 'once';
+export function frequencyOf(chore: unknown): 'daily' | 'weekly' | 'monthly' | 'once';
 
 export function choreWeekStart(choreDay: string, weekStartsOn?: unknown): string;
 

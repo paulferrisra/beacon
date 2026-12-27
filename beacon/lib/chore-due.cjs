@@ -83,6 +83,7 @@ function isScheduledOn(chore, choreDay) {
  * Streak helper: true when `memberId` has daily or weekly chores and none of
  * them runs on `choreDay`. One-time chores are left out. A person with no
  * assigned chores has no rest days, so their streak works as before.
+ * Fork: monthly chores are left out too, or one would undo every day off.
  */
 function isRestDayFor(chores, memberId, choreDay) {
   if (!memberId) return false;
@@ -92,6 +93,7 @@ function isRestDayFor(chores, memberId, choreDay) {
     && Array.isArray(chore.assigned_to)
     && chore.assigned_to.includes(memberId)
     && frequencyOf(chore) !== 'once'
+    && frequencyOf(chore) !== 'monthly'
   ));
   if (own.length === 0) return false;
   return !own.some((chore) => isScheduledOn(chore, choreDay));
@@ -99,7 +101,7 @@ function isRestDayFor(chores, memberId, choreDay) {
 
 function frequencyOf(chore) {
   const value = chore && chore.frequency;
-  if (value === 'weekly' || value === 'once' || value === 'daily') return value;
+  if (value === 'weekly' || value === 'monthly' || value === 'once' || value === 'daily') return value;
   return 'daily';
 }
 
@@ -175,6 +177,8 @@ function completionCovers(frequency, completionDay, choreDay, weekStartsOn) {
     const week = choreWeekStart(choreDay, weekStartsOn);
     return week !== '' && choreWeekStart(completionDay, weekStartsOn) === week;
   }
+  // Fork: chore-day keys are YYYY-MM-DD, so the month is the first seven characters.
+  if (frequency === 'monthly') return completionDay.slice(0, 7) === choreDay.slice(0, 7);
   return completionDay === choreDay;
 }
 

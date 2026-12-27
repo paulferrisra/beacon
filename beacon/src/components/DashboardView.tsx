@@ -281,7 +281,7 @@ export function DashboardView({
       <div className={`dashboard dashboard--${layout}${hideDashboardSidebar ? ' dashboard--no-sidebar' : ''}`}>
         <ClockWeatherCard config={{}} context={context} />
         <main className="dash-main">
-          <DashboardBanners members={members} />
+          <DashboardBanners members={members} events={events} timeFormat={timeFormat} rides={!guestActive} />
           <FamilyCalendarCard config={{}} context={context} />
         </main>
         {!hideDashboardSidebar && (
@@ -383,7 +383,7 @@ export function DashboardView({
       {/* ─── MAIN: Per-member calendar columns ─── */}
       <main className="dash-main">
         {/* Fork: countdowns and events added from emails. */}
-        <DashboardBanners members={members} />
+        <DashboardBanners members={members} events={events} timeFormat={timeFormat} rides={!guestActive} />
         {/* Fork: outside edit mode each card is as tall as it needs and the calendar takes the rest. */}
         {editMode ? (
           <DashboardGridStack

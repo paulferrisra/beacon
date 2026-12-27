@@ -416,7 +416,7 @@ const TOOLS = [
           items: { type: 'string' },
           description: 'Family member names to assign this chore to',
         },
-        frequency: { type: 'string', enum: ['daily', 'weekly', 'once'], description: 'How often (default: daily)' },
+        frequency: { type: 'string', enum: ['daily', 'weekly', 'monthly', 'once'], description: 'How often (default: daily)' },
         days_of_week: {
           type: 'array',
           items: { type: ['string', 'number'] },
@@ -438,7 +438,7 @@ const TOOLS = [
         chore_name: { type: 'string', description: 'Name (or ID) of the chore to update' },
         name: { type: 'string', description: 'New name' },
         assigned_to: { type: 'array', items: { type: 'string' }, description: 'New assigned member names' },
-        frequency: { type: 'string', enum: ['daily', 'weekly', 'once'] },
+        frequency: { type: 'string', enum: ['daily', 'weekly', 'monthly', 'once'] },
         days_of_week: {
           type: 'array',
           items: { type: ['string', 'number'] },
@@ -742,7 +742,7 @@ async function handleTool(name, args) {
           if (periodCount >= chore.max_completions) {
             return {
               success: false,
-              error: `${member.name} has already completed "${chore.name}" ${periodCount}/${chore.max_completions} times this ${chore.frequency === 'daily' ? 'day' : 'week'}`,
+              error: `${member.name} has already completed "${chore.name}" ${periodCount}/${chore.max_completions} times this ${{ weekly: 'week', monthly: 'month' }[chore.frequency] || 'day'}`,
             };
           }
         } else if (!choreDayStatus(periodInput).due) {

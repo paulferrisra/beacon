@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { CalendarEvent, CalendarInfo, CalendarColorMember, resolveCalendarColor } from '../types';
 import { haFetch, hasToken, callBeaconAction, BeaconActionError } from '../api/ha-rest';
 import { HomeAssistantClient, toWsEventPayload } from '../api/homeassistant';
+import type { EventRef } from '../calendar/change-event';
 import { LoadedEventRange, mergeEventsForRange, recordLoadedRange } from '../utils/event-fetch-range';
 
 /**
@@ -16,6 +17,15 @@ export class CalendarNotSupportedError extends Error {
     super(`This calendar does not support event ${op === 'create' ? 'creation' : op === 'update' ? 'editing' : 'deletion'}.`);
     this.name = 'CalendarNotSupportedError';
   }
+}
+
+/**
+ * Fork: one day of a series has its own op, so a hub that hasn't been restarted
+ * since this was added refuses it. It would ignore the extra field and take the
+ * whole series.
+ */
+function oneDay(op: 'update' | 'delete', recurrenceId?: string) {
+  return recurrenceId ? { op: `${op}_one`, recurrence_id: recurrenceId } : { op };
 }
 
 function isNotSupported(err: unknown): boolean {
@@ -117,6 +127,7 @@ export function useCalendarEvents(
             description?: string;
             location?: string;
             recurrence_id?: string;
+            rrule?: string;
           }>;
 
           for (const ev of (result || [])) {
@@ -134,7 +145,10 @@ export function useCalendarEvents(
             // silently no-op'ing server-side.
             const realUid = ev.uid || ev.recurrence_id;
             allEvents.push({
-              id: realUid || `${cal.id}-${allEvents.length}`,
+              // Fork: one id per day of a series, or they'd be taken for the same event.
+              id: ev.uid && ev.recurrence_id ? `${ev.uid}|${ev.recurrence_id}` : realUid || `${cal.id}-${allEvents.length}`,
+              ...(ev.uid && ev.recurrence_id ? { uid: ev.uid, recurrenceId: ev.recurrence_id } : {}),
+              ...(ev.recurrence_id || ev.rrule ? { repeats: true } : {}),
               title: ev.summary,
               start: startStr,
               end: endStr,
@@ -228,7 +242,7 @@ export function useCalendarEvents(
    */
   const updateEvent = useCallback(async (
     calendarId: string,
-    uid: string,
+    { uid, recurrenceId }: EventRef,
     event: {
       summary?: string;
       start_date_time?: string;
@@ -236,15 +250,16 @@ export function useCalendarEvents(
       start_date?: string;
       end_date?: string;
       description?: string;
+      location?: string;
     }
   ) => {
     try {
       const client = getClient?.();
       if (client?.isConnected) {
-        await client.updateEvent(calendarId, uid, event);
+        await client.updateEvent(calendarId, uid, event, recurrenceId);
       } else {
         await callBeaconAction('/beacon-action/calendar-event', {
-          op: 'update',
+          ...oneDay('update', recurrenceId),
           entity_id: calendarId,
           uid,
           event: toWsEventPayload(event),
@@ -260,14 +275,14 @@ export function useCalendarEvents(
    * Delete an event. Same WS-only migration and not-supported handling as
    * updateEvent above — see that doc comment for the full explanation.
    */
-  const deleteEvent = useCallback(async (calendarId: string, uid: string) => {
+  const deleteEvent = useCallback(async (calendarId: string, { uid, recurrenceId }: EventRef) => {
     try {
       const client = getClient?.();
       if (client?.isConnected) {
-        await client.deleteEvent(calendarId, uid);
+        await client.deleteEvent(calendarId, uid, recurrenceId);
       } else {
         await callBeaconAction('/beacon-action/calendar-event', {
-          op: 'delete',
+          ...oneDay('delete', recurrenceId),
           entity_id: calendarId,
           uid,
         });

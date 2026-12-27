@@ -1,0 +1,20 @@
+/* Fork: drop-off and pick-up */
+.ride-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ride-leg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ride-leg-label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.ride-leg .form-select, .ride-leg .form-input { width: 100%; min-width: 0; min-height: 44px; }
+.ride-every { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.ride-every input { width: 20px; height: 20px; flex: none; }
+.rides-dialog { width: min(820px, 100%); }
+.ride-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ride-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px 20px; align-items: start;
+  padding: 14px 0 6px 14px; border-left: 4px solid transparent; border-top: 1px solid var(--border-subtle, var(--border));
+}
+.ride-row:first-child { border-top: 0; }
+.ride-row--open { border-left-color: #ebb983; }
+.ride-row-what { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ride-row-title { font-size: 17px; font-weight: 600; }
+.ride-row-when { font-size: 15px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ride-row-clash { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+@media (max-width: 640px) { .ride-row { grid-template-columns: minmax(0, 1fr); } }

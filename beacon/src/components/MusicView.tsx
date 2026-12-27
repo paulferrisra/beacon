@@ -8,10 +8,12 @@ import {
   Volume2,
   VolumeX,
   ChevronDown,
+  Radio,
 } from 'lucide-react';
 import { MediaPlayer } from '../types/music';
 import { useTranslation } from '../i18n';
 import { SpotifyPanel } from './SpotifyPanel';
+import { RADIO_STATIONS, stationByUrl, type RadioStation } from '../../lib/radio.cjs';
 import type { HomeControlSettings } from '../home-control/settings';
 
 interface MusicViewProps {
@@ -21,6 +23,8 @@ interface MusicViewProps {
   onSelectPlayer: (entityId: string) => void;
   /** Fork: saved Spotify playlists and speakers. */
   homeControl?: HomeControlSettings;
+  /** Fork: play a radio station on this speaker. */
+  onPlayStation?: (station: RadioStation, entityId: string) => void;
   onPlay: (entityId?: string) => void;
   onPause: (entityId?: string) => void;
   onNext: (entityId?: string) => void;
@@ -62,6 +66,7 @@ function PlayerView({
   selectedPlayerId,
   onSelectPlayer,
   homeControl,
+  onPlayStation,
   onPlay,
   onPause,
   onNext,
@@ -103,6 +108,12 @@ function PlayerView({
       ? player.entity_picture
       : `${haUrl}${player.entity_picture}`)
     : null;
+
+  // Fork: live radio has no tracks to skip and no length. The Spotify player can't play it,
+  // so it goes to the chosen speaker, or the first real one.
+  const station = stationByUrl(player?.media_content_id);
+  const canPlayRadio = (p: MediaPlayer | null) => !!p && p.entity_id !== homeControl?.spotifyPlayer;
+  const radioSpeaker = canPlayRadio(player) ? player : players.find(canPlayRadio) ?? null;
 
   const [showPlayerDropdown, setShowPlayerDropdown] = useState(false);
 
@@ -146,6 +157,26 @@ function PlayerView({
         </div>
       )}
 
+      {onPlayStation && radioSpeaker && (
+        <div className="music-radio" role="group" aria-label={t('music.radio')}>
+          {RADIO_STATIONS.map((s) => {
+            const on = players.find((p) => p.state === 'playing' && p.media_content_id === s.url);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={`spotify-chip ${on ? 'spotify-chip--active' : ''}`}
+                aria-pressed={!!on}
+                onClick={() => (on ? onPause(on.entity_id) : onPlayStation(s, radioSpeaker.entity_id))}
+              >
+                <Radio size={18} strokeWidth={1.75} aria-hidden="true" />
+                {s.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Album art */}
       <div className="music-art-container">
         {artSrc ? (
@@ -164,7 +195,7 @@ function PlayerView({
       {/* Track info */}
       <div className="music-track-info">
         <h2 className="music-track-title">
-          {player?.media_title || player?.app_name || t('music.nowPlaying')}
+          {station?.name || player?.media_title || player?.app_name || t('music.nowPlaying')}
         </h2>
         <p className="music-track-artist">
           {player?.media_artist || ''}
@@ -177,7 +208,7 @@ function PlayerView({
       </div>
 
       {/* Progress bar */}
-      <div className="music-progress">
+      {!station && <div className="music-progress">
         <span className="music-progress-time">{formatTime(position)}</span>
         <div className="music-progress-bar">
           <div
@@ -186,13 +217,14 @@ function PlayerView({
           />
         </div>
         <span className="music-progress-time">{formatTime(duration)}</span>
-      </div>
+      </div>}
 
       {/* Playback controls */}
       <div className="music-controls">
         <button
           type="button"
           className="music-control-btn"
+          disabled={!!station}
           onClick={() => onPrevious(player?.entity_id)}
           aria-label={t('music.previousTrack')}
         >
@@ -209,6 +241,7 @@ function PlayerView({
         <button
           type="button"
           className="music-control-btn"
+          disabled={!!station}
           onClick={() => onNext(player?.entity_id)}
           aria-label={t('music.nextTrack')}
         >

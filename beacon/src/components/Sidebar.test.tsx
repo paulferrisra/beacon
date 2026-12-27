@@ -35,7 +35,7 @@ describe('Sidebar hidden tabs', () => {
     const { desktop, mobile } = renderSidebar();
     expect(within(desktop).getByRole('button', { name: 'Music' })).toBeInTheDocument();
     expect(within(desktop).getByRole('button', { name: 'Photos' })).toBeInTheDocument();
-    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'People', 'Calendar', 'Music', 'More']);
+    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'People', 'Calendar', 'Lists', 'More']);
   });
 
   it('leaves hidden tabs out of the sidebar and keeps Settings', () => {
@@ -46,12 +46,12 @@ describe('Sidebar hidden tabs', () => {
   });
 
   it('gives a hidden tab\'s bottom-bar slot to the next tab and leaves it out of More', () => {
-    const { mobile } = renderSidebar(['music', 'photos']);
+    const { mobile } = renderSidebar(['grocery', 'photos']);
     expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'Power', 'People', 'Calendar', 'More']);
 
     fireEvent.click(within(mobile).getByRole('button', { name: 'More' }));
     const menu = mobile.querySelector('.mobile-more-menu') as HTMLElement;
-    expect(within(menu).queryByText('Music')).toBeNull();
+    expect(within(menu).queryByText('Lists')).toBeNull();
     expect(within(menu).queryByText('Photos')).toBeNull();
     expect(within(menu).getByText('Meals')).toBeInTheDocument();
     expect(within(menu).getByText('Settings')).toBeInTheDocument();

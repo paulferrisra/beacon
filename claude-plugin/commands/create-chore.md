@@ -9,7 +9,7 @@ arguments:
     description: Comma-separated family member names
     required: false
   - name: frequency
-    description: How often — daily, weekly, or once (default daily)
+    description: How often — daily, weekly, monthly, or once (default daily)
     required: false
   - name: days
     description: Comma-separated weekdays the chore runs on (e.g., "Mon, Wed, Fri"). Omit for every day

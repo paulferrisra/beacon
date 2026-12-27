@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BUNDLED_EMOJI, emojiTheFrameCantDraw, frameCanDraw } from './frame-emoji';
 import { AVATAR_CATEGORIES } from '../types/family';
 import { KID_AVATARS, KID_TASK_EMOJIS } from '../components/focus/kid-model';
+import { REWARD_EMOJIS } from '../rewards/model';
 
 describe('frameCanDraw', () => {
   it('accepts Emoji 5.0 and older', () => {
@@ -25,6 +26,7 @@ describe('emoji Beacon offers', () => {
       avatars: AVATAR_CATEGORIES.flatMap((c) => c.emojis),
       kidAvatars: KID_AVATARS,
       kidTasks: KID_TASK_EMOJIS,
+      rewards: REWARD_EMOJIS,
     };
     for (const [name, list] of Object.entries(lists)) {
       const bundled = name === 'kidTasks' ? BUNDLED_EMOJI : [];

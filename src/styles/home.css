@@ -380,8 +380,13 @@
 
 /* --- Dashboard card (sidebar width) --- */
 /* More room for the Home card than upstream's 300px sidebar: as wide as the weather card. */
-.dashboard.dashboard--default {
-  grid-template-columns: 1fr 490px;
+@media (min-width: 1101px) {
+  .dashboard.dashboard--default { grid-template-columns: 1fr 490px; }
+}
+/* Tablets: even halves. Phones keep the single column from dashboard.css. */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .dashboard.dashboard--default { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dashboard.dashboard--default .dash-topbar { flex-wrap: nowrap; }
 }
 
 .home-heating--readonly {
@@ -870,3 +875,6 @@
   .dashboard.dashboard--default .dash-topbar-weather { gap: 12px; padding-left: 18px; padding-right: 18px; }
   .dashboard.dashboard--default .dash-topbar-weather-rain { white-space: nowrap; }
 }
+.event-repeats-note { margin: 0; font-size: 15px; color: var(--text-primary); }
+.event-delete-which { justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
+.event-delete-which .btn--secondary { margin-left: auto; }

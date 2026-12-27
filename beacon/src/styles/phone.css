@@ -1,0 +1,105 @@
+/* Fork: phones. Loaded last, so these win over the screen-by-screen rules.
+   Nothing here applies above 768px wide: the kitchen frame never sees it. */
+@media (max-width: 768px) {
+  /* iPhone Safari counts 100vh as if its toolbar were hidden, which pushes the
+     bottom of every screen under the tab bar. dvh is the height you can see. */
+  .beacon,
+  .person-kiosk { height: 100dvh; }
+
+  /* Safari zooms the page in when a field smaller than 16px gets the focus. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  select,
+  textarea { font-size: 16px !important; }
+
+  /* A closed panel still cast its shadow along the right edge. */
+  .slide-panel:not(.slide-panel--open) { box-shadow: none; }
+
+  /* Sideways, the wall-tablet rule dropped the + button onto the tab bar. */
+  .beacon:not(.beacon--kiosk) {
+    --fab-bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
+  }
+
+  /* The + button sat on top of the open More menu. */
+  .beacon:has(.mobile-more-menu) .omni-add { display: none; }
+
+  /* ── Dashboard: one column, and the page itself scrolls ── */
+  .dashboard { grid-template-columns: minmax(0, 1fr); }
+  .dash-main,
+  .dash-sidebar,
+  .dash-topbar-region { min-width: 0; }
+  .dash-sidebar-stack {
+    height: auto;
+    overflow: visible;
+  }
+  .dash-main-stack { padding-bottom: 0; }
+  /* The whole day shows; no scroll box inside the scrolling page. */
+  .dashboard-events-scroll { max-height: none; overflow: visible; }
+  .dash-main-stack .dash-sidebar-stack-item--family-calendar { overflow: visible; }
+  .dashboard .dash-topbar-weather { gap: 8px; padding: 8px 14px; }
+  .dashboard .dash-topbar-weather-icon { font-size: 28px; }
+  .dashboard .dash-topbar-weather-temp { font-size: 28px; }
+  .dash-day-nav-btn { width: 36px; height: 36px; }
+  .home-dash-card .home-light-grid--compact { gap: 8px; }
+  .home-dash-card .home-light-grid--compact .home-light { gap: 6px; padding: 8px; }
+  .home-dash-card .home-light-grid--compact .home-light-name { font-size: 13px; }
+
+  /* ── Calendar: people in one row that slides, dates on their own line ── */
+  .filter-bar .people-bar { flex-wrap: nowrap; width: max-content; }
+  .filter-bar .people-chip { flex: none; }
+  .week-nav-label {
+    order: -1;
+    flex: 1 0 100%;
+    font-size: 17px;
+    text-align: left;
+  }
+
+  /* ── Meals ── */
+  .meals-view-header { flex-wrap: wrap; gap: 12px; }
+  .meals-view-nav button { min-width: 44px; min-height: 44px; }
+  .dinner-week-tools { gap: 8px; }
+  .dinner-week-tools .dinner-tool { flex: 1 1 auto; justify-content: center; padding: 0 10px; font-size: 15px; }
+  .dinner-picker-tools { flex-wrap: wrap; }
+  .dinner-picker-tools .dinner-picker-search { flex: 1 0 100%; }
+
+  /* ── Lists: the buttons go under the title ── */
+  .lists-board { padding: 16px 16px 24px; }
+  .lists-board-header { flex: none; flex-wrap: wrap; }
+  .lists-board-tools { flex-wrap: wrap; gap: 6px; }
+  .lists-board-tool { padding: 0 10px; font-size: 14px; white-space: nowrap; }
+
+  /* ── People: the picker two by two, so the day itself is in view ── */
+  .person-view { padding: 16px 16px 24px; }
+  .person-pick:not(.person-pick--board) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .person-pick-tile { min-height: 60px; gap: 10px; padding: 8px 10px 8px 8px; }
+  .person-pick-name { flex-direction: column; gap: 0; }
+  .person-pick-label { max-width: 100%; }
+  .person-pick-state { font-size: 13px; }
+
+  /* ── Recipe: its buttons slide along the top bar instead of running off it ── */
+  .cook-bar { gap: 8px; padding-right: 0; }
+  .cook-bar-back { flex: none; padding-right: 4px; }
+  .cook-bar-actions { min-width: 0; overflow-x: auto; padding: 4px 12px 4px 0; scrollbar-width: none; }
+  .cook-bar-actions::-webkit-scrollbar { display: none; }
+  .cook-bar-actions > * { flex: none; }
+
+  /* ── Timer ── */
+  .timer-sound-btn { min-height: 36px; padding: 0 12px; }
+
+  /* ── Settings: a wide control drops under its label ── */
+  .settings-row:has(.settings-segment) { flex-wrap: wrap; }
+}
+
+/* Phones held upright. */
+@media (max-width: 600px) {
+  /* Time and weather on one line, the date on its own, so long dates fit too. */
+  .dash-topbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .dash-topbar .dash-topbar-left { display: contents; }
+  .dash-topbar .dash-topbar-date-nav { grid-row: 2; grid-column: 1 / -1; }
+  .dash-topbar .dash-topbar-date { font-size: 15px; }
+  .dash-topbar .dash-topbar-weather { grid-row: 1; grid-column: 2; }
+}

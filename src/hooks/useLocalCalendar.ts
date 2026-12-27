@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { CalendarEvent, CalendarInfo } from '../types';
-import { loadData, loadDataSync, saveData } from '../api/beacon-store';
+import { loadData, loadDataSync } from '../api/beacon-store';
+import { useSaveEdits } from './useSaveEdits';
 
 /**
  * Built-in local calendar synced via beacon-store.
@@ -23,11 +24,15 @@ export function useLocalCalendar() {
     loadDataSync<CalendarEvent[]>(EVENTS_KEY, [])
   );
 
+  // Fork: persist edits, never just opening.
+  const eventsLoaded = useSaveEdits(EVENTS_KEY, events);
+
   /** Re-fetch events from server. */
   const refresh = useCallback(async () => {
     const serverEvents = await loadData<CalendarEvent[]>(EVENTS_KEY, []);
+    eventsLoaded(serverEvents);
     setEvents(serverEvents);
-  }, []);
+  }, [eventsLoaded]);
 
   // Fetch from server on mount
   useEffect(() => {
@@ -46,9 +51,6 @@ export function useLocalCalendar() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [refresh]);
-
-  // Persist on change
-  useEffect(() => { saveData(EVENTS_KEY, events); }, [events]);
 
   const getEventsInRange = useCallback((start: string, end: string): CalendarEvent[] => {
     const startDate = new Date(start);

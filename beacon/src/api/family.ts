@@ -14,6 +14,7 @@ import { loadData, loadDataSync, saveData } from './beacon-store';
 import { advanceStreak, choreDayKey, localDayKey } from './date-keys';
 import { applyPrivilegeDecision, publishChoreEvents } from './chore-bridge';
 import { choreDayStatus, coveringCompletions } from './chore-due';
+import { changeCompletions, readCompletions, readCompletionsSync } from './completion-sync';
 import {
   HANDOVERS_KEY,
   choresOnDay,
@@ -32,7 +33,6 @@ import {
 const STORAGE_KEYS = {
   members: 'beacon_family_members',
   chores: 'beacon_chores',
-  completions: 'beacon_completions',
   streaks: 'beacon_streaks',
   routines: 'beacon_routines',
   routine_completions: 'beacon_routine_completions',
@@ -187,13 +187,7 @@ export class FamilyStore {
     // Fork: people keep what they earned, so its value moves onto its completions first.
     const { value_cents } = chores.find((c) => c.id === id)!;
     const completions = await this.getCompletions();
-    if (completions.some((c) => c.chore_id === id)) {
-      await saveData(
-        STORAGE_KEYS.completions,
-        completions.map((c) => (c.chore_id === id ? { ...c, value_cents } : c)),
-        { awaitServer: true },
-      );
-    }
+    changeCompletions(completions.filter((c) => c.chore_id === id).map((c) => ({ op: 'add', entry: { ...c, value_cents } })));
     await saveData(STORAGE_KEYS.chores, filtered);
     return true;
   }
@@ -215,7 +209,7 @@ export class FamilyStore {
 
   /**
    * Pass a chore from one person ('' for nobody) to another for today, or for
-   * the week when it's weekly. A one-time chore moves for good.
+   * the week or month when it's weekly or monthly. A one-time chore moves for good.
    */
   async handOverChore(choreId: string, from: string, to: string, resetTime?: string | null): Promise<boolean> {
     const [chores, handovers] = await Promise.all([this.getChores(), this.getHandovers()]);
@@ -240,11 +234,11 @@ export class FamilyStore {
   // --- Completions ---
 
   async getCompletions(): Promise<ChoreCompletion[]> {
-    return loadData<ChoreCompletion[]>(STORAGE_KEYS.completions, []);
+    return readCompletions();
   }
 
   getCompletionsSync(): ChoreCompletion[] {
-    return loadDataSync<ChoreCompletion[]>(STORAGE_KEYS.completions, []);
+    return readCompletionsSync();
   }
 
   async getCompletionsToday(resetTime?: string | null): Promise<ChoreCompletion[]> {
@@ -291,7 +285,7 @@ export class FamilyStore {
       ...(by === 'guest' ? { by: 'guest' as const } : {}),
     };
     completions.push(completion);
-    await saveData(STORAGE_KEYS.completions, completions);
+    changeCompletions([{ op: 'add', entry: completion }]);
 
     // A guest check-off with no assignee is not a family member's chore.
     if (uncredited) return completion;
@@ -324,7 +318,7 @@ export class FamilyStore {
     if (covers.length === 0) return false;
     const progressBefore = memberProgress(memberId, chores, completions, today, null, resetTime, weekStartsOn);
     const remaining = completions.filter((entry) => !covers.includes(entry));
-    await saveData(STORAGE_KEYS.completions, remaining);
+    changeCompletions(covers.map((entry) => ({ op: 'remove', entry })));
     const progressAfter = memberProgress(memberId, chores, remaining, today, null, resetTime, weekStartsOn);
     void this.emitChoreChange({
       choreId,

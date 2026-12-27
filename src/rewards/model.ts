@@ -24,6 +24,15 @@ export interface Redemption {
   at: string;
 }
 
+/** Pictures for rewards: outings, activities, treats, things to buy, time together. */
+export const REWARD_EMOJIS = [
+  '🎁', '🎬', '🍿', '🎡', '🎢', '🎪', '🎭', '🦁', '🏰', '🏖️', '⛺', '🚂',
+  '🎨', '🎳', '🏊', '⛸️', '🛷', '⛷️', '⚽', '🚴', '🐴', '🎣', '🎤', '💃',
+  '🍦', '🍕', '🍔', '🍣', '🥞', '🍩', '🍫', '🍬',
+  '🛍️', '💰', '📚', '👟', '👗', '🎧', '🤖', '🎀',
+  '🎮', '📺', '📱', '🎲', '👫', '🌙', '💅', '🎉',
+];
+
 export const REWARDS_KEY = 'beacon_rewards';
 export const REDEMPTIONS_KEY = 'beacon_reward_redemptions';
 

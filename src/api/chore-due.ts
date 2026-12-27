@@ -86,3 +86,39 @@ export function coveringCompletions<T extends CompletionLike>(input: {
 }): T[] {
   return coveringCompletionsJs(input) as T[];
 }
+
+/** Fork: chores are shown, and celebrated, by how often they come round. */
+export type ChorePeriod = Exclude<Chore['frequency'], 'once'>;
+
+/** A one-time chore is made when it needs doing, so it belongs to today until it's done. */
+export function chorePeriod(chore: Pick<Chore, 'frequency'> | null | undefined): ChorePeriod {
+  const frequency = frequencyOf(chore);
+  return frequency === 'once' ? 'daily' : frequency;
+}
+
+/** One key per day, week or month, so each is celebrated once. */
+export function chorePeriodKey(period: ChorePeriod, choreDay: string, weekStartsOn?: unknown): string {
+  if (period === 'weekly') return choreWeekStart(choreDay, weekStartsOn);
+  if (period === 'monthly') return choreDay.slice(0, 7);
+  return choreDay;
+}
+
+/**
+ * Fork: whether a chore can still be done in the current day, week or month.
+ * A weekly chore set for Saturday is still to do on Monday, but one set for
+ * Monday and missed can't hold up the rest of the week.
+ */
+export function isLeftInPeriod(input: Parameters<typeof choreDayStatus>[0]): boolean {
+  const { chore, choreDay, weekStartsOn } = input;
+  const period = chorePeriod(chore as Chore);
+  if (period === 'daily') return choreDayStatus(input).due;
+  if (coveringCompletions(input).length > 0) return false;
+  const key = chorePeriodKey(period, choreDay, weekStartsOn);
+  const day = new Date(`${choreDay}T00:00:00Z`);
+  for (;;) {
+    const iso = day.toISOString().slice(0, 10);
+    if (chorePeriodKey(period, iso, weekStartsOn) !== key) return false;
+    if (isScheduledOn(chore, iso)) return true;
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+}

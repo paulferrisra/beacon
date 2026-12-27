@@ -33,6 +33,9 @@ const crypto = require('crypto');
 const { importRecipeFromUrl, storeRecipeImage } = require('./lib/recipe-import.cjs');
 const { saveSharedRecipe, removeSharedRecipe } = require('./lib/recipe-store.cjs');
 const { peopleToday } = require('./lib/people-today.cjs');
+const { createRideReminders } = require('./lib/ride-reminders.cjs');
+const { calendarCommand } = require('./lib/calendar-command.cjs');
+const { createWillys, WillysError } = require('./lib/willys.cjs');
 const { createTravelTime } = require('./lib/travel-time.cjs');
 const { createEmailImport, watchImapEvents } = require('./lib/email-import.cjs');
 const {
@@ -61,6 +64,7 @@ const {
 const { saveKidPhoto, readKidPhoto, deleteKidPhoto } = require('./lib/kid-photos.cjs');
 const { saveBackgroundImage, readBackgroundImage, deleteBackgroundImage } = require('./lib/background-image.cjs');
 const { handleVerifyPin } = require('./lib/verify-pin.cjs');
+const { CHANGES_PATH: COMPLETION_CHANGES_PATH, handleCompletionChanges, inTurn: completionsInTurn } = require('./lib/completion-changes.cjs');
 const {
   credentialRequired,
   clientIp,
@@ -761,6 +765,7 @@ function haWsCommand(command, timeoutMs = 10000) {
 /**
  * POST /beacon-action/calendar-event
  * Body: { op: 'create'|'update'|'delete', entity_id, uid?, event? }
+ * Fork: 'update_one' and 'delete_one' take a recurrence_id too, for one day of a series.
  * Bridges calendar event create/update/delete to HA's WS-only commands
  * (calendar/event/create, calendar/event/update, calendar/event/delete)
  * since those are no longer exposed as REST-callable services in current
@@ -775,33 +780,12 @@ function handleCalendarEventAction(req, res) {
 
   collectBody(req).then(async (bodyBuf) => {
     try {
-      const { op, entity_id, uid, event } = JSON.parse((bodyBuf || '{}').toString('utf8'));
-      if (!op || !entity_id) {
+      const { command, error } = calendarCommand(JSON.parse((bodyBuf || '{}').toString('utf8')));
+      if (error) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Missing op or entity_id' }));
+        res.end(JSON.stringify({ error }));
         return;
       }
-      if (op !== 'create' && op !== 'update' && op !== 'delete') {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'op must be "create", "update", or "delete"' }));
-        return;
-      }
-      if ((op === 'update' || op === 'delete') && !uid) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Missing uid for update/delete' }));
-        return;
-      }
-      if ((op === 'create' || op === 'update') && (!event || typeof event !== 'object')) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: `Missing event payload for ${op}` }));
-        return;
-      }
-
-      const command = op === 'create'
-        ? { type: 'calendar/event/create', entity_id, event }
-        : op === 'update'
-        ? { type: 'calendar/event/update', entity_id, uid, event }
-        : { type: 'calendar/event/delete', entity_id, uid };
 
       const result = await haWsCommand(command);
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1033,7 +1017,8 @@ async function handleDataApi(req, res) {
         await atomicWriteJson(filePath, merged);
       } else {
         // Temp file plus rename, so a GET never reads a half-written JSON file.
-        await atomicWriteJson(filePath, parsed);
+        const write = () => atomicWriteJson(filePath, parsed);
+        await (key === 'beacon_completions' ? completionsInTurn(write) : write());
       }
       if (key === 'beacon-settings') {
         let parsed = null;
@@ -1330,6 +1315,29 @@ const travelTime = createTravelTime({ haRequest: (method, apiPath, body) => haRe
   if (!r || r.status >= 400) throw new Error(`Home Assistant ${r ? r.status : 'error'}`);
   return r.data;
 }) });
+// Fork: Willys. The login sits in a subfolder, which /beacon-data can't name.
+// BEACON_WILLYS_URL points at scripts/fake-willys.cjs when developing outside Sweden.
+const willys = createWillys({ file: path.join(DATA_DIR, 'fork-private', 'willys.json'), base: process.env.BEACON_WILLYS_URL || undefined });
+
+async function willysAction(body) {
+  switch (body?.op) {
+    case 'login': return willys.saveLogin(body.username, body.password);
+    case 'forget': await willys.forget(); return { ok: true };
+    case 'search': return { products: await willys.search(body.q) };
+    case 'basket': return willys.fillBasket(body.items);
+    case 'orders': return willys.orders(body.known);
+    default: throw new WillysError('bad_request');
+  }
+}
+
+// Fork: drop-off and pick-up reminders.
+const rideReminders = createRideReminders({
+  readJson: (name) => readStoredJson(name),
+  writeJson: (name, value) => atomicWriteJson(path.join(DATA_DIR, name), value),
+  haRequest: (method, apiPath, body) => haData(method, apiPath, body),
+  timeZone: () => readHaTimeZone(),
+  driveMinutes: async (place) => (await travelTime.lookup(place)).minutes,
+});
 /** First local media folder Home Assistant offers, for AI Task attachments. */
 async function localMediaFolder() {
   const find = (node, depth) => {
@@ -1964,6 +1972,40 @@ function handleRequest(req, res) {
     return;
   }
 
+  // Fork: Willys – sign in, search, fill the basket, past orders.
+  if (pathname === '/beacon-action/willys') {
+    const failed = (err) => {
+      if (res.headersSent) return;
+      const code = err instanceof WillysError ? err.code : 'failed';
+      json(res, code === 'bad_request' ? 400 : 502, { error: code, code });
+    };
+    if (req.method === 'GET') { willys.status().then((status) => json(res, 200, status)).catch(failed); return; }
+    if (req.method !== 'POST') { json(res, 405, { error: 'Method not allowed' }); return; }
+    collectBody(req).then(async (buf) => {
+      let body;
+      try { body = JSON.parse((buf || '{}').toString('utf8')); } catch { throw new WillysError('bad_request'); }
+      json(res, 200, await willysAction(body));
+    }).catch(failed);
+    return;
+  }
+
+  // Fork: phones that can get drop-off and pick-up reminders, and a test message.
+  if (pathname === '/beacon-action/ride-phones') {
+    if (req.method === 'GET') {
+      rideReminders.phones()
+        .then((phones) => json(res, 200, { phones }))
+        .catch(() => { if (!res.headersSent) json(res, 502, { error: 'phones_failed' }); });
+      return;
+    }
+    if (req.method !== 'POST') { json(res, 405, { error: 'Method not allowed' }); return; }
+    collectBody(req).then(async (buf) => {
+      let body;
+      try { body = JSON.parse((buf || '{}').toString('utf8')); } catch { json(res, 400, { error: 'bad_json' }); return; }
+      json(res, 200, { ok: await rideReminders.test(body?.phone) });
+    }).catch(() => { if (!res.headersSent) json(res, 502, { error: 'phones_failed' }); });
+    return;
+  }
+
   if (pathname === '/beacon-action/email-imports') {
     if (req.method === 'GET') {
       emailImport.recent()
@@ -1995,6 +2037,13 @@ function handleRequest(req, res) {
     handleRecipeHttp(req, res, { pathname, dataDir: DATA_DIR, collectBody }).catch(() => {
       if (!res.headersSent) json(res, 500, { error: 'recipe_failed' });
     });
+    return;
+  }
+
+  // Fork: chore ticks, one change at a time.
+  if (pathname === COMPLETION_CHANGES_PATH) {
+    if (!requireSession(req, res)) return;
+    void handleCompletionChanges(req, res, { dataDir: DATA_DIR, collectBody });
     return;
   }
 
@@ -2241,6 +2290,16 @@ const privilegeBoot = setTimeout(() => {
 const privilegeTimer = setInterval(() => {
   privilegeTick().catch((err) => console.warn(`[beacon] privilege sync failed: ${err.message}`));
 }, 30_000);
+  // Fork: drop-off and pick-up reminders, one look a minute, never two at once.
+  let ridesBusy = false;
+  const rideTimer = setInterval(() => {
+    if (ridesBusy) return;
+    ridesBusy = true;
+    rideReminders.tick()
+      .catch((err) => console.warn(`[beacon] lift reminders failed: ${err.message}`))
+      .finally(() => { ridesBusy = false; });
+  }, 60_000);
+  rideTimer.unref?.();
   privilegeBoot.unref?.();
   privilegeTimer.unref?.();
   // Fork: forwarded emails arrive through HA's IMAP integration.

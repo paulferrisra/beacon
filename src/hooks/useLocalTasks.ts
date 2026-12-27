@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
-import { loadData, loadDataSync, saveData } from '../api/beacon-store';
+import { loadData, loadDataSync } from '../api/beacon-store';
+import { useSaveEdits } from './useSaveEdits';
 
 /**
  * Built-in local task/todo list synced via beacon-store.
@@ -38,15 +39,21 @@ export function useLocalTasks() {
     loadDataSync<LocalTask[]>(STORAGE_KEY, [])
   );
 
+  // Fork: persist edits, never just opening.
+  const listsLoaded = useSaveEdits(LISTS_KEY, lists);
+  const tasksLoaded = useSaveEdits(STORAGE_KEY, tasks);
+
   /** Re-fetch tasks and lists from server. */
   const refresh = useCallback(async () => {
     const [serverLists, serverTasks] = await Promise.all([
       loadData<LocalTaskList[]>(LISTS_KEY, DEFAULT_LISTS),
       loadData<LocalTask[]>(STORAGE_KEY, []),
     ]);
+    listsLoaded(serverLists);
+    tasksLoaded(serverTasks);
     setLists(serverLists);
     setTasks(serverTasks);
-  }, []);
+  }, [listsLoaded, tasksLoaded]);
 
   // Fetch from server on mount
   useEffect(() => {
@@ -65,10 +72,6 @@ export function useLocalTasks() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [refresh]);
-
-  // Persist on change
-  useEffect(() => { saveData(LISTS_KEY, lists); }, [lists]);
-  useEffect(() => { saveData(STORAGE_KEY, tasks); }, [tasks]);
 
   const getTasksForList = useCallback((listId: string) => {
     return tasks.filter(t => t.listId === listId);

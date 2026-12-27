@@ -2,19 +2,19 @@ import { useState, useCallback, useMemo, useEffect, useRef, useSyncExternalStore
 import { FamilyStore } from '../api/family';
 import { getChoreResetTime, subscribeChoreResetTime } from '../api/chore-reset-time';
 import { getChoreWeekStart, subscribeChoreWeekStart } from '../api/chore-week-start';
-import { choreDayStatus, coveringCompletions, isOnChart, isScheduledOn, normalizeDaysOfWeek } from '../api/chore-due';
+import { choreDayStatus, chorePeriod, chorePeriodKey, coveringCompletions, isLeftInPeriod, isOnChart, isScheduledOn, normalizeDaysOfWeek, type ChorePeriod } from '../api/chore-due';
 import { choreDayKey } from '../api/date-keys';
 import { activeHandovers, choresOnDay, type ChoreHandover } from '../api/chore-handover';
 import { useTickingNow } from './useLocalCalendarDay';
 import { Chore, ChoreCompletion, Streak, MemberEarnings, UNCREDITED_MEMBER_ID } from '../types/family';
 
-/** Fork: fired when a tick finishes everything a person has today. */
+/** Fork: fired when a tick finishes a person's chores for the day, the week or the month. */
 export const ALL_DONE_EVENT = 'beacon:all-done';
-export interface AllDoneDetail { memberId: string; day: string }
+export interface AllDoneDetail { memberId: string; period: ChorePeriod; key: string }
 
-function announceAllDone(memberId: string, day: string): void {
+function announceAllDone(detail: AllDoneDetail): void {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<AllDoneDetail>(ALL_DONE_EVENT, { detail: { memberId, day } }));
+  window.dispatchEvent(new CustomEvent<AllDoneDetail>(ALL_DONE_EVENT, { detail }));
 }
 
 /**
@@ -128,19 +128,23 @@ export function useChores() {
     async (choreId: string, memberId: string, by?: 'guest') => {
       await store.completeChore(choreId, memberId, undefined, resetTime, by);
       announceChange();
-      // Fork: read back here (not via refresh) so "all done for today" is
+      // Fork: read back here (not via refresh) so "all done" is
       // judged on the fresh data, then tell the celebration host.
       const [c, all, st, h] = await Promise.all([store.getChores(), store.getCompletions(), store.getStreaks(), store.getHandovers()]);
       setStoredChores(c);
       setHandovers(h);
       setCompletions(all);
       setStreaks(st);
-      const state = (chore: Chore) => choreDayStatus({
+      // Daily, weekly and monthly chores are celebrated on their own, so a
+      // weekly one never holds up the day. One-time chores count as today's.
+      const current = choresOnDay(c, h, today, weekStartsOn);
+      const period = chorePeriod(current.find((chore) => chore.id === choreId));
+      const mine = current.filter((chore) => chore.assigned_to.includes(memberId) && chorePeriod(chore) === period);
+      const left = mine.some((chore) => isLeftInPeriod({
         chore, choreDay: today, completions: all, memberId, timeZone: null, resetTime, weekStartsOn,
-      }).state;
-      const mine = choresOnDay(c, h, today, weekStartsOn).filter((chore) => chore.assigned_to.includes(memberId) && isOnChart(state(chore)));
-      if (mine.length > 0 && mine.every((chore) => state(chore) === 'done')) {
-        announceAllDone(memberId, today);
+      }));
+      if (!left && mine.some((chore) => chore.id === choreId)) {
+        announceAllDone({ memberId, period, key: chorePeriodKey(period, today, weekStartsOn) });
       }
     },
     [store, resetTime, today, weekStartsOn, announceChange]
@@ -234,15 +238,16 @@ export function useChores() {
     [chores, statusFor]
   );
 
+  /** Fork: how the day is going. Only today's chores count, unless there are none. */
   const getMemberProgress = useCallback(
     (memberId: string): { completed: number; total: number } => {
-      const memberChores = chores.filter((chore) => (
-        chore.assigned_to.includes(memberId) && isOnChart(statusFor(chore, memberId).state)
-      ));
-      const completed = memberChores.filter((chore) => statusFor(chore, memberId).state === 'done').length;
-      return { completed, total: memberChores.length };
+      const mine = getChoresForMember(memberId);
+      const todays = mine.filter((chore) => chorePeriod(chore) === 'daily');
+      const counted = todays.length > 0 ? todays : mine;
+      const completed = counted.filter((chore) => statusFor(chore, memberId).state === 'done').length;
+      return { completed, total: counted.length };
     },
-    [chores, statusFor]
+    [getChoresForMember, statusFor]
   );
 
   const chartChores = useMemo(() => chores.filter((chore) => {

@@ -9,7 +9,9 @@ import {
   next as apiNext,
   previous as apiPrevious,
   setVolume as apiSetVolume,
+  playStation as apiPlayStation,
 } from '../api/music';
+import type { RadioStation } from '../../lib/radio.cjs';
 import { showToast } from '../ui/toast';
 
 interface UseMusicReturn {
@@ -22,6 +24,8 @@ interface UseMusicReturn {
   next: (entityId?: string) => Promise<void>;
   previous: (entityId?: string) => Promise<void>;
   setVolume: (level: number, entityId?: string) => Promise<void>;
+  /** Fork: play a radio station on this speaker. */
+  playStation: (station: RadioStation, entityId: string) => Promise<void>;
   selectedPlayerId: string | null;
   selectPlayer: (entityId: string) => void;
 }
@@ -255,6 +259,15 @@ export function useMusic(
     [control],
   );
 
+  const playStation = useCallback((station: RadioStation, entityId: string) => {
+    sessionPickRef.current = true;
+    setHeldId(null);
+    setSelectedPlayerId(entityId);
+    return control(entityId, (client, id) => apiPlayStation(client, id, station), {
+      state: 'playing', media_content_id: station.url, media_title: station.name, media_artist: undefined, media_album_name: undefined, entity_picture: undefined,
+    });
+  }, [control]);
+
   const selectPlayer = useCallback((entityId: string) => {
     sessionPickRef.current = true;
     setHeldId(null);
@@ -270,6 +283,7 @@ export function useMusic(
     next,
     previous,
     setVolume,
+    playStation,
     selectedPlayerId,
     selectPlayer,
   };

@@ -24,6 +24,15 @@ export interface CalendarEvent {
    * isn't a real event uid the service will recognize.
    */
   hasStableId?: boolean;
+  /**
+   * Fork: the calendar's own uid, when `id` isn't it. Every day of a repeating
+   * series shares a uid, so `id` adds `recurrenceId` to tell them apart.
+   */
+  uid?: string;
+  /** Fork: which day of a repeating series this is. */
+  recurrenceId?: string;
+  /** Fork: part of a repeating series. */
+  repeats?: boolean;
 }
 
 export interface CalendarInfo {

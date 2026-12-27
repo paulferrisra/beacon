@@ -11,6 +11,8 @@ import { localDayKey } from '../api/date-keys';
 import { countdownBars, type CountdownBar } from '../countdowns/model';
 import { useCountdowns } from '../countdowns/useCountdowns';
 import { useTranslation } from '../i18n';
+import { RidesBanner } from '../rides/RidesBanner';
+import type { CalendarEvent } from '../types';
 import type { FamilyMember } from '../types/family';
 
 interface EmailImport {
@@ -183,7 +185,13 @@ function EmailImports() {
   );
 }
 
-export function DashboardBanners({ members }: { members: FamilyMember[] }) {
+export function DashboardBanners({ members, events = [], timeFormat = '24h', rides = false }: {
+  members: FamilyMember[];
+  events?: CalendarEvent[];
+  timeFormat?: string;
+  /** Show the drop-off and pick-up line. Off for guests. */
+  rides?: boolean;
+}) {
   const countdowns = useCountdowns();
   const today = localDayKey(new Date());
   const bars = countdownBars(countdowns, members, today);
@@ -194,6 +202,7 @@ export function DashboardBanners({ members }: { members: FamilyMember[] }) {
           {bars.map((bar) => <CountdownRow key={bar.id} bar={bar} />)}
         </ul>
       )}
+      {rides && <RidesBanner events={events} members={members} timeFormat={timeFormat} />}
       <EmailImports />
     </div>
   );

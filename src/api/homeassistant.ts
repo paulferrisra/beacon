@@ -9,6 +9,7 @@ type MessageHandler = (message: HAMessage) => void;
  * HA's WS calendar event commands expect (dtstart, dtend, summary, description,
  * location, rrule — see homeassistant/components/calendar/const.py EVENT_START
  * = "dtstart", EVENT_END = "dtend"). Only forwards fields that are present.
+ * Home Assistant sends null for an empty description but refuses it back.
  */
 export function toWsEventPayload(event: {
   summary?: string;
@@ -21,10 +22,10 @@ export function toWsEventPayload(event: {
   rrule?: string;
 }): Record<string, string> {
   const payload: Record<string, string> = {};
-  if (event.summary !== undefined) payload.summary = event.summary;
-  if (event.description !== undefined) payload.description = event.description;
-  if (event.location !== undefined) payload.location = event.location;
-  if (event.rrule !== undefined) payload.rrule = event.rrule;
+  if (event.summary != null) payload.summary = event.summary;
+  if (event.description != null) payload.description = event.description;
+  if (event.location != null) payload.location = event.location;
+  if (event.rrule != null) payload.rrule = event.rrule;
   const dtstart = event.start_date_time ?? event.start_date;
   const dtend = event.end_date_time ?? event.end_date;
   if (dtstart !== undefined) payload.dtstart = dtstart;
@@ -281,11 +282,13 @@ export class HomeAssistantClient {
     start_date?: string;
     end_date?: string;
     description?: string;
-  }): Promise<void> {
+    location?: string;
+  }, recurrenceId?: string): Promise<void> {
     await this.sendMessage({
       type: 'calendar/event/update',
       entity_id: calendarId,
       uid,
+      ...(recurrenceId ? { recurrence_id: recurrenceId } : {}),
       event: toWsEventPayload(event),
     });
   }
@@ -295,11 +298,12 @@ export class HomeAssistantClient {
    * service) to the WS-only `calendar/event/delete` command — see note on
    * updateEvent above.
    */
-  async deleteEvent(calendarId: string, uid: string): Promise<void> {
+  async deleteEvent(calendarId: string, uid: string, recurrenceId?: string): Promise<void> {
     await this.sendMessage({
       type: 'calendar/event/delete',
       entity_id: calendarId,
       uid,
+      ...(recurrenceId ? { recurrence_id: recurrenceId } : {}),
     });
   }
 

@@ -95,10 +95,15 @@ button.person-pick-tile { cursor: pointer; }
 .person-day { display: flex; flex-direction: column; }
 .person-day-label { margin: 10px 0 2px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
 
-.person-chores-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .person-chores-count { font-size: 15px; font-weight: 600; color: var(--text-secondary); }
 .person-progress { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
 .person-progress span { display: block; height: 100%; border-radius: inherit; background: var(--person-color); transition: width 0.3s ease; }
+/* Today, This week, This month. */
+.chore-group { display: flex; flex-direction: column; gap: 8px; }
+.chore-group + .chore-group { margin-top: 10px; }
+.chore-group-head { display: flex; align-items: center; gap: 10px; }
+.chore-group-head .person-progress { flex: 1; min-width: 24px; }
+.chore-group-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); white-space: nowrap; }
 .person-chore-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .person-chore {
   width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 12px;
@@ -236,8 +241,6 @@ button.person-pick-tile { cursor: pointer; }
 /* The grey dot says it; the name needs the room. */
 .person-pick--board .person-pick-tile--unknown .person-pick-state { display: none; }
 .everyone-reward .reward-card { grid-template-areas: "emoji name name" "emoji bar bar" "emoji progress get"; }
-.everyone-progress { display: flex; align-items: center; gap: 10px; }
-.everyone-progress .person-progress { flex: 1; }
 .everyone-col .person-chore-list { margin: 0; }
 .everyone-col .person-chore { gap: 8px; padding: 8px 10px; }
 .everyone-col .person-chore-icon { width: 30px; font-size: 24px; }

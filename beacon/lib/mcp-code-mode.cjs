@@ -226,7 +226,7 @@ const SDK_CATALOG = [
       properties: {
         name: { type: 'string' },
         assigned_to: { type: 'array', items: { type: 'string' } },
-        frequency: { type: 'string', enum: ['daily', 'weekly', 'once'] },
+        frequency: { type: 'string', enum: ['daily', 'weekly', 'monthly', 'once'] },
         days_of_week: { type: 'array', items: { type: ['string', 'number'] } },
         max_completions: { type: 'number' },
         value_cents: { type: 'number' },
@@ -248,7 +248,7 @@ const SDK_CATALOG = [
         chore_name: { type: 'string' },
         name: { type: 'string' },
         assigned_to: { type: 'array', items: { type: 'string' } },
-        frequency: { type: 'string', enum: ['daily', 'weekly', 'once'] },
+        frequency: { type: 'string', enum: ['daily', 'weekly', 'monthly', 'once'] },
         days_of_week: { type: 'array', items: { type: ['string', 'number'] } },
         max_completions: { type: 'number' },
         value_cents: { type: 'number' },

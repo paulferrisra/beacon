@@ -32,17 +32,17 @@ describe('isTabHidden', () => {
 });
 
 describe('splitMobileTabs', () => {
-  it('matches the original bar when nothing is hidden', () => {
+  it('puts Lists in the bar and Music under More when nothing is hidden', () => {
     const { bar, more } = splitMobileTabs([...HIDEABLE_TABS]);
-    expect(bar).toEqual(['dashboard', 'people', 'calendar', 'music']);
-    expect(more).toEqual(['home', 'chores', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'photos', 'timer', 'weather']);
+    expect(bar).toEqual(['dashboard', 'people', 'calendar', 'grocery']);
+    expect(more).toEqual(['home', 'chores', 'meals', 'recipes', 'tasks', 'leaderboard', 'music', 'photos', 'timer', 'weather']);
   });
 
   it('gives a hidden tab\'s slot to the next shown tab', () => {
-    const visible = HIDEABLE_TABS.filter((id) => id !== 'music' && id !== 'photos');
+    const visible = HIDEABLE_TABS.filter((id) => id !== 'grocery' && id !== 'photos');
     const { bar, more } = splitMobileTabs(visible);
     expect(bar).toEqual(['dashboard', 'people', 'home', 'calendar']);
-    expect(more).toEqual(['chores', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'timer', 'weather']);
+    expect(more).toEqual(['chores', 'meals', 'recipes', 'tasks', 'leaderboard', 'music', 'timer', 'weather']);
   });
 
   it('leaves More empty when four or fewer tabs are shown', () => {

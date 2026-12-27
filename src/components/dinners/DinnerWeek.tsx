@@ -11,14 +11,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Clock, Plus, Shuffle, ShoppingCart, Sparkles, X } from 'lucide-react';
-import { addIngredientsToGroceryList } from '../../api/grocery-write';
+import { addIngredientsToGroceryList, appendToList, openListItems } from '../../api/grocery-write';
 import { useTranslation } from '../../i18n';
-import { formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/model';
+import { formatMinutes, type CookbookRecipe } from '../../recipes/model';
 import { useCookbook } from '../../recipes/useCookbook';
+import { dinnerNeeds, missingFrom } from '../../shopping/draft';
+import { dinnersToShop } from '../../shopping/dinners';
+import { listText } from '../../shopping/parse';
+import { currentStore, readShopping, updateShopping } from '../../shopping/store';
 import type { BeaconRecipe, MealPlanEntry, MealType } from '../../types/meals';
 import { CookView } from '../recipes/CookView';
 import { recipeThumbUrl } from '../recipes/image';
-import { allChoices, dayNumber, dishesOf, expandDinners, extrasOf, recentDinners, type DinnerChoice, type Dish } from './choices';
+import { allChoices, dayNumber, expandDinners, extrasOf, recentDinners, type DinnerChoice, type Dish } from './choices';
 import { DinnerPicker } from './DinnerPicker';
 import { suggestionText, withText } from './reason';
 import { daysSinceLast, suggestFor, suggestWeek } from './suggest';
@@ -284,30 +288,37 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
     for (const [date, day] of fillable) pick(date, day.suggestion.choice);
   };
 
-  // Phase 3: everything the rest of this week's planned recipes need.
+  // Phase 3: everything the rest of this week's planned recipes need, added up
+  // across recipes, less what the list already has.
   const shopWeek = async () => {
-    const lines: string[] = [];
-    const seen = new Set<string>();
-    let dinners = 0;
-    for (const date of dates) {
-      if (date < today) continue;
-      const entry = dinnerOn(date);
-      if (!entry) continue;
-      let counted = false;
-      for (const d of dishesOf(entry)) {
-        const choice = d.recipe_id ? choices.find((c) => c.id === d.recipe_id) : undefined;
-        const wanted = (choice?.ingredients ?? []).filter((line) => line.trim() && !isHeading(line));
-        if (wanted.length === 0) continue;
-        if (!counted) { dinners += 1; counted = true; }
-        for (const line of wanted) {
-          const key = line.trim().toLowerCase();
-          if (!seen.has(key)) { seen.add(key); lines.push(line.trim()); }
-        }
+    const dinners = dinnersToShop(entries.filter((entry) => dates.includes(entry.date) && entry.date >= today), choices);
+    const needs = dinnerNeeds(dinners);
+    if (needs.length === 0) { setShopNote(t('dinners.shopNone')); return; }
+    try {
+      const shopped = currentStore(await readShopping(), today).shoppedDays;
+      const others = entries.filter((entry) => shopped.includes(entry.date) && !dates.includes(entry.date));
+      const missing = missingFrom(
+        needs,
+        (await openListItems(groceryListId)).map((item) => item.summary),
+        dinnerNeeds(dinnersToShop(others, choices)),
+      );
+      await appendToList(groceryListId, missing.map(listText));
+      if (missing.length > 0) {
+        await updateShopping((stored) => {
+          const store = currentStore(stored, today);
+          return {
+            ...store,
+            fromDinners: { ...store.fromDinners, ...Object.fromEntries(missing.map((line) => [line.key, today])) },
+            shoppedDays: [...new Set([...store.shoppedDays, ...dinners.map((dinner) => dinner.date)])],
+          };
+        });
       }
+      setShopNote(missing.length === 0
+        ? t('dinners.shopAlready')
+        : t('dinners.shopped', { count: missing.length, n: new Set(dinners.map((d) => d.date)).size }));
+    } catch {
+      setShopNote(t('dinners.shopFailed'));
     }
-    if (lines.length === 0) { setShopNote(t('dinners.shopNone')); return; }
-    const count = await addIngredientsToGroceryList(lines, groceryListId).catch(() => 0);
-    setShopNote(count === 0 ? t('dinners.shopAlready') : t('dinners.shopped', { count, n: dinners }));
   };
 
   return (

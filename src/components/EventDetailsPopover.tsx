@@ -2,6 +2,10 @@ import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { format, parseISO } from 'date-fns';
 import { CalendarEvent, getFullColor } from '../types';
+import type { FamilyMember } from '../types/family';
+import { rideKids, ridesFor } from '../../lib/rides.cjs';
+import { ridesLine } from '../rides/RidePicker';
+import { useRides } from '../rides/useRides';
 import { useTranslation } from '../i18n';
 
 interface EventDetailsPopoverProps {
@@ -10,6 +14,8 @@ interface EventDetailsPopoverProps {
   onClose: () => void;
   /** Omitted when the viewer cannot edit, which hides the edit control. */
   onEdit?: () => void;
+  /** Fork: for who's doing drop-off and pick-up. */
+  members?: FamilyMember[];
 }
 
 const POPOVER_WIDTH = 320;
@@ -23,8 +29,10 @@ const RECURRENCE_LABEL_KEYS = {
   monthly: 'eventModal.repeatMonthly',
 } as const;
 
-export function EventDetailsPopover({ event, anchor, onClose, onEdit }: EventDetailsPopoverProps) {
+export function EventDetailsPopover({ event, anchor, onClose, onEdit, members = [] }: EventDetailsPopoverProps) {
   const { t, dateLocale } = useTranslation();
+  const rides = useRides();
+  const lifts = rideKids(event, members).length > 0 ? ridesLine(ridesFor(event, rides, members), members, t) : '';
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number }>(() => computePosition(anchor, ESTIMATED_HEIGHT));
 
@@ -105,6 +113,7 @@ export function EventDetailsPopover({ event, anchor, onClose, onEdit }: EventDet
             />
             <span>{event.calendarName}</span>
           </div>
+          {lifts && <div className="event-details-popover-lifts">{lifts}</div>}
           {event.recurrence && event.recurrence !== 'none' && (
             <div className="event-details-popover-recurrence">
               {t('eventDetails.repeats', { frequency: t(RECURRENCE_LABEL_KEYS[event.recurrence]) })}

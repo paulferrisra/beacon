@@ -16,7 +16,7 @@ interface ChoreTicksProps {
   draggingId?: string;
 }
 
-/** Fork: one person's chores for today as big tap-to-tick rows. */
+/** Fork: one person's chores as big tap-to-tick rows. */
 export function ChoreTicks({ chores, memberId, members, api, currencySymbol, guestActive = false, onDragStart, draggingId }: ChoreTicksProps) {
   const { t } = useTranslation();
   return (

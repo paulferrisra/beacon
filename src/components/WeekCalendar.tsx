@@ -13,6 +13,7 @@ import {
 import { CalendarEvent, type CalendarLayout } from '../types';
 import { computeOverlapLayout, type OverlapLayout } from '../utils/overlap-layout';
 import { EventBlock } from './EventBlock';
+import type { FamilyMember } from '../types/family';
 import { EventDetailsPopover } from './EventDetailsPopover';
 import { CalendarViewSwitcher } from './CalendarViewSwitcher';
 import { useWeatherForecast } from '../hooks/useWeatherForecast';
@@ -22,6 +23,8 @@ import { useTranslation } from '../i18n';
 
 interface WeekCalendarProps {
   events: CalendarEvent[];
+  /** Fork: for who's doing drop-off and pick-up. */
+  members?: FamilyMember[];
   hiddenCalendars: Set<string>;
   onEventClick: (event: CalendarEvent) => void;
   onSlotClick: (date: string, hour: number) => void;
@@ -77,7 +80,7 @@ interface MultiDaySpan {
   lane: number;
 }
 
-export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClick, onEventReschedule, allowCreate = true, allowEdit = true, onVisibleWeekChange, weekStartsOn, calendarLayout = 'week', onCalendarLayoutChange }: WeekCalendarProps) {
+export function WeekCalendar({ events, members, hiddenCalendars, onEventClick, onSlotClick, onEventReschedule, allowCreate = true, allowEdit = true, onVisibleWeekChange, weekStartsOn, calendarLayout = 'week', onCalendarLayoutChange }: WeekCalendarProps) {
   // Civil today, not the current instant. The red time line reads the clock
   // separately so a start-of-day value does not scroll the grid to midnight.
   const today = useLocalCalendarDay();
@@ -724,6 +727,7 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
           event={expandedEvent}
           anchor={expandedAnchor}
           onClose={closeExpanded}
+          members={members}
           onEdit={allowEdit ? () => {
             const ev = expandedEvent;
             closeExpanded();

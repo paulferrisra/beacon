@@ -1,3 +1,4 @@
+import { stationByUrl } from '../../lib/radio.cjs';
 import { useState, useEffect, useRef } from 'react';
 import {
   Play,
@@ -104,7 +105,7 @@ export function NowPlayingBar({
       >
         <div className="now-playing-text">
           <span className="now-playing-title">
-            {player.media_title || player.app_name || player.friendly_name}
+            {stationByUrl(player.media_content_id)?.name || player.media_title || player.app_name || player.friendly_name}
           </span>
           <span className="now-playing-artist">
             {player.media_artist || player.friendly_name}

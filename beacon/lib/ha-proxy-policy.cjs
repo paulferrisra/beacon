@@ -10,6 +10,8 @@
  * Server-internal haRequest calls do not use this module.
  */
 
+const { stationByUrl } = require('./radio.cjs');
+
 const ENTITY_ID = /^[A-Za-z0-9_]+\.[A-Za-z0-9_-]+$/;
 
 /** Domains that run arbitrary commands or scripts. Never forwarded. */
@@ -82,6 +84,21 @@ function spotifyCallAllowed(domain, service, ids, body, settings) {
       && body.media_content_id.split(':')[1] === body.media_content_type;
   }
   return false;
+}
+
+/**
+ * Fork: the radio buttons. A speaker picked in Settings may play one of the
+ * stations in lib/radio.cjs, with nothing else in the call. The Spotify
+ * player can't play a stream.
+ */
+const RADIO_KEYS = new Set(['entity_id', 'media_content_id', 'media_content_type']);
+
+function radioCallAllowed(domain, service, ids, body, settings) {
+  if (domain !== 'media_player' || service !== 'play_media') return false;
+  if (!Object.keys(body).every((key) => RADIO_KEYS.has(key))) return false;
+  const station = stationByUrl(body.media_content_id);
+  if (!station || body.media_content_type !== station.type) return false;
+  return ids.every((id) => settings.musicPlayers.includes(id) && !settings.homeSpotify.includes(id));
 }
 
 /** Service-data keys that would affect more than the named entities. */
@@ -359,6 +376,7 @@ function evaluateService(method, rawUrl, pathname, query, parsedBody, settings) 
   // list, so this is the only way it gets through.
   const spotifyIds = entityIdsFromBody(parsedBody);
   if (spotifyIds && spotifyCallAllowed(domain, service, spotifyIds, parsedBody, settings)) return allow();
+  if (spotifyIds && radioCallAllowed(domain, service, spotifyIds, parsedBody, settings)) return allow();
   if (BLOCKED_DOMAINS.has(domain)) return deny(method, rawUrl);
   const name = `${domain}.${service}`;
   if (UNSCOPED_SERVICES.has(name)) return allow();

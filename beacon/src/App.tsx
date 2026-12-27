@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { startOfWeek, addDays, format } from 'date-fns';
 import { useFollowToday, useLocalCalendarDay } from './hooks/useLocalCalendarDay';
 import { useHomeAssistant } from './hooks/useHomeAssistant';
+import { changeEvent, deleteEvent, type EventRef } from './calendar/change-event';
 import { useCalendarEvents, CalendarNotSupportedError } from './hooks/useCalendarEvents';
 import { useEnsureEventRange } from './hooks/useEnsureEventRange';
 import { rangesForView } from './utils/event-fetch-range';
@@ -32,6 +33,7 @@ const DINNER_ONLY: readonly MealType[] = ['Dinner'];
 import { MusicView } from './components/MusicView';
 import { PhotoFrame } from './components/PhotoFrame';
 import { PersistentNowPlaying } from './components/NowPlayingBar';
+import { RIDE_DAYS } from './rides/RidesBanner';
 import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
 import { DisplayScreenSaver, ScreenSaver } from './components/ScreenSaver';
@@ -81,6 +83,7 @@ import { attachDirectHaClient } from './api/home-sensor-stream';
 import { attachPhotoClient } from './api/photos';
 import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
 import { demoInitialView } from './demo/location';
+import { useCountTicks } from './shopping/ticks';
 import { enterDemoMode, exitDemoMode, isDemoMode } from './demo/mode';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
@@ -336,23 +339,25 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     }
   }, [localCal, createHaEvent, guest.active]);
 
-  const updateEvent = useCallback(async (calendarId: string, uid: string, eventData: Parameters<typeof updateHaEvent>[2]) => {
+  const updateEvent = useCallback(async (calendarId: string, ref: EventRef, eventData: Parameters<typeof updateHaEvent>[2]) => {
     if (!guestMayMutateEvent(guest.active, 'edit')) return;
     if (calendarId === localCal.calendar.id) {
-      localCal.updateEvent(uid, eventData);
+      localCal.updateEvent(ref.uid, eventData);
     } else {
-      await updateHaEvent(calendarId, uid, eventData);
+      await updateHaEvent(calendarId, ref, eventData);
     }
   }, [localCal, updateHaEvent, guest.active]);
 
-  const deleteEvent = useCallback(async (calendarId: string, uid: string) => {
+  const removeEvent = useCallback(async (calendarId: string, ref: EventRef) => {
     if (!guestMayMutateEvent(guest.active, 'delete')) return;
     if (calendarId === localCal.calendar.id) {
-      localCal.deleteEvent(uid);
+      localCal.deleteEvent(ref.uid);
     } else {
-      await deleteHaEvent(calendarId, uid);
+      await deleteHaEvent(calendarId, ref);
     }
   }, [localCal, deleteHaEvent, guest.active]);
+  // Fork: every change goes through here, so one day of a series never takes the rest.
+  const eventOps = useMemo(() => ({ create: createEvent, update: updateEvent, remove: removeEvent }), [createEvent, updateEvent, removeEvent]);
 
   const { weather, error: weatherError } = useWeather(client);
   const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
@@ -576,7 +581,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   // month grid follows visibleMonthStart (including adjacent-month days);
   // the dashboard follows dashboardDate.
   const eventRanges = useMemo(
-    () => rangesForView({
+    () => [...rangesForView({
       activeView,
       dashboardDate,
       visibleWeekStart,
@@ -584,7 +589,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       calendarLayout,
       visibleMonthStart,
     }),
-    [activeView, dashboardDate, visibleWeekStart, settings.weekStartsOn, calendarLayout, visibleMonthStart],
+    // Fork: the dashboard's lift line looks a week ahead, past the end of this week.
+    ...(activeView === 'dashboard' ? [{ startMs: calendarToday.getTime(), endMs: addDays(calendarToday, RIDE_DAYS + 1).getTime() }] : [])],
+    [activeView, dashboardDate, visibleWeekStart, settings.weekStartsOn, calendarLayout, visibleMonthStart, calendarToday],
   );
   const eventRangeKey = eventRanges.map((range) => `${range.startMs}:${range.endMs}`).join('|');
   const eventRangesRef = useRef(eventRanges);
@@ -631,6 +638,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     if (!connected) return;
     void fetchCalendars();
   }, [connected, fetchCalendars]);
+
+  // Fork: things ticked off the shopping list count as bought.
+  useCountTicks(settings.defaultGroceryList || 'beacon-shopping', connected && !demoMode);
 
   // Revalidate the windows on screen. Cached weeks are left alone until the
   // user comes back to them (useEnsureEventRange treats them as stale then).
@@ -716,34 +726,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
     try {
       if (selectedEvent) {
-        // Editing an existing event — update in place rather than creating
-        // a duplicate. `selectedEvent.calendarId` is the event's original
-        // calendar; if the user changed the calendar in the form, move it
-        // by deleting from the old calendar and creating on the new one
-        // (HA's update_event can't move an event across entities).
         if (selectedEvent.hasStableId === false) {
           throw new Error("This event can't be edited — it has no stable ID from its calendar provider.");
         }
-        if (calendarId !== selectedEvent.calendarId) {
-          await deleteEvent(selectedEvent.calendarId, selectedEvent.id);
-          await createEvent(calendarId, eventData);
-        } else {
-          try {
-            await updateEvent(calendarId, selectedEvent.id, eventData);
-          } catch (err) {
-            // Many calendar providers (Google Calendar via HA, several
-            // CalDAV backends, etc.) don't support in-place event updates
-            // at all. Fall back to delete + recreate so editing still
-            // works — the event gets a new id, but that's invisible to
-            // the user since we refetch right after.
-            if (err instanceof CalendarNotSupportedError) {
-              await deleteEvent(calendarId, selectedEvent.id);
-              await createEvent(calendarId, eventData);
-            } else {
-              throw err;
-            }
-          }
-        }
+        await changeEvent(eventOps, selectedEvent, calendarId, eventData);
       } else {
         await createEvent(calendarId, eventData);
       }
@@ -757,14 +743,15 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       // instead of the save silently appearing to do nothing.
       throw err;
     }
-  }, [selectedEvent, createEvent, updateEvent, deleteEvent, refetchActiveRanges, handleCloseModal, guest.active]);
+  }, [selectedEvent, createEvent, eventOps, refetchActiveRanges, handleCloseModal, guest.active]);
 
-  const handleDeleteEvent = useCallback(async (calendarId: string, eventId: string) => {
+  const handleDeleteEvent = useCallback(async (series: boolean) => {
+    if (!selectedEvent) return;
     try {
-      if (selectedEvent && selectedEvent.id === eventId && selectedEvent.hasStableId === false) {
+      if (selectedEvent.hasStableId === false) {
         throw new Error("This event can't be deleted — it has no stable ID from its calendar provider.");
       }
-      await deleteEvent(calendarId, eventId);
+      await deleteEvent(eventOps, selectedEvent, series);
 
       await refetchActiveRanges();
 
@@ -775,7 +762,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         ? new Error('This calendar does not support deleting events.')
         : err;
     }
-  }, [selectedEvent, deleteEvent, refetchActiveRanges, handleCloseModal]);
+  }, [selectedEvent, eventOps, refetchActiveRanges, handleCloseModal]);
 
   const handleEventReschedule = useCallback(async (event: CalendarEvent, newDate: string, newHour: number) => {
     if (!guestMayMutateEvent(guest.active, 'edit')) return;
@@ -797,24 +784,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             return { start_date_time: newStartDt, end_date_time: newEndDt };
           })();
 
-      try {
-        await updateEvent(event.calendarId, event.id, patch);
-      } catch (err) {
-        // Same fallback as handleSaveEvent: calendars without update
-        // support need delete + recreate to move an event via drag.
-        if (err instanceof CalendarNotSupportedError) {
-          await deleteEvent(event.calendarId, event.id);
-          await createEvent(event.calendarId, { ...patch, summary: event.title, description: event.description });
-        } else {
-          throw err;
-        }
-      }
+      // Home Assistant refuses a change without the title, even one that's only a new time.
+      await changeEvent(eventOps, event, event.calendarId, { ...patch, summary: event.title, description: event.description });
 
       await refetchActiveRanges();
     } catch (err) {
       console.error('Failed to reschedule event:', err);
     }
-  }, [updateEvent, deleteEvent, createEvent, refetchActiveRanges, guest.active]);
+  }, [eventOps, refetchActiveRanges, guest.active]);
 
   const handleAddEvent = useCallback(() => {
     if (!guestMayMutateEvent(guest.active, 'create')) return;
@@ -1222,6 +1199,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             onPrevious={music.previous}
             onSetVolume={music.setVolume}
             onSelectPlayer={music.selectPlayer}
+            onPlayStation={music.playStation}
             homeControl={settings.homeControl}
           />
         ) : activeView === 'settings' ? (
@@ -1257,7 +1235,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             presenceIds={settings.homeControl.people}
           />
         ) : activeView === 'grocery' || activeView === 'tasks' ? (
-          <ListsBoard settings={settings} onUpdateSettings={updateSettings} />
+          <ListsBoard settings={settings} onUpdateSettings={updateSettings} getClient={client} />
         ) : activeView === 'timer' ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: 24 }}>
             <Timer />
@@ -1320,6 +1298,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
                 ) : (
                   <WeekCalendar
                     events={personScreenEvents}
+                    members={members}
                     hiddenCalendars={calendarsHiddenInView}
                     onEventClick={handleEventClick}
                     onSlotClick={handleSlotClick}

@@ -1281,8 +1281,8 @@
 .reward-approve-pin { max-width: 220px; margin: 0 auto; text-align: center; font-size: 22px; letter-spacing: 0.3em; }
 .reward-approve-error { color: var(--color-error); margin: 8px 0 0; }
 .reward-approve .modal-footer { justify-content: center; }
-.reward-form-emoji { max-width: 90px; }
-.reward-form-emoji .form-input { font-size: 22px; text-align: center; }
+.reward-form-stars { max-width: 90px; }
+.reward-form-emojis { max-width: none; }
 .reward-who { display: flex; flex-wrap: wrap; gap: 8px; }
 .reward-who-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent; font: inherit; color: var(--text-primary); cursor: pointer; }
 .reward-who-chip--on { background: var(--color-brand, var(--accent)); border-color: transparent; color: var(--color-on-accent, var(--color-ink)); }

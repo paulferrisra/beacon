@@ -30,8 +30,8 @@ type NavView = HideableTab | 'settings';
 /** Slots in the phone's bottom tab bar, before the More button. */
 export const MOBILE_TAB_SLOTS = 4;
 
-/** Tabs that get the bottom-bar slots first, when they are shown. */
-const MOBILE_TAB_PREFERENCE: readonly NavView[] = ['dashboard', 'people', 'calendar', 'music'];
+/** Tabs that get the bottom-bar slots first, when they are shown. Fork: Lists, not Music – you want it in the shop. */
+const MOBILE_TAB_PREFERENCE: readonly NavView[] = ['dashboard', 'people', 'calendar', 'grocery'];
 
 /**
  * Known ids only, each once, in sidebar order. At least one tab stays

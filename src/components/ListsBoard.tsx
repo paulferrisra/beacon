@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, EyeOff, LayoutDashboard, MoreHorizontal, Plus, RotateCcw, ShoppingCart } from 'lucide-react';
 import { AnyListClient } from '../api/anylist';
+import type { HomeAssistantClient } from '../api/homeassistant';
 import { callHaService, hasToken } from '../api/ha-rest';
 import { useLocalTasks } from '../hooks/useLocalTasks';
 import type { BeaconSettings } from '../hooks/useSettings';
 import { useTranslation } from '../i18n';
 import { orderLists, type BoardList } from './lists-board';
+import { ShoppingDraft } from './ShoppingDraft';
 
 interface TodoItem {
   uid: string;
@@ -18,6 +20,8 @@ type LocalApi = ReturnType<typeof useLocalTasks>;
 interface ListsBoardProps {
   settings: BeaconSettings;
   onUpdateSettings: (patch: Partial<BeaconSettings>) => void;
+  /** Fork: for the shopping draft's photo check. */
+  getClient: () => HomeAssistantClient | null;
 }
 
 /**
@@ -25,11 +29,12 @@ interface ListsBoardProps {
  * (Google Keep lists arrive this way through Keep Sync) and Beacon's own.
  * Tap a title to focus on one list. Lists can be moved, put away and brought back.
  */
-export function ListsBoard({ settings, onUpdateSettings }: ListsBoardProps) {
+export function ListsBoard({ settings, onUpdateSettings, getClient }: ListsBoardProps) {
   const { t } = useTranslation();
   const local = useLocalTasks();
   const [haLists, setHaLists] = useState<BoardList[] | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
   const [sheet, setSheet] = useState<'saved' | 'new' | null>(null);
 
   useEffect(() => {
@@ -102,6 +107,19 @@ export function ListsBoard({ settings, onUpdateSettings }: ListsBoardProps) {
 
   const focusedList = focused ? ordered.find((l) => l.id === focused) : undefined;
 
+  if (drafting) {
+    return (
+      <ShoppingDraft
+        listId={shoppingId}
+        getClient={getClient}
+        aiTaskEntityId={settings.magicImportAiTaskEntity}
+        locale={settings.locale}
+        onBack={() => setDrafting(false)}
+        onListChanged={() => { void local.refresh(); }}
+      />
+    );
+  }
+
   return (
     <div className="lists-board">
       <header className="lists-board-header">
@@ -114,6 +132,9 @@ export function ListsBoard({ settings, onUpdateSettings }: ListsBoardProps) {
         )}
         {!focusedList && (
           <div className="lists-board-tools">
+            <button type="button" className="lists-board-tool" onClick={() => setDrafting(true)}>
+              <ShoppingCart size={16} /> {t('shop.open')}
+            </button>
             {saved.length > 0 && (
               <button type="button" className="lists-board-tool" onClick={() => setSheet('saved')}>
                 {t('lists.saved', { count: saved.length })}

@@ -260,6 +260,7 @@ function unscheduledMessage(title, who) {
 
 function alreadyMessage(frequency, title, who) {
   if (frequency === 'weekly') return `${title} is already done for ${who} this week.`;
+  if (frequency === 'monthly') return `${title} is already done for ${who} this month.`;
   if (frequency === 'once') return `${title} is already done for ${who}.`;
   return `${title} is already done for ${who} today.`;
 }

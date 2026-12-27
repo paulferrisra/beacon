@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { FamilyMember } from '../types/family';
 import { useTranslation } from '../i18n';
+import type { ChorePeriod } from '../api/chore-due';
 import { ALL_DONE_EVENT, type AllDoneDetail } from '../hooks/useChores';
 import { inkOn, prefersReducedMotion } from '../components/focus/kid-model';
 import { playAllDone, type AllDoneSound } from './all-done-sound';
 import { nextJoke, type Joke } from './jokes';
 
 /**
- * Fork: a short surprise when someone ticks off the last of today's chores.
+ * Fork: a short surprise when someone ticks off the last of the day's, week's or month's chores.
  * The look changes each time, and now and then it's a poo with a fart.
  */
 interface Style {
@@ -59,8 +60,15 @@ export function pickStyle(last: string | null, random: () => number = Math.rando
   return options[options.length - 1];
 }
 
+const PERIOD_LINE = {
+  daily: 'person.allDoneSub',
+  weekly: 'person.allDoneWeek',
+  monthly: 'person.allDoneMonth',
+} as const;
+
 interface Showing {
   member: FamilyMember;
+  period: ChorePeriod;
   style: Style;
   key: number;
   /** Kids get a joke, and the card stays until they close it. */
@@ -81,7 +89,7 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
   const { t } = useTranslation();
   const [showing, setShowing] = useState<Showing | null>(null);
   const [revealed, setRevealed] = useState(false);
-  // One celebration per person per chore day, so unticking and reticking doesn't repeat it.
+  // One celebration per person per day, week and month, so unticking and reticking doesn't repeat it.
   const seen = useRef(new Map<string, string>());
   const membersRef = useRef(members);
   membersRef.current = members;
@@ -90,18 +98,18 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
 
   useEffect(() => {
     const onAllDone = (e: Event) => {
-      const { memberId, day } = (e as CustomEvent<AllDoneDetail>).detail;
-      if (seen.current.get(memberId) === day) return;
+      const { memberId, period, key } = (e as CustomEvent<AllDoneDetail>).detail;
+      if (seen.current.get(`${memberId}:${period}`) === key) return;
       const member = membersRef.current.find((m) => m.id === memberId);
       // Fork: celebrations are for kids only, like the jokes.
       if (!member || member.role !== 'child') return;
-      seen.current.set(memberId, day);
+      seen.current.set(`${memberId}:${period}`, key);
       let last: string | null = null;
       try { last = localStorage.getItem(LAST_KEY); } catch { /* private mode */ }
       const style = pickStyle(last);
       try { localStorage.setItem(LAST_KEY, style.id); } catch { /* private mode */ }
       const joke = member.role === 'child' ? takeJoke(style.id === 'poo') : null;
-      setShowing({ member, style, key: Date.now(), joke });
+      setShowing({ member, period, style, key: Date.now(), joke });
       setRevealed(false);
       if (soundRef.current) playAllDone(style.sound);
     };
@@ -117,7 +125,7 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
   }, [showing, dismiss]);
 
   if (!showing) return null;
-  const { member, style, joke } = showing;
+  const { member, period, style, joke } = showing;
   const avatar = member.avatar || member.name.slice(0, 1);
   const emoji = style.id === 'avatar' ? [avatar, '\u{1F49B}', '\u2728'] : style.emoji;
   const still = prefersReducedMotion();
@@ -157,6 +165,7 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
         <span className="all-done-title">{t('person.allDone', { name: member.name })}</span>
         {joke ? (
           <>
+            <span className="all-done-sub">{t(PERIOD_LINE[period])}</span>
             <span className="all-done-sub">{t('person.jokeIntro')}</span>
             <span className="all-done-joke-q">{joke.q}</span>
             {revealed ? (
@@ -171,7 +180,7 @@ export function AllDoneHost({ members, sound }: { members: FamilyMember[]; sound
             )}
           </>
         ) : (
-          <span className="all-done-sub">{t(style.id === 'poo' ? 'person.allDonePoo' : 'person.allDoneSub')}</span>
+          <span className="all-done-sub">{t(style.id === 'poo' ? 'person.allDonePoo' : PERIOD_LINE[period])}</span>
         )}
       </span>
     </div>

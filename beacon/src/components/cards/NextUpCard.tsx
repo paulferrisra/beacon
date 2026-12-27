@@ -6,6 +6,9 @@ import type { DashboardCardProps } from '../../types/dashboard-cards';
 import type { FamilyMember } from '../../types/family';
 import type { CalendarEvent } from '../../types';
 import { useTranslation } from '../../i18n';
+import { rideKids, ridesFor } from '../../../lib/rides.cjs';
+import { ridesLine } from '../../rides/RidePicker';
+import { useRides } from '../../rides/useRides';
 import { leaveAdvice, pickNextUp, TRAVEL_LOOKAHEAD_MIN } from '../../today/model';
 
 function memberFor(event: CalendarEvent, members: FamilyMember[], byMember: Map<string, CalendarEvent[]>): FamilyMember | undefined {
@@ -43,6 +46,7 @@ export function NextUpCard({ context }: DashboardCardProps) {
   const { t, dateLocale } = useTranslation();
   const { now, events, members, byMember, timeFormat, onEventClick } = context;
   const next = pickNextUp(events, now);
+  const rides = useRides();
   const place = next && !next.now && next.minutes <= TRAVEL_LOOKAHEAD_MIN ? next.event.location?.trim() || null : null;
   const drive = useDriveMinutes(place);
   if (!next) {
@@ -61,7 +65,8 @@ export function NextUpCard({ context }: DashboardCardProps) {
   const color = member?.color ?? event.color;
   const clock = (iso: string) => format(new Date(iso), timeFormat === '24h' ? 'HH:mm' : 'h:mm a', { locale: dateLocale });
   const label = next.now ? t('nextUp.onNow') : t('nextUp.next');
-  const meta = [`${clock(event.start)}–${clock(event.end)}`, event.location].filter(Boolean).join(' · ');
+  const lifts = rideKids(event, members).length > 0 ? ridesFor(event, rides, members) : {};
+  const meta = [`${clock(event.start)}–${clock(event.end)}`, event.location, ridesLine(next.now ? { home: lifts.home } : lifts, members, t)].filter(Boolean).join(' · ');
   const soon = !next.now && next.minutes <= 90;
 
   const body = (

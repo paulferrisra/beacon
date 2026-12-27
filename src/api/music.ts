@@ -1,5 +1,6 @@
 import { HomeAssistantClient } from './homeassistant';
 import { MediaPlayer, MediaPlayerState } from '../types/music';
+import type { RadioStation } from '../../lib/radio.cjs';
 import { haFetch, hasToken, callHaService } from './ha-rest';
 
 /**
@@ -111,6 +112,10 @@ export const next = (client: HomeAssistantClient | null, entityId: string) =>
 
 export const previous = (client: HomeAssistantClient | null, entityId: string) =>
   callMedia(client, 'media_previous_track', entityId);
+
+/** Fork: a radio station on a speaker. The server allows only these addresses. */
+export const playStation = (client: HomeAssistantClient | null, entityId: string, station: RadioStation) =>
+  callMedia(client, 'play_media', entityId, { media_content_id: station.url, media_content_type: station.type });
 
 export const setVolume = (client: HomeAssistantClient | null, entityId: string, level: number) =>
   callMedia(client, 'volume_set', entityId, { volume_level: Math.max(0, Math.min(1, level)) });

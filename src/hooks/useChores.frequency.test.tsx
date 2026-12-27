@@ -42,7 +42,8 @@ describe('useChores frequency', () => {
     );
     expect(result.current.isChoreCompletedToday(trash!.id, 'ada')).toBe(false);
     expect(result.current.isChoreCompletedToday(garage!.id, 'ada')).toBe(false);
-    expect(result.current.getMemberProgress('ada')).toEqual({ completed: 0, total: 2 });
+    // Fork: the one-time chore is today's; the weekly one is not.
+    expect(result.current.getMemberProgress('ada')).toEqual({ completed: 0, total: 1 });
 
     const today = choreDayKey(undefined, null, null);
     const weekStart = choreWeekStart(today, 0);

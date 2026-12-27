@@ -1,3 +1,4 @@
+import { RADIO_STATIONS } from '../../lib/radio.cjs';
 import { describe, expect, it } from 'vitest';
 import {
   evaluateHaProxyPolicy,
@@ -342,5 +343,30 @@ describe('Spotify panel (fork)', () => {
     expectDenied('POST', '/api/services/media_player/play_media', {
       entity_id: 'media_player.kitchen', media_content_id: track, media_content_type: 'track', enqueue: 'add',
     }, store);
+  });
+});
+
+describe('radio stations (fork)', () => {
+  const store = { beaconSettings: { musicPlayers: ['media_player.kitchen'], homeControl: { spotifyPlayer: 'media_player.spotify_familj' } } };
+  const play = '/api/services/media_player/play_media';
+  const [p1] = RADIO_STATIONS;
+  const body = { entity_id: 'media_player.kitchen', media_content_id: p1.url, media_content_type: p1.type };
+
+  it('plays the listed stations on a picked speaker', () => {
+    for (const s of RADIO_STATIONS) {
+      expectAllowed('POST', play, { entity_id: 'media_player.kitchen', media_content_id: s.url, media_content_type: s.type }, store);
+    }
+  });
+
+  it('refuses any other address, speaker or extra', () => {
+    expectDenied('POST', play, { ...body, media_content_id: 'https://example.com/a.mp3' }, store);
+    expectDenied('POST', play, { ...body, media_content_id: `${p1.url}?x=1` }, store);
+    expectDenied('POST', play, { ...body, media_content_type: 'music' }, store);
+    expectDenied('POST', play, { ...body, entity_id: 'media_player.bedroom' }, store);
+    expectDenied('POST', play, { ...body, entity_id: ['media_player.kitchen', 'media_player.bedroom'] }, store);
+    expectDenied('POST', play, { ...body, entity_id: 'media_player.spotify_familj' }, store);
+    expectDenied('POST', play, { ...body, announce: true }, store);
+    expectDenied('POST', play, { ...body, extra: { stream_type: 'LIVE' } }, store);
+    expectDenied('POST', play, { ...body, area_id: 'kok' }, store);
   });
 });

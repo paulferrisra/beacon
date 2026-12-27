@@ -11,7 +11,7 @@ import { nextReward, rewardsFor, starBalance, type Reward } from '../rewards/mod
 import type { useRewards } from '../rewards/useRewards';
 import type { CalendarEvent } from '../types';
 import { UNCREDITED_MEMBER_ID, type FamilyMember } from '../types/family';
-import { ChoreTicks } from './ChoreTicks';
+import { ChoreGroups } from './ChoreGroups';
 import { PersonPicker } from './PersonPicker';
 import { StandingLine } from './StandingLine';
 import { nextOwnEvent, ownTitle } from './today-events';
@@ -35,8 +35,8 @@ interface EveryoneBoardProps {
 
 /**
  * Fork: the whole family at once. Each person's tile (tap for their page) has
- * what's next in their day, their standing, today's chores and the next reward
- * hanging under it. Drag a chore to someone else to hand it over for today.
+ * what's next in their day, their standing, their chores and the next reward
+ * hanging under it. Drag a chore to someone else to hand it over for now.
  */
 export function EveryoneBoard({ members, events, choresApi, rewardsApi, standings, currencySymbol, timeFormat, presenceIds, now, guestActive, onOpenPerson, actions }: EveryoneBoardProps) {
   const { t, dateLocale } = useTranslation();
@@ -47,7 +47,6 @@ export function EveryoneBoard({ members, events, choresApi, rewardsApi, standing
 
   const column = (member: FamilyMember) => {
     const chores = choresApi.getChoresForMember(member.id);
-    const { completed, total } = choresApi.getMemberProgress(member.id);
     const rewards = member.role === 'child' ? rewardsFor(rewardsApi.rewards, member.id) : [];
     const balance = starBalance(rewardsApi.earned[member.id] ?? 0, rewardsApi.redemptions, member.id);
     const next = nextReward(rewards, balance);
@@ -62,16 +61,10 @@ export function EveryoneBoard({ members, events, choresApi, rewardsApi, standing
           </button>
         )}
         <StandingLine standing={standings.get(member.id)} streak={choresApi.getStreakForMember(member.id)} currencySymbol={currencySymbol} />
-        {total > 0 && (
-          <div className="everyone-progress">
-            <div className="person-progress" aria-hidden="true"><span style={{ width: `${(completed / total) * 100}%` }} /></div>
-            <span className="person-chores-count">{completed}/{total}</span>
-          </div>
-        )}
         {chores.length === 0
           ? <p className="person-empty">{t('person.noChores')}</p>
           : (
-            <ChoreTicks
+            <ChoreGroups
               chores={chores}
               memberId={member.id}
               members={members}

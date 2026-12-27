@@ -133,6 +133,7 @@ export function ChoreForm({ chore, members, presetMemberId = null, currencySymbo
             >
               <option value="daily">{t('chores.daily')}</option>
               <option value="weekly">{t('chores.weekly')}</option>
+              <option value="monthly">{t('chores.monthly')}</option>
               <option value="once">{t('chores.oneTime')}</option>
             </select>
           </div>

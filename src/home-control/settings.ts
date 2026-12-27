@@ -48,6 +48,8 @@ export interface HomeControlSettings {
   people: string[];
   /** Fork: forwarded emails become events on this calendar, from these senders only. */
   emailImport: EmailImportSettings;
+  /** Fork: whose phone gets drop-off and pick-up reminders: member id → mobile_app_… */
+  ridePhones: Record<string, string>;
 }
 
 export interface EmailImportSettings {
@@ -83,6 +85,7 @@ export const DEFAULT_HOME_CONTROL: HomeControlSettings = {
   hideDashboardEdit: false,
   people: [],
   emailImport: { calendar: '', senders: [] },
+  ridePhones: {},
 };
 
 const ENTITY_ID = /^[A-Za-z0-9_]+\.[A-Za-z0-9_-]+$/;
@@ -139,6 +142,12 @@ function emailImportOf(value: unknown): EmailImportSettings {
   return { calendar: entityOf(record.calendar, ['calendar']), senders: emailList(record.senders) };
 }
 
+function ridePhonesOf(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+    .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && /^mobile_app_[a-z0-9_]{1,80}$/.test(entry[1])));
+}
+
 export function normalizeHomeControl(value: unknown): HomeControlSettings {
   if (!value || typeof value !== 'object') return { ...DEFAULT_HOME_CONTROL };
   const record = value as Record<string, unknown>;
@@ -159,6 +168,7 @@ export function normalizeHomeControl(value: unknown): HomeControlSettings {
     hideDashboardEdit: record.hideDashboardEdit === true,
     people: entityList(record.people, PERSON_DOMAINS).slice(0, 8),
     emailImport: emailImportOf(record.emailImport),
+    ridePhones: ridePhonesOf(record.ridePhones),
   };
 }
 

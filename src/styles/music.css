@@ -529,3 +529,7 @@
 }
 .spotify-track-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spotify-queue--done { border-color: var(--color-brand-text, var(--accent)); color: var(--color-brand-text, var(--accent)); }
+
+/* Fork: radio stations */
+.music-radio { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.music-control-btn:disabled { opacity: 0.35; cursor: default; }

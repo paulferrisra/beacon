@@ -15,7 +15,7 @@ import { getChoreWeekStart } from '../api/chore-week-start';
 export interface ChecklistChore {
   id: string;
   assigned_to: readonly string[];
-  frequency?: 'daily' | 'weekly' | 'once';
+  frequency?: 'daily' | 'weekly' | 'monthly' | 'once';
 }
 
 export interface ChecklistMember {

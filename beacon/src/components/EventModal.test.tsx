@@ -129,6 +129,27 @@ describe('EventModal', () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
+  it('asks which days of a repeating event to delete', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    const props = { calendars, onSave: vi.fn(), onDelete, onClose: vi.fn() };
+    const { rerender } = render(<EventModal event={makeEvent({ repeats: true, uid: 'u', recurrenceId: 'u_1' })} {...props} />);
+    expect(screen.queryByLabelText('Repeats')).toBeNull();
+    expect(screen.getByText('Changes only this one.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Only this one' }));
+    expect(onDelete).toHaveBeenLastCalledWith(false);
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Whole series' }));
+    expect(onDelete).toHaveBeenLastCalledWith(true);
+
+    onDelete.mockClear();
+    rerender(<EventModal event={makeEvent()} {...props} />);
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledWith(false);
+  });
+
   it('surfaces an error from a rejected onSave instead of failing silently', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockRejectedValue(new Error('HA rejected the update'));

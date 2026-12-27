@@ -10,7 +10,7 @@ import { useChoreStandings } from '../components/Leaderboard';
 import type { FamilyMember } from '../types/family';
 import { inkOn, occursOn } from '../components/focus/kid-model';
 import { eventPeople } from './model';
-import { ChoreTicks } from './ChoreTicks';
+import { ChoreGroups } from './ChoreGroups';
 import { PersonPicker } from './PersonPicker';
 import { StandingLine } from './StandingLine';
 import { ownTitle } from './today-events';
@@ -73,7 +73,6 @@ export function PersonView({ memberId, members, events, timeFormat, currencySymb
   }
 
   const chores = choresApi.getChoresForMember(memberId);
-  const doneCount = chores.filter((c) => choresApi.isChoreCompletedToday(c.id, memberId)).length;
   const timePattern = timeFormat === '24h' ? 'HH:mm' : 'h:mm a';
 
   const when = (e: CalendarEvent, day: Date) => {
@@ -141,22 +140,12 @@ export function PersonView({ memberId, members, events, timeFormat, currencySymb
         </section>
 
         <section className="person-card person-chores" aria-label={t('chores.title')}>
-          <header className="person-chores-head">
-            <h2 className="person-card-title">{t('chores.title')}</h2>
-            {chores.length > 0 && (
-              <span className="person-chores-count">{t('person.choresDone', { done: doneCount, total: chores.length })}</span>
-            )}
-          </header>
+          <h2 className="person-card-title">{t('chores.title')}</h2>
           <StandingLine standing={standings.get(memberId)} streak={choresApi.getStreakForMember(memberId)} currencySymbol={currencySymbol} />
-          {chores.length > 0 && (
-            <div className="person-progress" aria-hidden="true">
-              <span style={{ width: `${(doneCount / chores.length) * 100}%` }} />
-            </div>
-          )}
           {chores.length === 0 ? (
             <p className="person-empty">{t('person.noChores')}</p>
           ) : (
-            <ChoreTicks chores={chores} memberId={memberId} members={members} api={choresApi} currencySymbol={currencySymbol} guestActive={guestActive} />
+            <ChoreGroups chores={chores} memberId={memberId} members={members} api={choresApi} currencySymbol={currencySymbol} guestActive={guestActive} />
           )}
           <RewardStrip member={member} choresApi={choresApi} />
         </section>

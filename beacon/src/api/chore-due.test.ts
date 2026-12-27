@@ -3,6 +3,9 @@ import { choreDayKey } from './date-keys';
 import {
   choreDayStatus,
   choreWeekStart,
+  chorePeriodKey,
+  isLeftInPeriod,
+  isRestDayFor,
   type ChoreDayStatus,
 } from './chore-due';
 import type { Chore, ChoreCompletion } from '../types/family';
@@ -52,7 +55,7 @@ function status(
 
 describe('choreDayStatus', () => {
   it('treats a chore with no completion history as due for every frequency', () => {
-    for (const frequency of ['daily', 'weekly', 'once'] as const) {
+    for (const frequency of ['daily', 'weekly', 'monthly', 'once'] as const) {
       expect(status(frequency, '2026-03-08', [])).toEqual({ state: 'due', due: true });
     }
   });
@@ -112,5 +115,47 @@ describe('choreDayStatus', () => {
   it('does not let another member\'s completion cover this assignment', () => {
     expect(status('weekly', '2026-03-08', [done(SUNDAY_EVENING_PHOENIX, 'bo')], { weekStartsOn: 1 }))
       .toEqual({ state: 'due', due: true });
+  });
+});
+
+describe('monthly chores (fork)', () => {
+  it('stay done until the month ends, in the household zone', () => {
+    // 22:00 on 31 March in Phoenix is already April in UTC.
+    const lastNight = done('2026-04-01T05:00:00.000Z');
+    expect(status('monthly', '2026-03-31', [lastNight]).state).toBe('done');
+    expect(status('monthly', '2026-04-01', [lastNight]).state).toBe('due');
+    expect(status('monthly', '2026-03-30', [done('2026-03-02T17:00:00.000Z')]).state).toBe('done');
+  });
+
+  it('do not turn a day off into a missed day', () => {
+    const weekdays = { ...chore('daily'), daysOfWeek: [1, 2, 3, 4, 5] };
+    expect(isRestDayFor([weekdays, { ...chore('monthly'), id: 'bath' }], 'ada', '2026-03-08')).toBe(true);
+  });
+});
+
+describe('isLeftInPeriod (fork)', () => {
+  const left = (c: Chore, choreDay: string, completions: ChoreCompletion[] = []) => isLeftInPeriod({
+    chore: c, choreDay, completions, memberId: 'ada', timeZone: ZONE, weekStartsOn: 1,
+  });
+  // Week of Monday 9 March 2026.
+  it('counts a chore set for later in the week, but not one whose day has passed', () => {
+    const wednesday = { ...chore('weekly'), daysOfWeek: [3] };
+    expect(left(wednesday, '2026-03-09')).toBe(true);
+    expect(left(wednesday, '2026-03-11')).toBe(true);
+    expect(left(wednesday, '2026-03-12')).toBe(false);
+  });
+
+  it('is finished once done in the same week or month', () => {
+    const at = [done('2026-03-09T18:00:00.000Z')];
+    expect(left(chore('weekly'), '2026-03-14', at)).toBe(false);
+    expect(left(chore('weekly'), '2026-03-16', at)).toBe(true);
+    expect(left(chore('monthly'), '2026-03-31', at)).toBe(false);
+    expect(left(chore('monthly'), '2026-04-01', at)).toBe(true);
+  });
+
+  it('gives each day, week and month its own key', () => {
+    expect(chorePeriodKey('daily', '2026-03-11', 1)).toBe('2026-03-11');
+    expect(chorePeriodKey('weekly', '2026-03-11', 1)).toBe('2026-03-09');
+    expect(chorePeriodKey('monthly', '2026-03-11', 1)).toBe('2026-03');
   });
 });

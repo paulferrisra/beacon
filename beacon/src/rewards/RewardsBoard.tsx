@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Pencil, Star } from 'lucide-react';
 import type { useChores } from '../hooks/useChores';
 import { useSettings } from '../hooks/useSettings';
@@ -7,7 +8,7 @@ import { useTranslation } from '../i18n';
 import { useFamily } from '../hooks/useFamily';
 import { verifyFamilyPin } from '../api/verify-pin';
 import type { FamilyMember } from '../types/family';
-import { rewardsFor, starBalance, type Reward } from './model';
+import { REWARD_EMOJIS, rewardsFor, starBalance, type Reward } from './model';
 import { useRewards } from './useRewards';
 
 export function StarCount({ count }: { count: number }) {
@@ -55,7 +56,7 @@ export function ApproveSheet({ reward, member, onApproved, onClose }: {
 }) {
   const { t } = useTranslation();
   const { members } = useFamily();
-  const parentPin = members.some((m) => m.role === 'parent' && m.pin);
+  const parentPin = members.some((m) => m.role === 'parent' && m.hasPin);
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,7 +81,8 @@ export function ApproveSheet({ reward, member, onApproved, onClose }: {
     }
   };
 
-  return (
+  // On the body, so a phone's tab bar can't cover Approve.
+  return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal reward-approve" onClick={(e) => e.stopPropagation()}>
         <div className="reward-approve-emoji" aria-hidden="true">{reward.emoji}</div>
@@ -107,7 +109,8 @@ export function ApproveSheet({ reward, member, onApproved, onClose }: {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -123,10 +126,13 @@ export function RewardForm({ reward, kids, onSave, onDelete, onClose }: {
   const [emoji, setEmoji] = useState(reward?.emoji ?? '🎁');
   const [stars, setStars] = useState(String(reward?.stars ?? 20));
   const [who, setWho] = useState<string[]>(reward?.member_ids ?? []);
+  // An emoji typed before the grid existed stays on offer.
+  const choices = reward && !REWARD_EMOJIS.includes(reward.emoji) ? [reward.emoji, ...REWARD_EMOJIS] : REWARD_EMOJIS;
   const valid = name.trim() !== '' && Number(stars) > 0;
   const toggle = (id: string) => setWho((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
-  return (
+  // On the body, so a phone's tab bar can't cover Save.
+  return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
@@ -135,18 +141,30 @@ export function RewardForm({ reward, kids, onSave, onDelete, onClose }: {
         </div>
         <div className="modal-body">
           <div className="form-row">
-            <div className="form-field reward-form-emoji">
-              <label className="form-label" htmlFor="reward-emoji">{t('rewards.emoji')}</label>
-              <input id="reward-emoji" className="form-input" value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={8} />
-            </div>
             <div className="form-field">
               <label className="form-label" htmlFor="reward-name">{t('rewards.name')}</label>
               <input id="reward-name" className="form-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('rewards.namePlaceholder')} autoFocus />
             </div>
+            <div className="form-field reward-form-stars">
+              <label className="form-label" htmlFor="reward-stars">{t('rewards.stars')}</label>
+              <input id="reward-stars" className="form-input" inputMode="numeric" value={stars} onChange={(e) => setStars(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+            </div>
           </div>
           <div className="form-field">
-            <label className="form-label" htmlFor="reward-stars">{t('rewards.stars')}</label>
-            <input id="reward-stars" className="form-input" inputMode="numeric" value={stars} onChange={(e) => setStars(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+            <span className="form-label">{t('rewards.emoji')}</span>
+            <div className="kid-task-emojis reward-form-emojis" role="group" aria-label={t('rewards.emoji')}>
+              {choices.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  className={`fm-avatar-option${emoji === choice ? ' fm-avatar-option--selected' : ''}`}
+                  aria-pressed={emoji === choice}
+                  onClick={() => setEmoji(choice)}
+                >
+                  {choice}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="form-field">
             <span className="form-label">{t('rewards.for')}</span>
@@ -169,13 +187,14 @@ export function RewardForm({ reward, kids, onSave, onDelete, onClose }: {
             type="button"
             className="btn btn--primary"
             disabled={!valid}
-            onClick={() => { void onSave({ id: reward?.id, name: name.trim(), emoji: emoji.trim() || '🎁', stars: Number(stars), member_ids: who }); }}
+            onClick={() => { void onSave({ id: reward?.id, name: name.trim(), emoji, stars: Number(stars), member_ids: who }); }}
           >
             {t('common.save')}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -7,6 +7,9 @@ import { countdownFor } from '../countdowns/model';
 import { setCountdown, useCountdowns } from '../countdowns/useCountdowns';
 import type { FamilyMember } from '../types/family';
 import { namedPeople, stripWho, withWho } from '../person/model';
+import { LEGS, dayKey, rideKids, ridesFor, usualKey, type RideLegs } from '../../lib/rides.cjs';
+import { RidePicker } from '../rides/RidePicker';
+import { saveRides, useRides } from '../rides/useRides';
 import { inkOn } from './focus/kid-model';
 
 interface EventModalProps {
@@ -18,7 +21,8 @@ interface EventModalProps {
    *  to the first calendar in the list if unset/not a valid calendar id. */
   defaultCalendarId?: string;
   onSave: (calendarId: string, data: EventFormData) => void | Promise<void>;
-  onDelete: (calendarId: string, eventId: string) => void | Promise<void>;
+  /** `series` deletes every day of a repeating event, not just this one. */
+  onDelete: (series: boolean) => void | Promise<void>;
   /** Guest mode hides delete. Defaults to allowed. */
   allowDelete?: boolean;
   onClose: () => void;
@@ -110,7 +114,7 @@ export function EventModal({
   prefillTime,
   members = [],
 }: EventModalProps) {
-  const { t } = useTranslation();
+  const { t, dateLocale } = useTranslation();
   const isEditing = !!event;
   const isValidDefault = !!defaultCalendarId && calendars.some((c) => c.id === defaultCalendarId);
   const defaultCalendar = (isValidDefault ? defaultCalendarId : calendars[0]?.id) || '';
@@ -140,6 +144,19 @@ export function EventModal({
     event ? namedPeople(event.title, event.description, members) : []
   ));
   const toggleWho = (id: string) => setWho((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  // Fork: drop-off and pick-up, once a child is on the event. Null until someone changes it.
+  const rides = useRides();
+  const [liftEdits, setLiftEdits] = useState<{ legs: RideLegs; every: boolean } | null>(null);
+  const rideEvent = {
+    title: form.summary, calendarId: form.calendarId, allDay: form.allDay, description: event?.description,
+    start: `${form.startDate}T${form.startTime}:00`, end: `${form.endDate}T${form.endTime}:00`,
+  };
+  const tagged = members.filter((m) => who.includes(m.id)).map((m) => m.name);
+  const wantsLift = rideKids({ ...rideEvent, description: withWho(form.description, tagged) }, members).length > 0;
+  const savedLifts = event && !event.allDay ? ridesFor(event, rides, members) : {};
+  const savedEvery = event ? !rides.days[dayKey(event)] && !!rides.usual[usualKey(event)] : form.recurrence !== 'none';
+  const lifts = liftEdits ?? { legs: savedLifts, every: savedEvery };
 
   // Fork: "Count down to this", matched to the event by title and first day.
   const countdowns = useCountdowns();
@@ -265,6 +282,11 @@ export function EventModal({
     try {
       const names = members.filter((m) => who.includes(m.id)).map((m) => m.name);
       await onSave(form.calendarId, { ...form, description: withWho(form.description, names) });
+      // Moving or renaming the event takes its lifts along.
+      const moved = !!event && dayKey(event) !== dayKey(rideEvent);
+      if (wantsLift && (liftEdits || moved) && (liftEdits || LEGS.some((leg) => lifts.legs[leg]))) {
+        await saveRides(rideEvent, lifts.legs, lifts.every).catch(() => {});
+      }
       if (countdownOn || hadCountdown) {
         await setCountdown(form.summary, form.startDate, countdownOn, original).catch(() => {});
       }
@@ -275,7 +297,9 @@ export function EventModal({
     }
   };
 
-  const handleDelete = async () => {
+  // Fork: a repeating event asks which: this one, or all of them.
+  const [asking, setAsking] = useState(false);
+  const handleDelete = async (series: boolean) => {
     if (!allowDelete || !event) return;
     if (event.hasStableId === false) {
       setError(t('eventModal.errorNoStableIdDelete'));
@@ -284,11 +308,12 @@ export function EventModal({
     setError(null);
     setSubmitting(true);
     try {
-      await onDelete(event.calendarId, event.id);
+      await onDelete(series);
       if (hadCountdown && original) await setCountdown(original.title, original.date, false).catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : t('eventModal.errorDeleteFailed'));
     } finally {
+      setAsking(false);
       setSubmitting(false);
     }
   };
@@ -341,6 +366,17 @@ export function EventModal({
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {wantsLift && (
+              <div className="form-field">
+                <span className="form-label">{t('rides.title')}</span>
+                <RidePicker legs={lifts.legs} members={members} onChange={(legs) => setLiftEdits({ ...lifts, legs })} />
+                <label className="ride-every">
+                  <input type="checkbox" checked={lifts.every} onChange={(e) => setLiftEdits({ ...lifts, every: e.target.checked })} />
+                  {t('rides.every', { day: format(parseISO(form.startDate), 'EEEE', { locale: dateLocale }) })}
+                </label>
               </div>
             )}
 
@@ -422,6 +458,12 @@ export function EventModal({
               )}
             </div>
 
+            {event?.repeats ? (
+              <div className="form-field">
+                <span className="form-label">{t('eventModal.repeatsLabel')}</span>
+                <p className="event-repeats-note">{t('eventModal.changesOnlyThis')}</p>
+              </div>
+            ) : (
             <div className="form-field">
               <label className="form-label" htmlFor="event-recurrence">{t('eventModal.repeatsLabel')}</label>
               <select
@@ -436,6 +478,7 @@ export function EventModal({
                 <option value="monthly">{t('eventModal.repeatMonthly')}</option>
               </select>
             </div>
+            )}
 
             {form.recurrence !== 'none' && (
               <div className="form-field">
@@ -483,9 +526,18 @@ export function EventModal({
             </div>
           )}
 
+          {asking ? (
+            <div className="modal-footer event-delete-which" role="group" aria-label={t('common.delete')}>
+              {event?.recurrenceId && (
+                <button type="button" className="btn btn--danger" onClick={() => { void handleDelete(false); }} disabled={submitting}>{t('eventModal.deleteOne')}</button>
+              )}
+              <button type="button" className="btn btn--danger" onClick={() => { void handleDelete(true); }} disabled={submitting}>{t('eventModal.deleteAll')}</button>
+              <button type="button" className="btn btn--secondary" onClick={() => setAsking(false)} disabled={submitting}>{t('common.cancel')}</button>
+            </div>
+          ) : (
           <div className="modal-footer">
             {isEditing && allowDelete && (
-              <button type="button" className="btn btn--danger" onClick={handleDelete} disabled={submitting}>
+              <button type="button" className="btn btn--danger" onClick={() => { if (event?.repeats) setAsking(true); else void handleDelete(false); }} disabled={submitting}>
                 {t('common.delete')}
               </button>
             )}
@@ -498,6 +550,7 @@ export function EventModal({
               </button>
             </div>
           </div>
+          )}
         </form>
       </div>
     </div>

@@ -50,6 +50,7 @@ import { FamilyNameField } from './FamilyNameField';
 import { PhotoSourceSettings } from './PhotoSourceSettings';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
 import { EntityMultiPicker, EntityPicker } from './cards/EntityPicker';
+import { WillysSettings } from '../shopping/WillysSettings';
 import { HomeControlSettingsGroup } from './HomeControlSettings';
 import { PRIVILEGE_DOMAINS } from '../api/chore-privileges';
 import { guestPinProblem } from '../display/guest-mode';
@@ -2073,6 +2074,8 @@ export function SettingsView({
           </select>
         </div>
       </div>
+
+      <WillysSettings />
 
       <div className="settings-group">
         <div className="settings-group-title">{t('settings.integrations.musicAssistantTitle')}</div>

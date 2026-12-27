@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { EntityMultiPicker, EntityPicker } from './cards/EntityPicker';
 import { spotifyUri } from '../home-control/spotify';
+import { RidePhones } from '../rides/RidePhones';
 import { useTranslation } from '../i18n';
 import {
   LIGHT_DOMAINS,
@@ -207,6 +208,8 @@ export function HomeControlSettingsGroup({
           onBlur={() => patch({ emailImport: { ...value.emailImport, senders: emailList(sendersText) } })}
         />
       </div>
+
+      <RidePhones value={value.ridePhones} onChange={(ridePhones) => patch({ ridePhones })} />
 
       <div className="settings-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
         <div>

@@ -25,6 +25,10 @@ const NOISE = words(`
   st krm msk tsk hekto liter burk förp paket näve nypa klyfta skiva bit kruka knippe
   färsk torkad fryst hackad finhackad riven skivad strimlad krossad malen skalad stor liten små mellanstor ca cirka lite till och
 `);
+/** An amount, size or preparation word, in either language. Exported for the shopping draft. */
+export function isNoiseWord(word: string): boolean {
+  return NOISE.has(word) || NOISE.has(stem(word, false));
+}
 /** Colours tell two onions apart, but "onion" alone still means either. */
 const COLOURS = words('red green yellow white black brown dark purple golden röd grön gul vit svart');
 /** Says little alone: "sauce" is usually the one being made. Needs its first name. */
@@ -52,7 +56,8 @@ GROUPS['ört'] = GROUPS.herb;
 const SWEDISH = /(^|\s)(och|tillsätt|msk|tsk|krm|rör|blanda|stek|koka)(?=\s|$)/i;
 const SWEDISH_ENDING = /(?:orna|arna|erna|or|ar|er|en|et|na|n|a)$/;
 
-function stem(raw: string, swedish: boolean): string {
+/** Exported for the shopping draft, which names ingredients too. */
+export function stem(raw: string, swedish: boolean): string {
   let w = raw;
   if (/^chil(?:l?i(?:es|s)?|es?)$/.test(w)) return 'chilli';
   if (w === 'leaves') return 'leaf';
