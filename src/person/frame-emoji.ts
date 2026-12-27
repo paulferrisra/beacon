@@ -16,6 +16,9 @@ const TOO_NEW: ReadonlyArray<readonly [number, number]> = [
   [0x1fa00, 0x1faff],
 ];
 
+/** Newer emoji Beacon ships a font for, on chore and routine icons only (styles/chore-emoji.css). */
+export const BUNDLED_EMOJI: readonly string[] = ['🧹', '🧽', '🧺'];
+
 const ZWJ = 0x200d;
 const PERSON = 0x1f9d1;
 

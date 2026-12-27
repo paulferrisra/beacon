@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { emojiTheFrameCantDraw, frameCanDraw } from './frame-emoji';
+import { BUNDLED_EMOJI, emojiTheFrameCantDraw, frameCanDraw } from './frame-emoji';
 import { AVATAR_CATEGORIES } from '../types/family';
 import { KID_AVATARS, KID_TASK_EMOJIS } from '../components/focus/kid-model';
 
@@ -27,9 +27,20 @@ describe('emoji Beacon offers', () => {
       kidTasks: KID_TASK_EMOJIS,
     };
     for (const [name, list] of Object.entries(lists)) {
-      expect(list.filter((e) => !frameCanDraw(e)), name).toEqual([]);
+      const bundled = name === 'kidTasks' ? BUNDLED_EMOJI : [];
+      expect(list.filter((e) => !frameCanDraw(e) && !bundled.includes(e)), name).toEqual([]);
       expect(new Set(list).size, name).toBe(list.length);
     }
+  });
+
+  it('the bundled font covers exactly the bundled emoji', () => {
+    const css = readFileSync('src/styles/chore-emoji.css', 'utf8');
+    const ranges = (css.match(/unicode-range:([^;]+);/)?.[1] ?? '').split(',').map((r) => r.trim().slice(2).split('-'));
+    const covered = ranges.flatMap(([from, to = from]) => {
+      const start = parseInt(from, 16);
+      return Array.from({ length: parseInt(to, 16) - start + 1 }, (_, i) => String.fromCodePoint(start + i));
+    });
+    expect(covered.sort()).toEqual([...BUNDLED_EMOJI].sort());
   });
 
   it('no source file uses an emoji the frame cannot draw', () => {
@@ -44,7 +55,8 @@ describe('emoji Beacon offers', () => {
     walk('src');
     const bad = files.flatMap((f) => {
       const src = readFileSync(f, 'utf8').replace(/\\u\{([0-9a-fA-F]+)\}/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
-      return emojiTheFrameCantDraw(src).map((e) => `${f}: ${e}`);
+      const bundled = /(kid-model|frame-emoji)\.ts$/.test(f) ? BUNDLED_EMOJI : [];
+      return emojiTheFrameCantDraw(src).filter((e) => !bundled.includes(e)).map((e) => `${f}: ${e}`);
     });
     expect(files.length).toBeGreaterThan(100);
     expect(bad).toEqual([]);

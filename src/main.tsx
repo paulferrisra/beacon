@@ -22,6 +22,7 @@ import './styles/home.css';
 import './styles/recipes.css';
 import './styles/focus.css';
 import './styles/person.css';
+import './styles/chore-emoji.css';
 import { initNativeBridge } from './native';
 import { applyStoredTheme } from './hooks/useTheme';
 import { bootstrapStoredFonts } from './fonts/apply';
