@@ -22,7 +22,8 @@ RUN npm run build
 # ---------- Runtime stage ----------
 FROM ${BUILD_FROM}
 
-RUN apk add --no-cache nodejs
+# vips-tools makes the small copies of recipe photos (lib/recipe-thumbs.cjs).
+RUN apk add --no-cache nodejs vips-tools
 
 WORKDIR /app
 

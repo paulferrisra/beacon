@@ -27,6 +27,8 @@ const { handleHomeSensorEntities } = require('./lib/home-sensor-entities.cjs');
 const { evaluateHaProxyPolicy, isHaMediaUpload, proxySettingsFromStore } = require('./lib/ha-proxy-policy.cjs');
 const { spotifyBrowseCommand, trimSpotifyBrowse } = require('./lib/spotify-browse.cjs');
 const { handleRecipeHttp, isRecipeRoute } = require('./lib/recipe-http.cjs');
+const { cacheControl, createStaticEncoder } = require('./lib/static-files.cjs');
+const encodeStatic = createStaticEncoder();
 const crypto = require('crypto');
 const { importRecipeFromUrl, storeRecipeImage } = require('./lib/recipe-import.cjs');
 const { saveSharedRecipe, removeSharedRecipe } = require('./lib/recipe-store.cjs');
@@ -126,6 +128,7 @@ const mealieService = createMealieService({ env: process.env });
 const MIME_TYPES = {
   '.html': 'text/html',
   '.js': 'application/javascript',
+  '.mjs': 'application/javascript',
   '.css': 'text/css',
   '.json': 'application/json',
   '.png': 'image/png',
@@ -467,22 +470,34 @@ async function serveStatic(req, res) {
     return;
   }
 
+  let served = true;
   try {
     const st = await fsp.stat(filePath);
     if (st.isDirectory()) {
       filePath = path.join(DIST, 'index.html');
+      served = false;
     }
   } catch {
     filePath = path.join(DIST, 'index.html');
+    served = false;
   }
 
   const ext = path.extname(filePath);
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
   try {
+    const st = await fsp.stat(filePath);
+    const tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const headers = { 'Content-Type': contentType, 'Cache-Control': cacheControl(requestPath, served), ETag: tag };
+    if (req.headers['if-none-match'] === tag) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
     const data = await fsp.readFile(filePath);
-    res.writeHead(200, { 'Content-Type': contentType });
-    res.end(data);
+    const encoded = await encodeStatic({ data, ext, filePath, tag, acceptEncoding: req.headers['accept-encoding'] });
+    res.writeHead(200, { ...headers, ...encoded.headers });
+    res.end(encoded.body);
   } catch {
     res.writeHead(404);
     res.end('Not found');

@@ -18,6 +18,13 @@ describe('stylesheets for the frame', () => {
     expect(bad).toEqual([]);
   });
 
+  it('keep the music progress lines still between ticks', () => {
+    const css = readFileSync('src/styles/music.css', 'utf8');
+    const rules = [...css.matchAll(/\.(?:now-playing|music)-progress-fill\s*\{([^}]*)\}/g)].map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, ''));
+    expect(rules).toHaveLength(2);
+    expect(rules.filter((r) => /transition|animation/.test(r))).toEqual([]);
+  });
+
   it('declare every rgb channel variable they use', () => {
     const dir = 'src/styles';
     const css = readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');

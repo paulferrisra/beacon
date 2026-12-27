@@ -2,13 +2,14 @@
  * Fork: the family cookbook. A grid of recipes to sort and filter, an import dialog (link,
  * pasted text or photo) and the cook view.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type React from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, ChevronDown, Clock, Heart, Link2, PenLine, Plus, Search, Type, X } from 'lucide-react';
 import type { HomeAssistantClient } from '../../api/homeassistant';
 import { localDayKey } from '../../api/date-keys';
 import { addIngredientsToGroceryList } from '../../api/grocery-write';
+import { useAfterPaint } from '../../hooks/useAfterPaint';
 import { useMealPlans } from '../../hooks/useMealPlans';
 import { useTranslation } from '../../i18n';
 import { beaconMediaFilename, importFileKind, MAX_IMPORT_BYTES } from '../../import/files';
@@ -22,7 +23,7 @@ import { expandDinners } from '../dinners/choices';
 import { agoText } from '../dinners/reason';
 import { daysSinceLast } from '../dinners/suggest';
 import { CookView } from './CookView';
-import { recipeImageUrl } from './image';
+import { recipeThumbUrl } from './image';
 
 interface RecipesViewProps {
   getClient: () => HomeAssistantClient | null;
@@ -49,7 +50,13 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
   const [filters, setFilters] = useState<RecipeFilters>(NO_FILTERS);
   const today = localDayKey();
   const since = useMemo(() => daysSinceLast(expandDinners(entries), today), [entries, today]);
-  const shown = useMemo(() => browseRecipes(recipes, { query, filters, sort, since }), [recipes, query, filters, sort, since]);
+  // The filter button changes at once; the grid follows.
+  const gridFilters = useAfterPaint(filters);
+  const gridSort = useAfterPaint(sort);
+  const shown = useMemo(
+    () => browseRecipes(recipes, { query, filters: gridFilters, sort: gridSort, since }),
+    [recipes, query, gridFilters, gridSort, since],
+  );
 
   const open = recipes.find((r) => r.id === openId) ?? null;
   const cooking = open != null;
@@ -92,32 +99,7 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
       {shown.length === 0 ? (
         <p className="recipes-empty">{recipes.length === 0 ? t('recipes.empty') : t('recipes.noMatch')}</p>
       ) : (
-        <ul className="recipes-grid">
-          {shown.map((recipe) => (
-            <li key={recipe.id}>
-              <button type="button" className="recipe-card" onClick={() => setOpenId(recipe.id)}>
-                {recipe.fromEmail && <span className="recipe-card-new">{t('recipes.new')}</span>}
-                {recipe.image ? (
-                  <img className="recipe-card-image" src={recipeImageUrl(recipe.image)} alt="" loading="lazy" />
-                ) : (
-                  <span className="recipe-card-image recipe-card-image--blank" aria-hidden="true">{recipe.name.slice(0, 1)}</span>
-                )}
-                <span className="recipe-card-name">
-                  {recipe.name}
-                  {recipe.favourite && <Heart size={15} className="dinner-choice-heart" aria-label={t('dinners.favourite')} fill="currentColor" />}
-                </span>
-                {recipe.totalMinutes ? (
-                  <span className="recipe-card-meta"><Clock size={14} /> {formatMinutes(recipe.totalMinutes)}</span>
-                ) : null}
-                {(sort === 'oldest' || sort === 'recent') && (
-                  <span className="recipe-card-meta">
-                    {since.has(recipe.id) ? t('dinners.lastHad', { when: agoText(since.get(recipe.id)!, t) }) : t('dinners.notYet')}
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <RecipeGrid recipes={shown} sort={gridSort} since={since} onOpen={setOpenId} />
       )}
 
       {importing && (
@@ -142,6 +124,44 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
     </section>
   );
 }
+
+/** Memoised, and photos decode off the frame, so a slow tablet can show the tap first. */
+const RecipeGrid = memo(function RecipeGrid({ recipes, sort, since, onOpen }: {
+  recipes: CookbookRecipe[];
+  sort: RecipeSort;
+  since: Map<string, number>;
+  onOpen: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <ul className="recipes-grid">
+      {recipes.map((recipe) => (
+        <li key={recipe.id}>
+          <button type="button" className="recipe-card" onClick={() => onOpen(recipe.id)}>
+            {recipe.fromEmail && <span className="recipe-card-new">{t('recipes.new')}</span>}
+            {recipe.image ? (
+              <img className="recipe-card-image" src={recipeThumbUrl(recipe.image)} alt="" loading="lazy" decoding="async" />
+            ) : (
+              <span className="recipe-card-image recipe-card-image--blank" aria-hidden="true">{recipe.name.slice(0, 1)}</span>
+            )}
+            <span className="recipe-card-name">
+              {recipe.name}
+              {recipe.favourite && <Heart size={15} className="dinner-choice-heart" aria-label={t('dinners.favourite')} fill="currentColor" />}
+            </span>
+            {recipe.totalMinutes ? (
+              <span className="recipe-card-meta"><Clock size={14} /> {formatMinutes(recipe.totalMinutes)}</span>
+            ) : null}
+            {(sort === 'oldest' || sort === 'recent') && (
+              <span className="recipe-card-meta">
+                {since.has(recipe.id) ? t('dinners.lastHad', { when: agoText(since.get(recipe.id)!, t) }) : t('dinners.notYet')}
+              </span>
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+});
 
 function BrowseBar({ sort, onSort, filters, onFilters }: {
   sort: RecipeSort;

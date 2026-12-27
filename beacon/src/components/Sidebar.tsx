@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   LayoutDashboard,
   Zap,
@@ -77,6 +77,26 @@ export function Sidebar({
 }: SidebarProps) {
   const { t } = useTranslation();
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  // Fork: the tapped button lights up at once, and the view it opens is drawn straight after.
+  // (startTransition draws the view in small slices, which takes the kitchen frame longer.)
+  const [pressed, setPressed] = useState<SidebarView | null>(null);
+  const lit = pressed ?? activeView;
+  const changeView = useRef(onChangeView);
+  changeView.current = onChangeView;
+  useEffect(() => {
+    if (!pressed) return undefined;
+    const open = () => {
+      changeView.current(pressed);
+      setPressed(null);
+    };
+    let timer = 0;
+    const frame = requestAnimationFrame(() => { timer = window.setTimeout(open, 0); });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [pressed]);
+  const go = (view: SidebarView) => setPressed(view);
 
   // Fork: the leaderboard lives on Chores and recipes on Meals, not in the menu.
   const navItems = NAV_ITEMS.filter((item) => !IN_OTHER_VIEWS.has(item.id) && !isTabHidden(hiddenTabs, item.id));
@@ -86,7 +106,7 @@ export function Sidebar({
   const showMore = mobileOverflowItems.length > 0 || showSettings;
 
   const handleMobileNav = (view: SidebarView) => {
-    onChangeView(view);
+    go(view);
     setMobileMoreOpen(false);
   };
 
@@ -105,8 +125,8 @@ export function Sidebar({
             <button
               key={item.id}
               type="button"
-              className={`sidebar-icon ${activeView === item.id ? 'sidebar-icon--active' : ''}`}
-              onClick={() => onChangeView(item.id)}
+              className={`sidebar-icon ${lit === item.id ? 'sidebar-icon--active' : ''}`}
+              onClick={() => go(item.id)}
               title={t(item.labelKey)}
               aria-label={t(item.labelKey)}
             >
@@ -125,8 +145,8 @@ export function Sidebar({
         <div className="sidebar-nav-group sidebar-nav-group--bottom">
           <button
             type="button"
-            className={`sidebar-icon ${activeView === 'settings' ? 'sidebar-icon--active' : ''}`}
-            onClick={() => onChangeView('settings')}
+            className={`sidebar-icon ${lit === 'settings' ? 'sidebar-icon--active' : ''}`}
+            onClick={() => go('settings')}
             title={t('nav.settings')}
             aria-label={t('nav.settings')}
           >
@@ -146,7 +166,7 @@ export function Sidebar({
           <button
             key={item.id}
             type="button"
-            className={`mobile-tab ${activeView === item.id ? 'mobile-tab--active' : ''}`}
+            className={`mobile-tab ${lit === item.id ? 'mobile-tab--active' : ''}`}
             onClick={() => handleMobileNav(item.id)}
             aria-label={t(item.labelKey)}
           >
@@ -190,7 +210,7 @@ export function Sidebar({
                 <button
                   key={item.id}
                   type="button"
-                  className={`mobile-more-item ${activeView === item.id ? 'mobile-more-item--active' : ''}`}
+                  className={`mobile-more-item ${lit === item.id ? 'mobile-more-item--active' : ''}`}
                   onClick={() => handleMobileNav(item.id)}
                 >
                   {item.icon}
@@ -200,7 +220,7 @@ export function Sidebar({
               {showSettings && (
               <button
                 type="button"
-                className={`mobile-more-item ${activeView === 'settings' ? 'mobile-more-item--active' : ''}`}
+                className={`mobile-more-item ${lit === 'settings' ? 'mobile-more-item--active' : ''}`}
                 onClick={() => handleMobileNav('settings')}
               >
                 <Settings size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />

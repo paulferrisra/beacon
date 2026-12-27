@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Sidebar } from './Sidebar';
 
 function renderSidebar(hiddenTabs: string[] = [], showSettings = true) {
@@ -63,5 +63,15 @@ describe('Sidebar hidden tabs', () => {
       false,
     );
     expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'People', 'Calendar']);
+  });
+
+  it('lights the tapped button up first, then opens the view', async () => {
+    const { desktop, onChangeView } = renderSidebar();
+    const people = within(desktop).getByRole('button', { name: 'People' });
+    fireEvent.click(people);
+    expect(people).toHaveClass('sidebar-icon--active');
+    expect(onChangeView).not.toHaveBeenCalled();
+    await waitFor(() => expect(onChangeView).toHaveBeenCalledWith('people'));
+    expect(onChangeView).toHaveBeenCalledTimes(1);
   });
 });

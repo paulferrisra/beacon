@@ -10,6 +10,7 @@
  */
 import { getConfig } from '../config';
 import { isAddOn, getIngressBasePath } from '../utils/ha-env';
+import { sharedRead, sharedWrite } from './shared-read';
 
 /**
  * Get the base URL for API calls.
@@ -30,6 +31,9 @@ function resolveBaseUrl(): string {
 
   return window.location.origin;
 }
+
+/** Loading a screen asks for every state several times over about two seconds. */
+const STATES_KEEP_MS = 1_000;
 
 // Lazy-resolve
 let _baseUrl: string | null = null;
@@ -87,6 +91,17 @@ export async function haFormPost(path: string, body: FormData): Promise<unknown>
 }
 
 export async function haFetch(path: string, options?: RequestInit): Promise<unknown> {
+  const reads = !options?.method || options.method === 'GET' || path.endsWith('?return_response');
+  if (!reads) return sharedWrite(() => haFetchNow(path, options));
+  if (path === '/api/states' && !options) {
+    const states = await sharedRead(path, () => haFetchNow(path), STATES_KEEP_MS);
+    // Callers share the entities, but each gets its own list.
+    return Array.isArray(states) ? [...states] : states;
+  }
+  return haFetchNow(path, options);
+}
+
+async function haFetchNow(path: string, options?: RequestInit): Promise<unknown> {
   const token = getHaToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -122,11 +137,13 @@ export async function callHaService(
   // (HA ingress proxy can mangle POST bodies on /api/* paths)
   if (isAddOn()) {
     const base = getBaseUrl();
-    const res = await fetch(`${base}/beacon-action/service`, {
+    // A call that returns data (to-do items, forecasts) only reads, so other reads stay shared.
+    const send = returnResponse ? <T,>(call: () => Promise<T>) => call() : sharedWrite;
+    const res = await send(() => fetch(`${base}/beacon-action/service`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ domain, service, data: data ?? {}, return_response: returnResponse }),
-    });
+    }));
     if (!res.ok) throw new Error(`Service call ${res.status}: ${res.statusText}`);
     return res.json();
   }
@@ -225,11 +242,11 @@ export async function callBeaconAction(path: string, body: Record<string, unknow
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token && !isAddOn()) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${base}${path}`, {
+  const res = await sharedWrite(() => fetch(`${base}${path}`, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
-  });
+  }));
 
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;

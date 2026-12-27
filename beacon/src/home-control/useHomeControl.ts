@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { callHaService, getEntityState, haFetch } from '../api/ha-rest';
+import { callHaService, getAllEntityStates, getEntityState, haFetch } from '../api/ha-rest';
 import { homeControlEntities, type HomeControlSettings } from './settings';
 
 export interface HaState {
@@ -11,6 +11,8 @@ export interface HaState {
 }
 
 const POLL_MS = 10_000;
+/** Past this many, one request for everything is cheaper than one each. */
+const BULK_FROM = 5;
 
 /** Times follow Home Assistant's time zone, not the browser's. */
 function useHaTimeZone(): string | undefined {
@@ -39,7 +41,9 @@ export function useHomeControl(settings: HomeControlSettings) {
 
   const refresh = useCallback(async () => {
     const ids = key ? key.split('|') : [];
-    const rows = await Promise.all(ids.map((id) => getEntityState(id)));
+    const rows: Array<HaState | null> = ids.length >= BULK_FROM
+      ? (await getAllEntityStates()).filter((row) => ids.includes(row.entity_id))
+      : await Promise.all(ids.map((id) => getEntityState(id)));
     const next: Record<string, HaState> = {};
     rows.forEach((row) => {
       if (row) next[row.entity_id] = row;

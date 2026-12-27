@@ -339,7 +339,8 @@
 @media (prefers-reduced-motion: reduce) { .cook-ingredient::before { transition: none; } }
 
 /* Sort and filters above the recipe grid. */
-.recipes-browse { display: flex; align-items: flex-start; gap: 12px; margin: -8px 0 24px; }
+/* Its own layer: otherwise recolouring a button makes the kitchen frame unpack the photos beside it again. */
+.recipes-browse { display: flex; align-items: flex-start; gap: 12px; margin: -8px 0 24px; will-change: transform; }
 .recipes-sort { flex: none; position: relative; display: inline-flex; }
 .recipes-sort svg { position: absolute; right: 14px; top: 13px; color: var(--text-muted); pointer-events: none; }
 .recipes-sort select {

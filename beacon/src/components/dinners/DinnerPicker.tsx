@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { Clock, Heart, Search, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatMinutes } from '../../recipes/model';
-import { recipeImageUrl } from '../recipes/image';
+import { recipeThumbUrl } from '../recipes/image';
 import { matches, QUICK_MINUTES, type DinnerChoice, type RecentDinner } from './choices';
 import { agoText, oftenText, suggestionText, withText } from './reason';
 import type { Suggestion } from './suggest';
@@ -168,7 +168,7 @@ function ChoiceRow({ choice, note, current, onPick }: {
   return (
     <button type="button" className={`dinner-choice ${isCurrent ? 'dinner-choice--current' : ''}`} onClick={() => onPick(choice)}>
       {choice.image ? (
-        <img className="dinner-choice-image" src={recipeImageUrl(choice.image)} alt="" loading="lazy" />
+        <img className="dinner-choice-image" src={recipeThumbUrl(choice.image)} alt="" loading="lazy" decoding="async" />
       ) : (
         <span className="dinner-choice-image dinner-choice-image--blank" aria-hidden="true">{choice.name.slice(0, 1)}</span>
       )}

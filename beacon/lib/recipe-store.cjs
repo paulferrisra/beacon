@@ -8,6 +8,7 @@
  */
 
 const crypto = require('crypto');
+const { removeThumb } = require('./recipe-thumbs.cjs');
 const fsp = require('fs/promises');
 const path = require('path');
 
@@ -109,6 +110,7 @@ function removeSharedRecipe(dataDir, id) {
     }
     const image = typeof recipe.image === 'string' ? recipe.image.match(/^beacon-recipe-image\/([a-z0-9_-]+\.(?:jpg|png|webp))$/) : null;
     if (image) await fsp.unlink(path.join(dataDir, 'recipe-images', image[1])).catch(() => {});
+    if (image) await removeThumb(dataDir, image[1]);
     return true;
   });
 }

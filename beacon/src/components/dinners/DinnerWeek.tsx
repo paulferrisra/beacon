@@ -17,11 +17,25 @@ import { formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/mod
 import { useCookbook } from '../../recipes/useCookbook';
 import type { BeaconRecipe, MealPlanEntry, MealType } from '../../types/meals';
 import { CookView } from '../recipes/CookView';
-import { recipeImageUrl } from '../recipes/image';
+import { recipeThumbUrl } from '../recipes/image';
 import { allChoices, dayNumber, dishesOf, expandDinners, extrasOf, recentDinners, type DinnerChoice, type Dish } from './choices';
 import { DinnerPicker } from './DinnerPicker';
 import { suggestionText, withText } from './reason';
 import { daysSinceLast, suggestFor, suggestWeek } from './suggest';
+
+/** Kept, not made per card: each new one takes the kitchen frame several milliseconds. */
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+function dayFormat(locale: string, style: 'long' | 'short'): Intl.DateTimeFormat {
+  const key = `${locale}|${style}`;
+  let made = dayFormats.get(key);
+  if (!made) {
+    made = new Intl.DateTimeFormat(locale, style === 'long'
+      ? { weekday: 'long', day: 'numeric', month: 'long' }
+      : { weekday: 'long' });
+    dayFormats.set(key, made);
+  }
+  return made;
+}
 
 export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upsertMeal, deleteMeal, groceryListId, onCooking, onShiftWeek }: {
   dates: string[];
@@ -95,9 +109,7 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
 
   const dayLabel = (date: string, style: 'long' | 'short') => {
     const [y, m, d] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat(locale, style === 'long'
-      ? { weekday: 'long', day: 'numeric', month: 'long' }
-      : { weekday: 'long' }).format(new Date(y, m - 1, d));
+    return dayFormat(locale, style).format(new Date(y, m - 1, d));
   };
 
   const pick = (date: string, choice: DinnerChoice) => {
@@ -341,7 +353,7 @@ export function DinnerWeek({ dates, today, locale, entries, plannerRecipes, upse
                     aria-label={`${dayLabel(date, 'long')}: ${entry.name}`}
                   >
                     {recipe?.image ? (
-                      <img className="dinner-card-image" src={recipeImageUrl(recipe.image)} alt="" loading="lazy" draggable={false} />
+                      <img className="dinner-card-image" src={recipeThumbUrl(recipe.image)} alt="" loading="lazy" decoding="async" draggable={false} />
                     ) : (
                       <span className="dinner-card-image dinner-card-image--blank" aria-hidden="true">{entry.name.slice(0, 1)}</span>
                     )}
@@ -473,7 +485,7 @@ function SuggestedCard({ choice, reason, withDishes, canSwap, label, onOpen, onA
         {/* Fork: a labelled, dashed "Idea" card instead of a faded one. */}
         <span className="dinner-card-idea"><Sparkles size={14} /> {t('dinners.idea')}</span>
         {choice.image ? (
-          <img className="dinner-card-image" src={recipeImageUrl(choice.image)} alt="" loading="lazy" draggable={false} />
+          <img className="dinner-card-image" src={recipeThumbUrl(choice.image)} alt="" loading="lazy" decoding="async" draggable={false} />
         ) : (
           <span className="dinner-card-image dinner-card-image--blank" aria-hidden="true">{choice.name.slice(0, 1)}</span>
         )}

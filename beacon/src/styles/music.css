@@ -11,8 +11,6 @@
   gap: 12px;
   padding: 8px 16px;
   background: rgba(var(--bg-surface-rgb), 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   animation: now-playing-slide-up 300ms ease;
@@ -33,7 +31,7 @@
 .now-playing-progress-fill {
   height: 100%;
   background: var(--accent, #3b82f6);
-  transition: width 1s linear;
+  /* Fork: no width transition. It never ends, and redraws the kitchen frame 40 times a second. */
 }
 
 [data-theme="dark"] .now-playing-bar {
@@ -313,7 +311,7 @@
   height: 100%;
   background: var(--color-blue-full);
   border-radius: 2px;
-  transition: width 1s linear;
+  /* Fork: no width transition. It never ends, and redraws the kitchen frame 40 times a second. */
 }
 
 /* Playback controls */

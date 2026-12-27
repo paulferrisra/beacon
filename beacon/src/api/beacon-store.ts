@@ -8,6 +8,7 @@
  */
 
 import { getIngressBasePath, isAddOn } from '../utils/ha-env';
+import { sharedRead, sharedWrite } from './shared-read';
 
 /**
  * Read from server first, fall back to localStorage.
@@ -17,12 +18,18 @@ export async function loadData<T>(key: string, fallback: T): Promise<T> {
   if (isAddOn()) {
     try {
       const base = getIngressBasePath();
-      const res = await fetch(`${base}/beacon-data/${key}`);
-      if (res.ok) {
-        const data = await res.json();
+      const url = `${base}/beacon-data/${key}`;
+      // Shared as text: each caller parses its own copy, so none can change another's.
+      const text = await sharedRead(url, async () => {
+        const res = await fetch(url);
+        return res.ok ? res.text() : null;
+      });
+      if (text !== null) {
+        const data = JSON.parse(text);
         if (data !== null) {
-          // Cache to localStorage for offline/speed
-          localStorage.setItem(key, JSON.stringify(data));
+          // Cache to localStorage for offline/speed. Unchanged data isn't written again.
+          const cached = JSON.stringify(data);
+          if (localStorage.getItem(key) !== cached) localStorage.setItem(key, cached);
           return data as T;
         }
       }
@@ -88,11 +95,11 @@ export async function saveData<T>(
   if (!isAddOn()) return;
   const base = getIngressBasePath();
   const payload = options.serverData !== undefined ? options.serverData : data;
-  const serverWrite = fetch(`${base}/beacon-data/${key}`, {
+  const serverWrite = sharedWrite(() => fetch(`${base}/beacon-data/${key}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-  }).then(async (res) => {
+  }), `${base}/beacon-data/${key}`).then(async (res) => {
     await res.text().catch(() => {});
   }).catch(() => {
     /* server persistence is best-effort */

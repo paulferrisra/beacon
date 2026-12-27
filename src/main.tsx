@@ -29,6 +29,7 @@ import { bootstrapStoredFonts } from './fonts/apply';
 import { installDemo } from './demo/install';
 import { loadAddonConnection } from './api/addon-connection';
 import { installDeviceSessionFetch, loadDeviceSession } from './api/device-session';
+import { installAfterPaintReads } from './api/after-paint-reads';
 import { hydrateFocusMember } from './focus';
 import { loadRemoteUiPreference } from './hooks/useRemoteUiGate';
 
@@ -45,6 +46,7 @@ bootstrapStoredFonts();
 // Initialize Capacitor native bridge (no-op on web)
 initNativeBridge();
 installDeviceSessionFetch();
+installAfterPaintReads();
 
 void Promise.all([
   loadDeviceSession(),

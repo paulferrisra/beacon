@@ -64,7 +64,7 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
 
-  --transition: 200ms ease;
+  --transition: 120ms ease;
 
   /* Aliases of the tokens in tokens.css. User font choices set those tokens. */
   --font-display: var(--font-family-heading);
@@ -88,6 +88,14 @@ html, body, #root {
   height: 100%;
   overflow: hidden;
 }
+
+/* Fork: no blue Android tap box; buttons dim while pressed instead. No double-tap zoom,
+   because Android holds every tap for a quarter second in case a second one follows. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:active:not(:disabled) { opacity: 0.6; }
 
 body {
   font-family: var(--font-family-body);
@@ -376,7 +384,7 @@ a:focus:not(:focus-visible) {
    the animation makes each view a containing block, so fixed overlays inside
    (the quick-add backdrop) shrink to their own box instead of the screen. */
 .beacon-main > * {
-  animation: view-enter 250ms ease backwards;
+  animation: view-enter 120ms ease-out backwards;
 }
 
 .beacon-main > .omni-add {

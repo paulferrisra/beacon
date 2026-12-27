@@ -653,6 +653,8 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
             const isToday = isSameDay(day, today);
             const dayEvents = timedByDay.get(key) || [];
             const overlapLayout = computeOverlapLayout(dayEvents);
+            // Once per day, not once per hour cell: date formatting is slow on the kitchen frame.
+            const weekday = allowCreate ? format(day, 'EEEE', { locale: dateLocale }) : '';
 
             return (
               <div
@@ -677,7 +679,7 @@ export function WeekCalendar({ events, hiddenCalendars, onEventClick, onSlotClic
                         }}
                         onDragOver={allowEdit ? (e) => handleDragOver(key, hour, e) : undefined}
                         onDrop={allowEdit ? (e) => handleDrop(key, hour, e) : undefined}
-                        aria-label={allowCreate ? t('weekCalendar.addEventOnAt', { day: format(day, 'EEEE', { locale: dateLocale }), time: formatHour(hour) }) : undefined}
+                        aria-label={allowCreate ? t('weekCalendar.addEventOnAt', { day: weekday, time: formatHour(hour) }) : undefined}
                       />
                       {/* Ghost preview */}
                       {isGhostTarget && dragEvent && (
