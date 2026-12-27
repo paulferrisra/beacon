@@ -2816,7 +2816,7 @@ a:focus:not(:focus-visible) {
 @media (min-width: 1200px) and (min-height: 760px) {
   .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact),
   .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) {
-    --sidebar-width: 88px;
+    --sidebar-width: 106px;
   }
   .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-nav-group,
   .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-nav-group {
@@ -2825,16 +2825,17 @@ a:focus:not(:focus-visible) {
   }
   .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon,
   .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon {
-    width: 76px;
-    height: 64px;
+    width: 92px;
+    /* Eases down on shorter screens so ten items still fit without scrolling. */
+    height: clamp(64px, calc((100vh - 76px) / 10), 76px);
     flex-direction: column;
     gap: 4px;
     border-radius: 14px;
   }
   .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon svg,
   .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon svg {
-    width: 26px;
-    height: 26px;
+    width: 31px;
+    height: 31px;
   }
   .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon-label,
   .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-icon-label {
@@ -2843,13 +2844,13 @@ a:focus:not(:focus-visible) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
-    line-height: 1;
+    line-height: 1.15;
   }
   .beacon--sidebar-left:not(.beacon--ingress):not(.beacon--compact) .sidebar-divider,
   .beacon--sidebar-right:not(.beacon--ingress):not(.beacon--compact) .sidebar-divider {
-    width: 48px;
+    width: 58px;
     margin: 8px 0;
   }
 }
