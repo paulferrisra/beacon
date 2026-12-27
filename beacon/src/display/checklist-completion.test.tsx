@@ -6,7 +6,7 @@ import { TasksCard } from '../components/cards/TasksCard';
 import { useChores } from '../hooks/useChores';
 import type { DashboardCardContext } from '../types/dashboard-cards';
 import type { FamilyMember } from '../types/family';
-import { checklistGuestCheckedIds, planChecklistToggle } from './checklist-completion';
+import { checklistCompletedIds, checklistGuestCheckedIds, planChecklistToggle } from './checklist-completion';
 
 const parent: FamilyMember = {
   id: 'parent',
@@ -127,7 +127,7 @@ describe('dashboard and calendar guest check-off', () => {
     expect(plan.memberId).not.toBe('parent');
   });
 
-  it('still credits a family check-off to the first member and omits by', () => {
+  it('credits a family check-off to the assignee (fork) and omits by', () => {
     const plan = planChecklistToggle({
       choreId: 'dishes',
       chores: [{ id: 'dishes', assigned_to: ['ada'] }],
@@ -135,7 +135,24 @@ describe('dashboard and calendar guest check-off', () => {
       completions: [],
       guestActive: false,
     });
-    expect(plan).toEqual({ memberId: 'parent', action: 'complete' });
+    expect(plan).toEqual({ memberId: 'ada', action: 'complete' });
     expect(plan).not.toHaveProperty('by');
+  });
+});
+
+// Fork: without a guest, the checkbox used the first family member.
+describe('dashboard check-off for an assigned chore', () => {
+  const chore = { id: 'dishes', assigned_to: ['ada'], frequency: 'daily' as const };
+  const scope = { chores: [chore], members: [parent, ada], guestActive: false };
+  const doneBy = (member_id: string) => [{ chore_id: 'dishes', member_id, completed_at: new Date().toISOString() }];
+
+  it('credits the person it is assigned to, not the first member', () => {
+    expect(planChecklistToggle({ ...scope, choreId: 'dishes', completions: [] })).toEqual({ memberId: 'ada', action: 'complete' });
+  });
+
+  it('shows and undoes their own tick', () => {
+    expect(checklistCompletedIds({ ...scope, completions: doneBy('ada') })).toEqual(new Set(['dishes']));
+    expect(checklistCompletedIds({ ...scope, completions: doneBy('parent') })).toEqual(new Set());
+    expect(planChecklistToggle({ ...scope, choreId: 'dishes', completions: doneBy('ada') })).toEqual({ memberId: 'ada', action: 'uncomplete' });
   });
 });

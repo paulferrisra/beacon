@@ -63,6 +63,14 @@ describe('choreRings', () => {
     );
     expect(rings.map((r) => [r.id, r.done, r.total])).toEqual([['milo', 1, 2], ['ivy', 0, 1], ['anyone', 0, 1]]);
   });
+
+  it('uses each person\'s own count, so a shared chore is not done for both', () => {
+    const member = (id: string): FamilyMember => ({ id, name: id, color: '#123' } as FamilyMember);
+    const shared: Chore = { id: 'a', name: 'a', assigned_to: ['milo', 'ivy'], frequency: 'daily', value_cents: 0 };
+    const rings = choreRings([shared], new Set(['a']), [member('milo'), member('ivy')], 'Anyone',
+      (id) => ({ completed: id === 'milo' ? 1 : 0, total: 1 }));
+    expect(rings.map((r) => [r.id, r.done])).toEqual([['milo', 1], ['ivy', 0]]);
+  });
 });
 
 describe('leaveAdvice', () => {

@@ -34,11 +34,11 @@ export function checklistToggleMemberId(
   members: readonly ChecklistMember[],
   guestActive: boolean,
 ): string {
-  if (guestActive && chore) {
-    const assignee = chore.assigned_to.find((id) => members.some((member) => member.id === id));
-    if (assignee) return assignee;
-    return UNCREDITED_MEMBER_ID;
-  }
+  // Fork: with or without a guest, an assigned chore is checked for, and
+  // credited to, its own person. Upstream used the first family member.
+  const assignee = chore?.assigned_to.find((id) => members.some((member) => member.id === id));
+  if (assignee) return assignee;
+  if (guestActive && chore) return UNCREDITED_MEMBER_ID;
   return members[0]?.id ?? '__none__';
 }
 

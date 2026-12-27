@@ -9,7 +9,7 @@ const C = 2 * Math.PI * R;
 /** Fork: a progress ring per person for today's chores. Tap a person for their own view; "Anyone" opens Chores. */
 export function ChoreRingsCard({ context }: DashboardCardProps) {
   const { t } = useTranslation();
-  const rings = choreRings(context.filteredChores, context.completedChoreIds, context.members, t('choreRings.anyone'));
+  const rings = choreRings(context.filteredChores, context.completedChoreIds, context.members, t('choreRings.anyone'), context.choreProgress);
   if (rings.length === 0) return null;
   const openChores = context.onOpenView ? () => context.onOpenView?.('chores') : undefined;
   const openFor = (id: string) => (id === 'anyone' ? openChores : context.onOpenPerson ? () => context.onOpenPerson?.(id) : openChores);

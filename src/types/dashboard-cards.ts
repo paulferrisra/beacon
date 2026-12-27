@@ -107,6 +107,8 @@ export interface DashboardCardContext {
   taskmateUsers: TaskmateUser[];
   filteredChores: Chore[];
   completedChoreIds: Set<string>;
+  /** Fork: today's chores for one person. A shared chore counts for each of them. */
+  choreProgress?: (memberId: string) => { completed: number; total: number };
   onToggleChore: (choreId: string) => void;
   /** Chore ids checked off by a guest. Omitted when none of today's completions were. */
   guestCheckedChoreIds?: ReadonlySet<string>;

@@ -41,6 +41,7 @@ interface DashboardViewProps {
   weather: WeatherData | null;
   chores: Chore[];
   completedChoreIds: Set<string>;
+  choreProgress?: (memberId: string) => { completed: number; total: number };
   onToggleChore: (choreId: string) => void;
   guestCheckedChoreIds?: ReadonlySet<string>;
   todoItems?: TodoItem[];
@@ -104,6 +105,7 @@ export function DashboardView({
   weather,
   chores,
   completedChoreIds,
+  choreProgress,
   onToggleChore,
   guestCheckedChoreIds,
   todoItems = [],
@@ -236,6 +238,7 @@ export function DashboardView({
     taskmateUsers,
     filteredChores,
     completedChoreIds,
+    choreProgress,
     onToggleChore,
     guestCheckedChoreIds,
     guestActive,

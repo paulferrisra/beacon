@@ -365,6 +365,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     loaded: choresLoaded,
     completeChore,
     uncompleteChore,
+    getMemberProgress,
     refresh: refreshChores,
   } = useChores();
 
@@ -894,6 +895,10 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     [checklistScope, completeChore, uncompleteChore],
   );
 
+  // Fork: the Chores and person pages keep their own copy, so read the ticks
+  // again when the view changes.
+  useEffect(() => { void refreshChores(); }, [activeView, refreshChores]);
+
   useEffect(() => {
     if (guest.active && activeView === 'settings') setActiveView('dashboard');
     if (guest.active) setFocusSettingsOpen(false);
@@ -1153,6 +1158,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               weather={weather}
               chores={settings.choresEnabled ? chartChores : []}
               completedChoreIds={completedChoreIds}
+              choreProgress={getMemberProgress}
               onToggleChore={handleToggleChore}
               guestCheckedChoreIds={guestCheckedChoreIds}
               todoItems={dashboardTasks.items}

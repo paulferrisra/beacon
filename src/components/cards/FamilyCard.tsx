@@ -31,8 +31,10 @@ export function FamilyCard({ context }: DashboardCardProps) {
       <div className="family-card-grid">
         {members.map((m) => {
           const chores = context.filteredChores.filter((c) => c.assigned_to.includes(m.id));
-          const done = chores.filter((c) => context.completedChoreIds.has(c.id)).length;
-          const fraction = chores.length > 0 ? done / chores.length : 0;
+          const progress = chores.length > 0 ? context.choreProgress?.(m.id) : undefined;
+          const total = progress?.total ?? chores.length;
+          const done = progress?.completed ?? chores.filter((c) => context.completedChoreIds.has(c.id)).length;
+          const fraction = total > 0 ? done / total : 0;
           const next = context.todayEvents
             .filter((e) => !e.allDay && parseISO(e.end) > now)
             .filter((e) => { const p = eventPeople(e, members); return p !== 'everyone' && p.includes(m.id); })
@@ -62,8 +64,8 @@ export function FamilyCard({ context }: DashboardCardProps) {
                 <span className="family-tile-line">
                   {next
                     ? `${format(parseISO(next.start), timePattern, { locale: dateLocale })} ${next.title.replace(new RegExp(`^${m.name.split(/\s+/)[0]}\\s*[–—:-]\\s*`, 'i'), '')}`
-                    : chores.length > 0
-                      ? t('person.choresDone', { done, total: chores.length })
+                    : total > 0
+                      ? t('person.choresDone', { done, total })
                       : t('person.freeToday')}
                 </span>
               </span>

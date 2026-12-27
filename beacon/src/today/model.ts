@@ -82,17 +82,19 @@ export interface ChoreRing {
 }
 
 /** Done and total chores per family member, plus "Anyone" for unassigned ones. */
-export function choreRings(chores: Chore[], completed: ReadonlySet<string>, members: FamilyMember[], anyoneLabel: string): ChoreRing[] {
+export function choreRings(chores: Chore[], completed: ReadonlySet<string>, members: FamilyMember[], anyoneLabel: string, progressFor?: (memberId: string) => { completed: number; total: number }): ChoreRing[] {
   const rings: ChoreRing[] = [];
   for (const member of members) {
     const mine = chores.filter((c) => c.assigned_to.includes(member.id));
     if (mine.length === 0) continue;
+    const progress = progressFor?.(member.id);
+    if (progress?.total === 0) continue;
     rings.push({
       id: member.id,
       name: member.name,
       color: member.color,
-      done: mine.filter((c) => completed.has(c.id)).length,
-      total: mine.length,
+      done: progress?.completed ?? mine.filter((c) => completed.has(c.id)).length,
+      total: progress?.total ?? mine.length,
     });
   }
   const anyone = chores.filter((c) => c.assigned_to.length === 0);
