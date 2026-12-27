@@ -322,3 +322,17 @@
 .cook-time--finished { animation: cook-time-ring 1s ease-in-out infinite alternate; }
 @keyframes cook-time-ring { to { background: var(--color-brand, var(--accent)); } }
 .cook-step--done .cook-time:not(.cook-time--running) { color: var(--text-muted); }
+
+/* The selected step moves to the top; the space below lets the last one get there too. */
+.cook-steps li { scroll-margin-top: 12px; }
+.cook-steps { padding-bottom: calc(100vh - 220px); }
+/* Ingredients the selected step mentions. */
+.cook-ingredient { position: relative; z-index: 0; }
+.cook-ingredient::before {
+  content: ''; position: absolute; z-index: -1; inset: 2px -12px; border-radius: 10px;
+  background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--color-brand, var(--accent));
+  opacity: 0; transition: opacity 0.2s;
+}
+.cook-ingredient--needed::before { opacity: 1; }
+.cook-ingredient--needed:not(.cook-ingredient--done) .cook-tick { border-color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .cook-ingredient::before { transition: none; } }

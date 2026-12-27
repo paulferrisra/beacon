@@ -1,16 +1,18 @@
 /**
  * Fork: a recipe laid out for cooking, after NYT Cooking's cook mode.
  * Ingredients on the left with tick-offs and serving scaling, steps on the
- * right in big type; tap a step to mark where you are. The screen stays on
+ * right in big type; tap a step to mark where you are: it moves to the top and
+ * the ingredients it mentions are tinted. The screen stays on
  * (no dimming or screensaver) while it is open. Times in a step ("20 minutes")
  * are buttons: one tap starts a countdown in the shared timer.
  */
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AArrowDown, AArrowUp, AlarmClock, ArrowLeft, Check, Clock, Heart, Mail, Minus, Pencil, Plus, Repeat, ShoppingCart, Trash2, Users, X } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { formatMinutes, isHeading, type CookbookRecipe } from '../../recipes/model';
 import { PlanningDialog, planningLabel, type PlanPatch } from './PlanningDialog';
 import { scaleIngredient } from '../../recipes/scale';
+import { matchStepIngredients } from '../../recipes/step-ingredients';
 import { recipeImageUrl } from './image';
 import { COOK_TEXT_SIZES, clampCookText, loadCookText, saveCookText } from './textSize';
 import { findStepTimes } from '../../recipes/times';
@@ -141,6 +143,31 @@ export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDe
     [recipe.ingredients, factor],
   );
 
+  const stepIngredients = useMemo(
+    () => matchStepIngredients(recipe.ingredients, recipe.steps),
+    [recipe.ingredients, recipe.steps],
+  );
+  const needed = stepIngredients[current];
+
+  const stepRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const sideRef = useRef<HTMLElement>(null);
+  const ingredientRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const selectStep = (index: number) => {
+    setCurrent(index);
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const behavior = calm ? 'auto' : 'smooth';
+    stepRefs.current[index]?.scrollIntoView?.({ block: 'start', behavior });
+    // Bring this step's ingredients into view if any are off the pane. On a phone it doesn't scroll by itself.
+    const side = sideRef.current;
+    const rows = [...stepIngredients[index]].sort((a, b) => a - b)
+      .flatMap((i) => ingredientRefs.current[i]?.getBoundingClientRect() ?? []);
+    if (!side || rows.length === 0) return;
+    const pane = side.getBoundingClientRect();
+    if (rows[0].top < pane.top || rows[rows.length - 1].bottom > pane.bottom) {
+      side.scrollTo?.({ top: side.scrollTop + rows[0].top - pane.top - 24, behavior });
+    }
+  };
+
   const toggle = (index: number) => setTicked((prev) => {
     const next = new Set(prev);
     if (next.has(index)) next.delete(index); else next.add(index);
@@ -217,7 +244,7 @@ export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDe
       {added != null && <p className="cook-toast" role="status">{t('recipes.addedToList', { count: added })}</p>}
 
       <div className="cook-body">
-        <aside className="cook-side">
+        <aside className="cook-side" ref={sideRef}>
           {image && <img className="cook-image" src={image} alt="" />}
           <h1 className="cook-title">{recipe.name}</h1>
           <p className="cook-meta">
@@ -256,8 +283,8 @@ export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDe
             {lines.map((line, i) => (isHeading(line) ? (
               <li key={i} className="cook-ingredient-heading">{line.replace(/:\s*$/, '')}</li>
             ) : (
-              <li key={i}>
-                <button type="button" className={`cook-ingredient ${ticked.has(i) ? 'cook-ingredient--done' : ''}`} onClick={() => toggle(i)} aria-pressed={ticked.has(i)}>
+              <li key={i} ref={(el) => { ingredientRefs.current[i] = el; }}>
+                <button type="button" className={`cook-ingredient ${ticked.has(i) ? 'cook-ingredient--done' : ''} ${needed?.has(i) ? 'cook-ingredient--needed' : ''}`} onClick={() => toggle(i)} aria-pressed={ticked.has(i)}>
                   <span className="cook-tick" aria-hidden="true">{ticked.has(i) && <Check size={16} />}</span>
                   <span>{line}</span>
                 </button>
@@ -274,18 +301,18 @@ export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDe
               lastSection = step.section;
               const state = i === current ? 'cook-step--current' : i < current ? 'cook-step--done' : '';
               return (
-                <li key={i}>
+                <li key={i} ref={(el) => { stepRefs.current[i] = el; }}>
                   {showSection && <h3 className="cook-section">{step.section}</h3>}
                   {/* A div, not a button: the times inside are buttons of their own. */}
-                  <div className={`cook-step ${state}`} onClick={() => setCurrent(i)}>
-                    <button type="button" className="cook-step-label" onClick={() => setCurrent(i)} aria-current={i === current ? 'step' : undefined}>
+                  <div className={`cook-step ${state}`} onClick={() => selectStep(i)}>
+                    <button type="button" className="cook-step-label" onClick={(e) => { e.stopPropagation(); selectStep(i); }} aria-current={i === current ? 'step' : undefined}>
                       {t('recipes.step', { n: i + 1 })}
                     </button>
                     <span className="cook-step-text">
                       <StepText
                         text={step.text}
                         timers={timers}
-                        onUse={() => setCurrent(i)}
+                        onUse={() => selectStep(i)}
                         timerName={(phrase, many) => `${shortName} – ${t('recipes.step', { n: i + 1 }).toLowerCase()}${many ? ` · ${phrase}` : ''}`}
                       />
                     </span>
