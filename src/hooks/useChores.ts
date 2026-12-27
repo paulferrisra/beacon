@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect, useSyncExternalStore } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef, useSyncExternalStore } from 'react';
 import { FamilyStore } from '../api/family';
 import { getChoreResetTime, subscribeChoreResetTime } from '../api/chore-reset-time';
 import { getChoreWeekStart, subscribeChoreWeekStart } from '../api/chore-week-start';
@@ -16,7 +16,17 @@ function announceAllDone(memberId: string, day: string): void {
   window.dispatchEvent(new CustomEvent<AllDoneDetail>(ALL_DONE_EVENT, { detail: { memberId, day } }));
 }
 
+/**
+ * Fork: each useChores() keeps its own copy, so a change made through one
+ * tells the others to reload. Star totals then follow a tick straight away.
+ */
+const CHORES_CHANGED_EVENT = 'beacon:chores-changed';
+
 export function useChores() {
+  const self = useRef({});
+  const announceChange = useCallback(() => {
+    window.dispatchEvent(new CustomEvent(CHORES_CHANGED_EVENT, { detail: self.current }));
+  }, []);
   const resetTime = useSyncExternalStore(subscribeChoreResetTime, getChoreResetTime, getChoreResetTime);
   const weekStartsOn = useSyncExternalStore(subscribeChoreWeekStart, getChoreWeekStart, getChoreWeekStart);
   const store = useMemo(() => new FamilyStore(), []);
@@ -52,6 +62,14 @@ export function useChores() {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      if ((event as CustomEvent).detail !== self.current) void refresh();
+    };
+    window.addEventListener(CHORES_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(CHORES_CHANGED_EVENT, onChanged);
+  }, [refresh]);
+
   const completionsToday = useMemo(
     () => completions.filter((entry) => choreDayKey(entry.completed_at, null, resetTime) === today),
     [completions, resetTime, today],
@@ -72,30 +90,34 @@ export function useChores() {
   const addChore = useCallback(
     async (chore: Omit<Chore, 'id'>) => {
       await store.addChore(chore);
+      announceChange();
       await refresh();
     },
-    [store, refresh]
+    [store, refresh, announceChange]
   );
 
   const updateChore = useCallback(
     async (id: string, data: Partial<Omit<Chore, 'id'>>) => {
       await store.updateChore(id, data);
+      announceChange();
       await refresh();
     },
-    [store, refresh]
+    [store, refresh, announceChange]
   );
 
   const removeChore = useCallback(
     async (id: string) => {
       await store.removeChore(id);
+      announceChange();
       await refresh();
     },
-    [store, refresh]
+    [store, refresh, announceChange]
   );
 
   const completeChore = useCallback(
     async (choreId: string, memberId: string, by?: 'guest') => {
       await store.completeChore(choreId, memberId, undefined, resetTime, by);
+      announceChange();
       // Fork: read back here (not via refresh) so "all done for today" is
       // judged on the fresh data, then tell the celebration host.
       const [c, all, st] = await Promise.all([store.getChores(), store.getCompletions(), store.getStreaks()]);
@@ -110,15 +132,16 @@ export function useChores() {
         announceAllDone(memberId, today);
       }
     },
-    [store, resetTime, today, weekStartsOn]
+    [store, resetTime, today, weekStartsOn, announceChange]
   );
 
   const uncompleteChore = useCallback(
     async (choreId: string, memberId: string) => {
       await store.uncompleteChore(choreId, memberId, resetTime);
+      announceChange();
       await refresh();
     },
-    [store, refresh, resetTime]
+    [store, refresh, resetTime, announceChange]
   );
 
   const isChoreCompletedToday = useCallback(
