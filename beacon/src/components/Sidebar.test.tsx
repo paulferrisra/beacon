@@ -27,15 +27,15 @@ describe('Sidebar hidden tabs', () => {
     const labels = Array.from(desktop.querySelectorAll('.sidebar-icon-label')).map(
       (el) => el.textContent ?? '',
     );
-    expect(labels).toEqual(expect.arrayContaining(['Dashboard', 'Chores', 'Settings']));
-    expect(within(desktop).getByRole('button', { name: 'Chores' })).toHaveTextContent('Chores');
+    expect(labels).toEqual(expect.arrayContaining(['Dashboard', 'People', 'Settings']));
+    expect(within(desktop).getByRole('button', { name: 'People' })).toHaveTextContent('People');
   });
 
   it('shows every tab when nothing is hidden', () => {
     const { desktop, mobile } = renderSidebar();
     expect(within(desktop).getByRole('button', { name: 'Music' })).toBeInTheDocument();
     expect(within(desktop).getByRole('button', { name: 'Photos' })).toBeInTheDocument();
-    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'Calendar', 'Chores', 'Music', 'More']);
+    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'People', 'Calendar', 'Music', 'More']);
   });
 
   it('leaves hidden tabs out of the sidebar and keeps Settings', () => {
@@ -47,7 +47,7 @@ describe('Sidebar hidden tabs', () => {
 
   it('gives a hidden tab\'s bottom-bar slot to the next tab and leaves it out of More', () => {
     const { mobile } = renderSidebar(['music', 'photos']);
-    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'Power', 'Calendar', 'Chores', 'More']);
+    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'Power', 'People', 'Calendar', 'More']);
 
     fireEvent.click(within(mobile).getByRole('button', { name: 'More' }));
     const menu = mobile.querySelector('.mobile-more-menu') as HTMLElement;
@@ -59,9 +59,9 @@ describe('Sidebar hidden tabs', () => {
 
   it('drops the More button when it would be empty', () => {
     const { mobile } = renderSidebar(
-      ['people', 'home', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'music', 'photos', 'timer', 'weather'],
+      ['home', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'music', 'photos', 'timer', 'weather'],
       false,
     );
-    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'Calendar', 'Chores']);
+    expect(mobileTabLabels(mobile)).toEqual(['Dashboard', 'People', 'Calendar']);
   });
 });

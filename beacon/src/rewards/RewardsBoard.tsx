@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pencil, Plus, Star } from 'lucide-react';
+import { Pencil, Star } from 'lucide-react';
+import type { useChores } from '../hooks/useChores';
 import { useSettings } from '../hooks/useSettings';
 import { STAR_CURRENCY } from '../types/family';
 import { useTranslation } from '../i18n';
@@ -8,94 +9,6 @@ import { verifyFamilyPin } from '../api/verify-pin';
 import type { FamilyMember } from '../types/family';
 import { rewardsFor, starBalance, type Reward } from './model';
 import { useRewards } from './useRewards';
-
-type RewardsApi = ReturnType<typeof useRewards>;
-
-/** Fork: Chores → Rewards. A column per child with what they're saving for. */
-export function RewardsBoard({ guestActive = false, person = null }: { guestActive?: boolean; person?: string | null }) {
-  const { t } = useTranslation();
-  const { members } = useFamily();
-  const api = useRewards(useSettings().settings.currencySymbol === STAR_CURRENCY);
-  const [editing, setEditing] = useState<Reward | 'new' | null>(null);
-  const kids = members.filter((m) => m.role === 'child' && (!person || m.id === person));
-
-  return (
-    <div className="rewards-board">
-      {kids.length === 0 ? (
-        <p className="rewards-empty">{t('rewards.noKids')}</p>
-      ) : (
-        <div className="rewards-columns">
-          {kids.map((kid) => (
-            <RewardColumn key={kid.id} member={kid} api={api} onEdit={guestActive ? undefined : setEditing} />
-          ))}
-        </div>
-      )}
-      {!guestActive && (
-        <button type="button" className="btn btn--primary rewards-add" onClick={() => setEditing('new')}>
-          <Plus size={16} strokeWidth={2} /> {t('rewards.add')}
-        </button>
-      )}
-      {editing && (
-        <RewardForm
-          reward={editing === 'new' ? null : editing}
-          kids={kids}
-          onSave={async (r) => { await api.saveReward(r); setEditing(null); }}
-          onDelete={editing === 'new' ? undefined : async () => { await api.deleteReward(editing.id); setEditing(null); }}
-          onClose={() => setEditing(null)}
-        />
-      )}
-    </div>
-  );
-}
-
-function RewardColumn({ member, api, onEdit }: { member: FamilyMember; api: RewardsApi; onEdit?: (r: Reward) => void }) {
-  const { t } = useTranslation();
-  const balance = starBalance(api.earned[member.id] ?? 0, api.redemptions, member.id);
-  const mine = rewardsFor(api.rewards, member.id);
-  const [approving, setApproving] = useState<Reward | null>(null);
-  const recent = api.redemptions.filter((r) => r.member_id === member.id).slice(-3).reverse();
-
-  return (
-    <section className="rewards-column" style={{ '--reward-color': member.color } as React.CSSProperties}>
-      <header className="rewards-column-head">
-        <span className="rewards-avatar">{member.avatar}</span>
-        <span className="rewards-name">{member.name}</span>
-        <StarCount count={balance} />
-      </header>
-      {mine.length === 0 ? <p className="rewards-none">{t('rewards.none')}</p> : (
-        <ul className="rewards-list">
-          {mine.map((reward) => (
-            <li key={reward.id}>
-              <RewardCard reward={reward} balance={balance} onGet={() => setApproving(reward)} onEdit={onEdit ? () => onEdit(reward) : undefined} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {recent.length > 0 && (
-        <ul className="rewards-history" aria-label={t('rewards.got')}>
-          {recent.map((r) => (
-            <li key={r.id}>
-              <span>{r.emoji} {r.name}</span>
-              {onEdit && (
-                <button type="button" className="rewards-undo" onClick={() => { void api.undoRedemption(r.id); }}>
-                  {t('rewards.undo')}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {approving && (
-        <ApproveSheet
-          reward={approving}
-          member={member}
-          onApproved={async () => { await api.redeem(approving, member.id); setApproving(null); }}
-          onClose={() => setApproving(null)}
-        />
-      )}
-    </section>
-  );
-}
 
 export function StarCount({ count }: { count: number }) {
   const { t } = useTranslation();
@@ -198,7 +111,7 @@ export function ApproveSheet({ reward, member, onApproved, onClose }: {
   );
 }
 
-function RewardForm({ reward, kids, onSave, onDelete, onClose }: {
+export function RewardForm({ reward, kids, onSave, onDelete, onClose }: {
   reward: Reward | null;
   kids: FamilyMember[];
   onSave: (r: Omit<Reward, 'id'> & { id?: string }) => Promise<void>;
@@ -267,9 +180,9 @@ function RewardForm({ reward, kids, onSave, onDelete, onClose }: {
 }
 
 /** Fork: the kid view's strip – this child's stars and what they're saving for. */
-export function RewardStrip({ member }: { member: FamilyMember }) {
+export function RewardStrip({ member, choresApi }: { member: FamilyMember; choresApi?: ReturnType<typeof useChores> }) {
   const { t } = useTranslation();
-  const api = useRewards(useSettings().settings.currencySymbol === STAR_CURRENCY);
+  const api = useRewards(useSettings().settings.currencySymbol === STAR_CURRENCY, choresApi);
   const [approving, setApproving] = useState<Reward | null>(null);
   const mine = rewardsFor(api.rewards, member.id);
   if (mine.length === 0) return null;

@@ -9,11 +9,13 @@ interface KidTaskFieldsProps {
   dueBy: string;
   /** Offer the photo upload. A photo already saved can still be removed. */
   allowPhoto?: boolean;
+  /** Offer a due time. Fork: routine steps have one, chores don't. */
+  allowDue?: boolean;
   onChange: (patch: { icon?: string; photo?: string; dueBy?: string }) => void;
 }
 
 /** Emoji, optional photo, and an optional due time for a step or chore. */
-export function KidTaskFields({ icon, photo, dueBy, allowPhoto = true, onChange }: KidTaskFieldsProps) {
+export function KidTaskFields({ icon, photo, dueBy, allowPhoto = true, allowDue = true, onChange }: KidTaskFieldsProps) {
   const { t } = useTranslation();
   const [error, setError] = useState('');
   const src = kidPhotoImageUrl(photo);
@@ -33,6 +35,7 @@ export function KidTaskFields({ icon, photo, dueBy, allowPhoto = true, onChange 
           </button>
         ))}
       </div>
+      {allowDue ? (
       <label className="kid-task-due">
         <span>{t('settings.family.taskDue')}</span>
         <input
@@ -41,6 +44,7 @@ export function KidTaskFields({ icon, photo, dueBy, allowPhoto = true, onChange 
           onChange={(event) => onChange({ dueBy: event.target.value })}
         />
       </label>
+      ) : null}
       {allowPhoto ? (
         <label className="kid-task-photo">
           <span>{t('settings.family.taskPhoto')}</span>

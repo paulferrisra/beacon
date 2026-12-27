@@ -122,7 +122,7 @@ export function Leaderboard({ open, onClose }: LeaderboardProps) {
 }
 
 /**
- * Fork: the leaderboard lives in the Chores columns instead of its own strip,
+ * Fork: the leaderboard lives in the People columns instead of its own strip,
  * so each name shows once. This gives each person's rank and chores done this
  * week or month; ChoresPeriodToggle switches between them.
  */
@@ -132,9 +132,8 @@ export interface ChoreStanding {
   totalCents: number;
 }
 
-export function useChoreStandings() {
+export function useChoreStandings({ getEarningsForPeriod, completions }: Pick<ReturnType<typeof useChores>, 'getEarningsForPeriod' | 'completions'>) {
   const { members } = useFamily();
-  const { getEarningsForPeriod } = useChores();
   const [period, setPeriod] = useState<Period>('week');
   const [earnings, setEarnings] = useState<MemberEarnings[]>([]);
   const weekStartsOn = useSyncExternalStore(subscribeChoreWeekStart, getChoreWeekStart, getChoreWeekStart);
@@ -142,7 +141,7 @@ export function useChoreStandings() {
 
   useEffect(() => {
     getEarningsForPeriod(start, end).then(setEarnings);
-  }, [start, end, getEarningsForPeriod]);
+  }, [start, end, getEarningsForPeriod, completions]);
 
   const standings = useMemo(() => {
     const earningsMap = new Map(earnings.map((e) => [e.member_id, e]));

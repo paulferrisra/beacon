@@ -31,7 +31,7 @@ type NavView = HideableTab | 'settings';
 export const MOBILE_TAB_SLOTS = 4;
 
 /** Tabs that get the bottom-bar slots first, when they are shown. */
-const MOBILE_TAB_PREFERENCE: readonly NavView[] = ['dashboard', 'calendar', 'chores', 'music'];
+const MOBILE_TAB_PREFERENCE: readonly NavView[] = ['dashboard', 'people', 'calendar', 'music'];
 
 /**
  * Known ids only, each once, in sidebar order. At least one tab stays

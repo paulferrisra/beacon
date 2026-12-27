@@ -264,14 +264,16 @@ function alreadyMessage(frequency, title, who) {
   return `${title} is already done for ${who} today.`;
 }
 
-function bumpStreak(streaks, memberId, now, timeZone, resetTime, chores) {
+function bumpStreak(streaks, memberId, now, timeZone, resetTime, chores, isRestDay) {
   const list = Array.isArray(streaks) ? streaks : [];
   const index = list.findIndex((entry) => entry && entry.member_id === memberId);
   const existing = index === -1
     ? { member_id: memberId, current: 0, longest: 0, last_completed: '' }
     : list[index];
   // Days with none of this person's chores scheduled do not break the streak (#319).
-  const updated = advanceStreak(existing, now, timeZone || null, resetTime, (day) => isRestDayFor(chores, memberId, day));
+  const updated = advanceStreak(existing, now, timeZone || null, resetTime, (day) => (
+    isRestDay ? isRestDay(memberId, day) : isRestDayFor(chores, memberId, day)
+  ));
   if (updated === existing) return list;
   const next = list.slice();
   if (index === -1) next.push(updated);
@@ -283,7 +285,7 @@ function bumpStreak(streaks, memberId, now, timeZone, resetTime, chores) {
  * Apply one matched assignment. Does not write files.
  * `already` completions do not emit events or change privilege state.
  */
-function applyChoreCompletion({ members, chores, completions, streaks, pair, now, timeZone, resetTime, weekStartsOn }) {
+function applyChoreCompletion({ members, chores, completions, streaks, pair, now, timeZone, resetTime, weekStartsOn, isRestDay }) {
   const member = pair.member;
   const chore = pair.chore;
   const title = chore.name || chore.id;
@@ -341,7 +343,7 @@ function applyChoreCompletion({ members, chores, completions, streaks, pair, now
     response: `Marked ${title} as done for ${who}.`,
     completion,
     completions: nextCompletions,
-    streaks: bumpStreak(streaks, member.id, now, zone, resetTime, chores),
+    streaks: bumpStreak(streaks, member.id, now, zone, resetTime, chores, isRestDay),
     events,
     decisions: decision ? [decision] : [],
     chore_id: chore.id,
@@ -355,7 +357,7 @@ function applyChoreCompletion({ members, chores, completions, streaks, pair, now
  * Match and, when the match is unique, build the FamilyStore write.
  * Callers persist `completions` / `streaks` only when `write` is true.
  */
-function planChoreCompletion({ members, chores, completions, streaks, chore, name, now, timeZone, resetTime, weekStartsOn }) {
+function planChoreCompletion({ members, chores, completions, streaks, chore, name, now, timeZone, resetTime, weekStartsOn, isRestDay }) {
   const match = matchChore({ chores, members, chore, name });
   if (match.status !== 'one') {
     return {
@@ -381,6 +383,7 @@ function planChoreCompletion({ members, chores, completions, streaks, chore, nam
     timeZone,
     resetTime,
     weekStartsOn,
+    isRestDay,
   });
   return {
     success: true,

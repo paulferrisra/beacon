@@ -213,3 +213,73 @@ button.person-pick-tile { cursor: pointer; }
   background: var(--bg-hover); color: var(--text-primary);
 }
 .all-done-btn--reveal { background: var(--person-color, var(--color-brand)); color: var(--person-ink, #fff); }
+
+/* Fork: People – everyone side by side, and the chores and rewards editor. */
+.person-avatar--everyone { color: var(--text-secondary); box-shadow: 0 0 0 4px var(--border); }
+.person-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.person-actions .chores-lb-toggle { margin: 0; }
+.person-actions .lb-period-btn, .person-action { min-height: 44px; }
+.person-action { display: inline-flex; align-items: center; gap: 8px; }
+.person-pick--board { align-items: start; gap: 14px; }
+.person-pick--board > li { flex-direction: column; gap: 8px; }
+.person-pick--board .person-pick-tile { flex: none; height: 72px; }
+/* One line, so every tile is the same height and the columns line up. */
+.person-pick--board .person-pick-moves { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.everyone-col {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px;
+  border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--border);
+}
+.standing-line { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.standing-medal { font-size: 22px; line-height: 1; }
+.standing-text { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.person-id .standing-line { margin-top: 6px; }
+/* The grey dot says it; the name needs the room. */
+.person-pick--board .person-pick-tile--unknown .person-pick-state { display: none; }
+.everyone-reward .reward-card { grid-template-areas: "emoji name name" "emoji bar bar" "emoji progress get"; }
+.everyone-progress { display: flex; align-items: center; gap: 10px; }
+.everyone-progress .person-progress { flex: 1; }
+.everyone-col .person-chore-list { margin: 0; }
+.everyone-col .person-chore { gap: 8px; padding: 8px 10px; }
+.everyone-col .person-chore-icon { width: 30px; font-size: 24px; }
+.everyone-col .person-chore-name { font-size: 16px; }
+.everyone-next {
+  display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 6px 12px;
+  border: 0; border-left: 4px solid var(--person-color); border-radius: 10px; background: var(--bg-secondary);
+  color: var(--text-primary); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.everyone-next-time { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.everyone-next-title { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-chore-from { display: inline-block; width: 100%; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.person-chore--draggable { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.person-chore--dragging { opacity: 0.4; }
+.everyone-drop .everyone-col { outline: 3px dashed var(--person-color); outline-offset: 2px; }
+.chore-drag-ghost {
+  position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -130%);
+  padding: 8px 14px; border-radius: 10px; background: var(--text-primary); color: var(--bg-surface);
+  font-weight: 600; font-size: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); white-space: nowrap;
+}
+.everyone-reward { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.everyone-reward-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.everyone-more { min-height: 44px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.everyone-open { display: flex; flex-direction: column; gap: 10px; }
+
+.manage-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.manage-list { list-style: none; margin: 0; padding: 0; }
+.manage-list > li + li { border-top: 1px solid var(--border); }
+.manage-row {
+  width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 0;
+  border: 0; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.manage-icon { flex: none; width: 34px; font-size: 24px; text-align: center; }
+.manage-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.manage-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.manage-sub { font-size: 14px; color: var(--text-muted); }
+.manage-stars { display: inline-flex; align-items: center; gap: 4px; }
+.manage-who { display: inline-flex; flex: none; gap: 4px; font-size: 14px; color: var(--text-muted); }
+.manage-avatar {
+  width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-size: 17px; line-height: 1; background: var(--bg-secondary); box-shadow: inset 0 0 0 2px var(--person-color);
+}
+.manage-chevron { flex: none; color: var(--text-muted); }
+.manage-old > summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+.manage-got { padding: 0; border: 0; }

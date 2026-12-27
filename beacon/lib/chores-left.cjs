@@ -13,6 +13,7 @@
  */
 
 const { dayKey } = require('./chore-privileges.cjs');
+const { choresOnDay } = require('./chore-handover.cjs');
 const { resolveResetTime } = require('./chore-day.cjs');
 const { choreDayStatus, resolveWeekStartsOn } = require('./chore-due.cjs');
 const { assignmentPairs, matchMembers } = require('./chore-match.cjs');
@@ -143,11 +144,14 @@ async function listStoredChores(deps, name) {
   }
   const resetTime = await resolveResetTime(deps);
   const weekStartsOn = await resolveWeekStartsOn(deps);
-  const [members, chores, completions] = await Promise.all([
+  const [members, stored, completions, handovers] = await Promise.all([
     readList(dataDir, FILES.members),
     readList(dataDir, FILES.chores),
     readList(dataDir, FILES.completions),
+    readList(dataDir, FILES.handovers),
   ]);
+  // Fork: whoever has each chore today, after any handovers.
+  const chores = choresOnDay(stored, handovers, dayKey(now, timeZone || null, resetTime), weekStartsOn);
   return listChoresLeft({ members, chores, completions, name, now, timeZone, resetTime, weekStartsOn });
 }
 

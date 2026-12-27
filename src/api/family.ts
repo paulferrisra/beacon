@@ -13,7 +13,15 @@ import {
 import { loadData, loadDataSync, saveData } from './beacon-store';
 import { advanceStreak, choreDayKey, localDayKey } from './date-keys';
 import { applyPrivilegeDecision, publishChoreEvents } from './chore-bridge';
-import { choreDayStatus, coveringCompletions, isRestDayFor } from './chore-due';
+import { choreDayStatus, coveringCompletions } from './chore-due';
+import {
+  HANDOVERS_KEY,
+  choresOnDay,
+  isRestDayWithHandovers,
+  normalizeHandovers,
+  withHandover,
+  type ChoreHandover,
+} from './chore-handover';
 import { getChoreWeekStart } from './chore-week-start';
 import {
   eventsForChoreChange,
@@ -180,6 +188,45 @@ export class FamilyStore {
     return true;
   }
 
+  // --- Handovers (fork) ---
+
+  async getHandovers(): Promise<ChoreHandover[]> {
+    return normalizeHandovers(await loadData<unknown>(HANDOVERS_KEY, []));
+  }
+
+  getHandoversSync(): ChoreHandover[] {
+    return normalizeHandovers(loadDataSync<unknown>(HANDOVERS_KEY, []));
+  }
+
+  /** The chores as they stand today: `assigned_to` is who has each one now. */
+  getTodayChoresSync(resetTime?: string | null): Chore[] {
+    return choresOnDay(this.getChoresSync(), this.getHandoversSync(), choreToday(resetTime), getChoreWeekStart());
+  }
+
+  /**
+   * Pass a chore from one person ('' for nobody) to another for today, or for
+   * the week when it's weekly. A one-time chore moves for good.
+   */
+  async handOverChore(choreId: string, from: string, to: string, resetTime?: string | null): Promise<boolean> {
+    const [chores, handovers] = await Promise.all([this.getChores(), this.getHandovers()]);
+    const chore = chores.find((entry) => entry.id === choreId);
+    const today = choreToday(resetTime);
+    const weekStartsOn = getChoreWeekStart();
+    const now = chore && choresOnDay([chore], handovers, today, weekStartsOn)[0].assigned_to;
+    if (!chore || !now || now.includes(to) || (from === '' ? now.length > 0 : !now.includes(from))) return false;
+    if (chore.frequency === 'once') {
+      const people = from === '' ? [to] : chore.assigned_to.map((id) => (id === from ? to : id));
+      await this.updateChore(choreId, { assigned_to: people });
+      return true;
+    }
+    // Streaks look back at past handovers; two months is plenty.
+    const cutoff = localDayKey(new Date(Date.now() - 60 * 86_400_000));
+    const next = withHandover(handovers, { chore, from, to, choreDay: today, weekStartsOn })
+      .filter((entry) => entry.day >= cutoff);
+    await saveData(HANDOVERS_KEY, next, { awaitServer: true });
+    return true;
+  }
+
   // --- Completions ---
 
   async getCompletions(): Promise<ChoreCompletion[]> {
@@ -211,7 +258,7 @@ export class FamilyStore {
     resetTime?: string | null,
     by?: ChoreCompletion['by'],
   ): Promise<ChoreCompletion> {
-    const chores = this.getChoresSync();
+    const chores = this.getTodayChoresSync(resetTime);
     const chore = chores.find((entry) => entry.id === choreId);
     const creditedMemberId = memberCreditedForCompletion(memberId, chore?.assigned_to, by);
     const completions = await this.getCompletions();
@@ -240,7 +287,7 @@ export class FamilyStore {
     if (uncredited) return completion;
 
     // Count the streak on this chore day. Older streak rows are not rewritten.
-    await this.updateStreakForMember(creditedMemberId, resetTime, chores);
+    await this.updateStreakForMember(creditedMemberId, resetTime);
 
     const progressAfter = memberProgress(creditedMemberId, chores, completions, today, null, resetTime, weekStartsOn);
     void this.emitChoreChange({
@@ -261,7 +308,7 @@ export class FamilyStore {
     const completions = await this.getCompletions();
     const today = choreToday(resetTime);
     const weekStartsOn = getChoreWeekStart();
-    const chores = this.getChoresSync();
+    const chores = this.getTodayChoresSync(resetTime);
     const chore = chores.find((entry) => entry.id === choreId);
     const covers = coveringCompletions(chartArgs(chore, choreId, memberId, completions, resetTime));
     if (covers.length === 0) return false;
@@ -298,7 +345,7 @@ export class FamilyStore {
   }): Promise<void> {
     try {
       const members = this.getMembersSync();
-      const chores = this.getChoresSync();
+      const chores = this.getTodayChoresSync(args.resetTime);
       const member = members.find((entry) => entry.id === args.memberId) ?? {
         id: args.memberId,
         name: '',
@@ -350,15 +397,20 @@ export class FamilyStore {
   private async updateStreakForMember(
     memberId: string,
     resetTime?: string | null,
-    chores: readonly Chore[] = [],
   ): Promise<void> {
+    const chores = this.getChoresSync();
+    const handovers = this.getHandoversSync();
+    const weekStartsOn = getChoreWeekStart();
     const streaks = await this.getStreaks();
     const index = streaks.findIndex((streak) => streak.member_id === memberId);
     const existing: Streak = index === -1
       ? { member_id: memberId, current: 0, longest: 0, last_completed: '' }
       : streaks[index];
-    // Days with none of this person's chores scheduled do not break the streak (#319).
-    const updated = advanceStreak(existing, new Date(), null, resetTime, (day) => isRestDayFor(chores, memberId, day));
+    // Days with none of this person's chores scheduled do not break the streak (#319),
+    // nor do days they gave them all away.
+    const updated = advanceStreak(existing, new Date(), null, resetTime, (day) => (
+      isRestDayWithHandovers(chores, handovers, memberId, day, weekStartsOn)
+    ));
     if (updated === existing) return;
     if (index === -1) streaks.push(updated);
     else streaks[index] = updated;

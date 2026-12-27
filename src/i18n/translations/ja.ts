@@ -1513,4 +1513,8 @@ export const ja: Record<TranslationKey, string> = {
   'settings.home.modeFinish': 'Finish time',
   'settings.home.addAppliance': 'Add',
   'settings.home.removeAppliance': 'Remove',
+  'people.fromPerson': 'from {name}',
+  'people.manage': 'Chores and rewards',
+  'people.moreRewards': '{count} more',
+  'people.finishedChores': 'Finished one-time chores ({count})',
 };
