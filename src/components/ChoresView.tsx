@@ -523,6 +523,7 @@ export function ChoresView({ guestActive = false, person = null, onPerson, onOpe
               <div className="form-field">
                 <label className="form-label">{t('chores.icon')}</label>
                 <KidTaskFields
+                  allowPhoto={false}
                   icon={newChore.icon}
                   photo={newChore.photo}
                   dueBy={newChore.dueBy}

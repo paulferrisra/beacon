@@ -7,11 +7,13 @@ interface KidTaskFieldsProps {
   icon: string;
   photo: string;
   dueBy: string;
+  /** Offer the photo upload. A photo already saved can still be removed. */
+  allowPhoto?: boolean;
   onChange: (patch: { icon?: string; photo?: string; dueBy?: string }) => void;
 }
 
 /** Emoji, optional photo, and an optional due time for a step or chore. */
-export function KidTaskFields({ icon, photo, dueBy, onChange }: KidTaskFieldsProps) {
+export function KidTaskFields({ icon, photo, dueBy, allowPhoto = true, onChange }: KidTaskFieldsProps) {
   const { t } = useTranslation();
   const [error, setError] = useState('');
   const src = kidPhotoImageUrl(photo);
@@ -39,26 +41,28 @@ export function KidTaskFields({ icon, photo, dueBy, onChange }: KidTaskFieldsPro
           onChange={(event) => onChange({ dueBy: event.target.value })}
         />
       </label>
-      <label className="kid-task-photo">
-        <span>{t('settings.family.taskPhoto')}</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          onChange={async (event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (!file) return;
-            try {
-              const dataUrl = await downscaleKidPhoto(file);
-              const stored = await storeKidPhoto(dataUrl);
-              setError('');
-              onChange({ photo: stored });
-            } catch {
-              setError(t('chores.photoHint'));
-            }
-          }}
-        />
-      </label>
+      {allowPhoto ? (
+        <label className="kid-task-photo">
+          <span>{t('settings.family.taskPhoto')}</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (!file) return;
+              try {
+                const dataUrl = await downscaleKidPhoto(file);
+                const stored = await storeKidPhoto(dataUrl);
+                setError('');
+                onChange({ photo: stored });
+              } catch {
+                setError(t('chores.photoHint'));
+              }
+            }}
+          />
+        </label>
+      ) : null}
       {src ? (
         <span className="kid-task-photo-preview">
           <img src={src} alt="" />
