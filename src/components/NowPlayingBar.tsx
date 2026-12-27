@@ -8,7 +8,6 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { MediaPlayer } from '../types/music';
-import { getConfig } from '../config';
 import { useTranslation } from '../i18n';
 import { showNowPlayingBar } from '../display/now-playing';
 
@@ -85,12 +84,6 @@ export function NowPlayingBar({
   const isPlaying = player.state === 'playing';
   const duration = player.media_duration ?? 0;
   const progressPct = duration > 0 ? Math.min(position / duration, 1) * 100 : 0;
-  const haUrl = getConfig().ha_url.replace(/\/$/, '');
-  const artSrc = player.entity_picture
-    ? (player.entity_picture.startsWith('http')
-      ? player.entity_picture
-      : `${haUrl}${player.entity_picture}`)
-    : null;
 
   return (
     <div className="now-playing-bar" role="region" aria-label={t('music.nowPlaying')}>
@@ -100,22 +93,13 @@ export function NowPlayingBar({
           <div className="now-playing-progress-fill" style={{ width: `${progressPct}%` }} />
         </div>
       )}
-      {/* Album art + info — tap to expand */}
+      {/* Fork: title and artist only, no album art. Tap to open Music. */}
       <button
         type="button"
         className="now-playing-info"
         onClick={onExpand}
         aria-label={t('music.openMusicView')}
       >
-        {artSrc ? (
-          <img
-            className="now-playing-art"
-            src={artSrc}
-            alt={player.media_album_name || t('music.albumArt')}
-          />
-        ) : (
-          <div className="now-playing-art now-playing-art--placeholder" />
-        )}
         <div className="now-playing-text">
           <span className="now-playing-title">
             {player.media_title || player.app_name || player.friendly_name}

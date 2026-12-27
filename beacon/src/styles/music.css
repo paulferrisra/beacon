@@ -60,19 +60,6 @@
   text-align: left;
 }
 
-.now-playing-art {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-  flex-shrink: 0;
-  box-shadow: var(--shadow-sm);
-}
-
-.now-playing-art--placeholder {
-  background: var(--bg-hover);
-}
-
 .now-playing-text {
   display: flex;
   flex-direction: column;

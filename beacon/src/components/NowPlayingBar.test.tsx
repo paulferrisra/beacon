@@ -47,6 +47,19 @@ describe('PersistentNowPlaying', () => {
     expect(screen.getByText('adbreak')).toBeInTheDocument();
   });
 
+  it('shows no album art, even when the player has a picture', () => {
+    const { container } = render(
+      <PersistentNowPlaying
+        hiddenTabs={[]}
+        activeView="dashboard"
+        player={{ ...player('playing'), entity_picture: '/api/media_player_proxy/cover' }}
+        {...handlers}
+      />,
+    );
+    expect(screen.getByText('adbreak')).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+  });
+
   it('stays hidden when Music is on but the player is paused, idle, or missing', () => {
     const { rerender } = render(
       <PersistentNowPlaying
