@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type React from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, Clock, Heart, Link2, PenLine, Plus, Search, Type, X } from 'lucide-react';
+import { Camera, ChevronDown, Clock, Heart, Link2, PenLine, Plus, Search, Type, X } from 'lucide-react';
 import type { HomeAssistantClient } from '../../api/homeassistant';
 import { localDayKey } from '../../api/date-keys';
 import { addIngredientsToGroceryList } from '../../api/grocery-write';
@@ -157,9 +157,12 @@ function BrowseBar({ sort, onSort, filters, onFilters }: {
   );
   return (
     <div className="recipes-browse">
-      <select className="recipes-sort" value={sort} onChange={(e) => onSort(e.target.value as RecipeSort)} aria-label={t('recipes.sort')}>
-        {RECIPE_SORTS.map((id) => <option key={id} value={id}>{t(`recipes.sort.${id}`)}</option>)}
-      </select>
+      <span className="recipes-sort">
+        <select value={sort} onChange={(e) => onSort(e.target.value as RecipeSort)} aria-label={t('recipes.sort')}>
+          {RECIPE_SORTS.map((id) => <option key={id} value={id}>{t(`recipes.sort.${id}`)}</option>)}
+        </select>
+        <ChevronDown size={18} aria-hidden="true" />
+      </span>
       <div className="recipes-filters" role="group" aria-label={t('recipes.filter')}>
         {TIME_LIMITS.map((n) => chip(`t${n}`, t('recipes.upTo', { n }), filters.minutes === n, { minutes: filters.minutes === n ? null : n }))}
         {SEASONS.map((season) => {

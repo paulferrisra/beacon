@@ -339,8 +339,10 @@
 
 /* Sort and filters above the recipe grid. */
 .recipes-browse { display: flex; align-items: flex-start; gap: 12px; margin: -8px 0 24px; }
-.recipes-sort {
-  flex: none; height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px;
+.recipes-sort { flex: none; position: relative; display: inline-flex; }
+.recipes-sort svg { position: absolute; right: 14px; top: 13px; color: var(--text-muted); pointer-events: none; }
+.recipes-sort select {
+  -webkit-appearance: none; appearance: none; height: 44px; margin: 0; padding: 0 40px 0 16px; border: 1px solid var(--border); border-radius: 999px;
   background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
 }
 .recipes-filters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
