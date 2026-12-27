@@ -1,15 +1,19 @@
 import { useEffect, useMemo } from 'react';
 import { addDays, format, isSameDay, parseISO, startOfDay } from 'date-fns';
-import { Check, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { useChores } from '../hooks/useChores';
 import { useTickingNow } from '../hooks/useLocalCalendarDay';
 import { useTranslation } from '../i18n';
 import { RewardStrip } from '../rewards/RewardsBoard';
 import type { CalendarEvent } from '../types';
-import { formatChoreValue, type FamilyMember } from '../types/family';
+import { useChoreStandings } from '../components/Leaderboard';
+import type { FamilyMember } from '../types/family';
 import { inkOn, occursOn } from '../components/focus/kid-model';
-import { eventPeople, mentions } from './model';
+import { eventPeople } from './model';
+import { ChoreTicks } from './ChoreTicks';
 import { PersonPicker } from './PersonPicker';
+import { StandingLine } from './StandingLine';
+import { ownTitle } from './today-events';
 
 interface PersonViewProps {
   memberId: string;
@@ -24,20 +28,12 @@ interface PersonViewProps {
   onSelect?: (memberId: string) => void;
   /** Bumped when voice or text finishes a chore, so the list reloads. */
   choresTick?: number;
+  /** Header buttons, right side. */
+  actions?: React.ReactNode;
 }
 
 const COMING_UP_DAYS = 6;
 const COMING_UP_MAX = 10;
-
-/** "Milo – Sam's party" reads as "Sam's party" on Milo's own page. */
-function ownTitle(title: string, member: FamilyMember): string {
-  const first = member.name.trim().split(/\s+/)[0] ?? '';
-  for (const name of [member.name.trim(), first]) {
-    const m = title.match(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[–—:-]\\s*`, 'iu'));
-    if (m && mentions(title, name)) return title.slice(m[0].length) || title;
-  }
-  return title;
-}
 
 function sortEvents(list: CalendarEvent[]): CalendarEvent[] {
   return [...list].sort((a, b) => (Number(b.allDay) - Number(a.allDay)) || a.start.localeCompare(b.start));
@@ -48,10 +44,11 @@ function sortEvents(list: CalendarEvent[]): CalendarEvent[] {
  * chores and rewards. Opened from the People menu, the dashboard's family
  * card or the people bar; also the locked Kid Display.
  */
-export function PersonView({ memberId, members, events, timeFormat, currencySymbol, guestActive = false, presenceIds = [], onSelect, choresTick = 0 }: PersonViewProps) {
+export function PersonView({ memberId, members, events, timeFormat, currencySymbol, guestActive = false, presenceIds = [], onSelect, choresTick = 0, actions }: PersonViewProps) {
   const { t, dateLocale } = useTranslation();
   const now = useTickingNow(60_000);
   const choresApi = useChores();
+  const { standings } = useChoreStandings(choresApi);
   const member = members.find((m) => m.id === memberId);
 
   const { refresh } = choresApi;
@@ -76,8 +73,7 @@ export function PersonView({ memberId, members, events, timeFormat, currencySymb
   }
 
   const chores = choresApi.getChoresForMember(memberId);
-  const doneIds = new Set(chores.filter((c) => choresApi.isChoreCompletedToday(c.id, memberId)).map((c) => c.id));
-  const doneCount = doneIds.size;
+  const doneCount = chores.filter((c) => choresApi.isChoreCompletedToday(c.id, memberId)).length;
   const timePattern = timeFormat === '24h' ? 'HH:mm' : 'h:mm a';
 
   const when = (e: CalendarEvent, day: Date) => {
@@ -106,11 +102,6 @@ export function PersonView({ memberId, members, events, timeFormat, currencySymb
     );
   };
 
-  const toggle = (choreId: string) => {
-    if (doneIds.has(choreId)) void choresApi.uncompleteChore(choreId, memberId);
-    else void choresApi.completeChore(choreId, memberId, guestActive ? 'guest' : undefined);
-  };
-
   return (
     <div className="person-view" style={{ '--person-color': member.color, '--person-ink': inkOn(member.color || '#3b82f6') } as React.CSSProperties}>
       <header className="person-head">
@@ -121,6 +112,7 @@ export function PersonView({ memberId, members, events, timeFormat, currencySymb
             <p className="person-date">{format(now, 'EEEE d MMMM', { locale: dateLocale })}</p>
           </div>
         </div>
+        {actions}
       </header>
 
       <PersonPicker members={members} selectedId={memberId} onSelect={onSelect} presenceIds={presenceIds} now={now} timeFormat={timeFormat} />
@@ -155,6 +147,7 @@ export function PersonView({ memberId, members, events, timeFormat, currencySymb
               <span className="person-chores-count">{t('person.choresDone', { done: doneCount, total: chores.length })}</span>
             )}
           </header>
+          <StandingLine standing={standings.get(memberId)} streak={choresApi.getStreakForMember(memberId)} currencySymbol={currencySymbol} />
           {chores.length > 0 && (
             <div className="person-progress" aria-hidden="true">
               <span style={{ width: `${(doneCount / chores.length) * 100}%` }} />
@@ -163,29 +156,9 @@ export function PersonView({ memberId, members, events, timeFormat, currencySymb
           {chores.length === 0 ? (
             <p className="person-empty">{t('person.noChores')}</p>
           ) : (
-            <ul className="person-chore-list">
-              {chores.map((c) => {
-                const done = doneIds.has(c.id);
-                const value = formatChoreValue(c.value_cents, currencySymbol);
-                return (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      className={`person-chore${done ? ' person-chore--done' : ''}`}
-                      aria-pressed={done}
-                      onClick={() => toggle(c.id)}
-                    >
-                      <span className="person-chore-icon" aria-hidden="true">{c.icon || '✨'}</span>
-                      <span className="person-chore-name">{c.name}</span>
-                      {value && <span className="person-chore-value">{value}</span>}
-                      <span className="person-chore-check" aria-hidden="true">{done && <Check size={22} strokeWidth={3} />}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <ChoreTicks chores={chores} memberId={memberId} members={members} api={choresApi} currencySymbol={currencySymbol} guestActive={guestActive} />
           )}
-          <RewardStrip member={member} />
+          <RewardStrip member={member} choresApi={choresApi} />
         </section>
       </div>
     </div>

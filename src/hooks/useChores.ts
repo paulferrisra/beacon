@@ -4,6 +4,7 @@ import { getChoreResetTime, subscribeChoreResetTime } from '../api/chore-reset-t
 import { getChoreWeekStart, subscribeChoreWeekStart } from '../api/chore-week-start';
 import { choreDayStatus, coveringCompletions, isOnChart, isScheduledOn, normalizeDaysOfWeek } from '../api/chore-due';
 import { choreDayKey } from '../api/date-keys';
+import { activeHandovers, choresOnDay, type ChoreHandover } from '../api/chore-handover';
 import { useTickingNow } from './useLocalCalendarDay';
 import { Chore, ChoreCompletion, Streak, MemberEarnings, UNCREDITED_MEMBER_ID } from '../types/family';
 
@@ -30,7 +31,9 @@ export function useChores() {
   const resetTime = useSyncExternalStore(subscribeChoreResetTime, getChoreResetTime, getChoreResetTime);
   const weekStartsOn = useSyncExternalStore(subscribeChoreWeekStart, getChoreWeekStart, getChoreWeekStart);
   const store = useMemo(() => new FamilyStore(), []);
-  const [chores, setChores] = useState<Chore[]>(() => store.getChoresSync());
+  // As stored. `chores` below is the same list with today's handovers applied.
+  const [storedChores, setStoredChores] = useState<Chore[]>(() => store.getChoresSync());
+  const [handovers, setHandovers] = useState<ChoreHandover[]>(() => store.getHandoversSync());
   const [completions, setCompletions] = useState<ChoreCompletion[]>(() => store.getCompletionsSync());
   const [streaks, setStreaks] = useState<Streak[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -41,13 +44,20 @@ export function useChores() {
 
   const today = choreDayKey(now, null, resetTime);
 
+  const chores = useMemo(
+    () => choresOnDay(storedChores, handovers, today, weekStartsOn),
+    [storedChores, handovers, today, weekStartsOn],
+  );
+
   const refresh = useCallback(async () => {
-    const [c, all, s] = await Promise.all([
+    const [c, all, s, h] = await Promise.all([
       store.getChores(),
       store.getCompletions(),
       store.getStreaks(),
+      store.getHandovers(),
     ]);
-    setChores(c);
+    setStoredChores(c);
+    setHandovers(h);
     setCompletions(all);
     setStreaks(s);
   }, [store]);
@@ -120,19 +130,41 @@ export function useChores() {
       announceChange();
       // Fork: read back here (not via refresh) so "all done for today" is
       // judged on the fresh data, then tell the celebration host.
-      const [c, all, st] = await Promise.all([store.getChores(), store.getCompletions(), store.getStreaks()]);
-      setChores(c);
+      const [c, all, st, h] = await Promise.all([store.getChores(), store.getCompletions(), store.getStreaks(), store.getHandovers()]);
+      setStoredChores(c);
+      setHandovers(h);
       setCompletions(all);
       setStreaks(st);
       const state = (chore: Chore) => choreDayStatus({
         chore, choreDay: today, completions: all, memberId, timeZone: null, resetTime, weekStartsOn,
       }).state;
-      const mine = c.filter((chore) => chore.assigned_to.includes(memberId) && isOnChart(state(chore)));
+      const mine = choresOnDay(c, h, today, weekStartsOn).filter((chore) => chore.assigned_to.includes(memberId) && isOnChart(state(chore)));
       if (mine.length > 0 && mine.every((chore) => state(chore) === 'done')) {
         announceAllDone(memberId, today);
       }
     },
     [store, resetTime, today, weekStartsOn, announceChange]
+  );
+
+  /** Fork: pass a chore to someone else for today ('' = from nobody). False when they already have it. */
+  const handOverChore = useCallback(
+    async (choreId: string, from: string, to: string) => {
+      const moved = await store.handOverChore(choreId, from, to, resetTime);
+      if (moved) announceChange();
+      await refresh();
+      return moved;
+    },
+    [store, refresh, resetTime, announceChange]
+  );
+
+  /** Fork: whose chore this person is doing today ('' = nobody's), or null when it's their own. */
+  const handedFrom = useCallback(
+    (choreId: string, memberId: string): string | null => {
+      const chore = storedChores.find((entry) => entry.id === choreId);
+      if (!chore) return null;
+      return activeHandovers(chore, handovers, today, weekStartsOn).find((entry) => entry.to === memberId)?.from ?? null;
+    },
+    [storedChores, handovers, today, weekStartsOn]
   );
 
   const uncompleteChore = useCallback(
@@ -252,7 +284,12 @@ export function useChores() {
   );
 
   return {
+    /** Today's chores: `assigned_to` is who has each one now. */
     chores,
+    /** As stored, for editing. */
+    storedChores,
+    handOverChore,
+    handedFrom,
     chartChores,
     offDayChores,
     weekStartsOn,

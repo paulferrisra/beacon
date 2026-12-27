@@ -14,12 +14,14 @@ import {
 /**
  * Fork: rewards, redemptions and stars earned. Writes reload the latest copy
  * first, so two screens don't overwrite each other's changes.
+ * Pass the screen's own chores so stars move as soon as a chore is ticked.
  */
-export function useRewards(starMode = true) {
+export function useRewards(starMode = true, shared?: ReturnType<typeof useChores>) {
   const [rewards, setRewards] = useState<Reward[]>(() => normalizeRewards(loadDataSync(REWARDS_KEY, [])));
   const [redemptions, setRedemptions] = useState<Redemption[]>(() => normalizeRedemptions(loadDataSync(REDEMPTIONS_KEY, [])));
   const [earned, setEarned] = useState<Record<string, number>>({});
-  const { getEarningsForPeriod, completions } = useChores();
+  const own = useChores();
+  const { getEarningsForPeriod, completions } = shared ?? own;
 
   const refresh = useCallback(async () => {
     const [r, d] = await Promise.all([loadData(REWARDS_KEY, []), loadData(REDEMPTIONS_KEY, [])]);

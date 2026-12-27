@@ -1441,12 +1441,13 @@ async function readJsonList(name) {
 }
 
 async function readPrivilegeSnapshot() {
-  const [members, chores, completions] = await Promise.all([
+  const [members, chores, completions, handovers] = await Promise.all([
     readJsonList('beacon_family_members.json'),
     readJsonList('beacon_chores.json'),
     readJsonList('beacon_completions.json'),
+    readJsonList('beacon_chore_handovers.json'),
   ]);
-  return { members, chores, completions };
+  return { members, chores, completions, handovers };
 }
 
 async function applyStoredPrivileges(decisions, info) {

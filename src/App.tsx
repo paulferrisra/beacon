@@ -19,7 +19,6 @@ import { IntercomCall } from './components/IntercomCall';
 import { SettingsView } from './components/SettingsView';
 import { readStoredCalendarLayout, useSettings } from './hooks/useSettings';
 import { useAppliedFonts } from './hooks/useAppliedFonts';
-import { ChoresView } from './components/ChoresView';
 import { Leaderboard } from './components/Leaderboard';
 import { Sidebar, SidebarView } from './components/Sidebar';
 import { HomeView } from './components/HomeView';
@@ -60,7 +59,7 @@ import { useDashboardTasks } from './hooks/useDashboardTasks';
 import OnboardingView from './components/OnboardingView';
 import { KidPersonDisplay } from './person/KidPersonDisplay';
 import { AllDoneHost } from './person/AllDone';
-import { PersonView } from './person/PersonView';
+import { PeopleView } from './person/PeopleView';
 import { PeopleBar } from './person/PeopleBar';
 import { filterForPerson } from './person/model';
 import { FocusMissingMember } from './components/focus/FocusMissingMember';
@@ -424,9 +423,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const [cooking, setCooking] = useState(false);
   // Fork: Meals and Recipes share one menu item; this is which half shows.
   const [mealsTab, setMealsTab] = useState<MealsTab>('week');
-  const [activeView, setActiveView] = useState<SidebarView>(() =>
+  const [rawView, setActiveView] = useState<SidebarView>(() =>
     demoInitialView((settings.defaultView as SidebarView) || 'dashboard')
   );
+  // Fork: chores live on the People screen. Voice, the number keys and a saved
+  // default view can still ask for 'chores'.
+  const activeView: SidebarView = rawView === 'chores' ? 'people' : rawView;
+  // Fork: People is showing the chores and rewards editor.
+  const [managingChores, setManagingChores] = useState(false);
   // Fork: Settings → Appearance → Edit dashboard.
   useEffect(() => {
     const open = () => {
@@ -487,6 +491,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   // Two minutes untouched clears the person and leaves People for the dashboard.
   const openPerson = useCallback((memberId: string) => {
     setPersonFilter(memberId);
+    setManagingChores(false);
     setActiveView('people');
   }, []);
   const personIdle = personFilter !== null || activeView === 'people';
@@ -497,7 +502,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         setPersonFilter(null);
-        setActiveView((view) => (view === 'people' ? 'dashboard' : view));
+        setManagingChores(false);
+        setActiveView((view) => (view === 'people' || view === 'chores' ? 'dashboard' : view));
       }, VISIT_IDLE_MS);
     };
     reset();
@@ -825,9 +831,9 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       }
       // All other views: close any open panel and switch view
       setShowLeaderboard(false);
-      // Fork: Calendar and Chores always open on everyone. The People page
-      // still carries its person across when you tap through from there.
-      if (view === 'calendar' || view === 'chores') setPersonFilter(null);
+      // Fork: Calendar and People always open on everyone.
+      if (view === 'calendar' || view === 'people' || view === 'chores') setPersonFilter(null);
+      setManagingChores(false);
       setActiveView(view);
     },
     [guest.active],
@@ -955,13 +961,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       if (view) {
         if (view === 'settings' && !guestCanSee(guest.active, 'settings')) return;
         e.preventDefault();
-        setActiveView(view);
+        handleChangeView(view);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [settings.kioskMode, kioskNavRevealed, guest.active, focusMemberId]);
+  }, [settings.kioskMode, kioskNavRevealed, guest.active, focusMemberId, handleChangeView]);
 
   const sidebarPos = settings.sidebarPosition || 'left';
   const showNav = kioskNavVisible(settings.kioskMode, settings.kioskRevealGesture, kioskNavRevealed);
@@ -1178,7 +1184,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               onPlanMeals={() => setActiveView('meals')}
               groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
               photoDirectory={settings.photoDirectory}
-              onOpenView={(view) => setActiveView(view)}
+              onOpenView={handleChangeView}
               onOpenPerson={openPerson}
               grocyExpiringEnabled={settings.grocyExpiringEnabled}
               grocyMissingEnabled={settings.grocyMissingEnabled}
@@ -1194,20 +1200,12 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               onAddEvent={handleAddEvent}
               allowAddEvent={guest.canSee('createEvents')}
               onAddGroceryItem={() => setActiveView('grocery')}
-              onAddChore={() => handleChangeView('chores')}
+              onAddChore={() => { handleChangeView('people'); setManagingChores(true); }}
               onNavigateTimer={() => setActiveView('timer')}
               onImport={canImport ? () => setShowImport(true) : undefined}
               sidebarPosition={sidebarPos}
             />
           </>
-        ) : activeView === 'chores' ? (
-          settings.choresEnabled ? (
-            <ChoresView guestActive={guest.active} person={personFilter} onPerson={setPersonFilter} onOpenPerson={openPerson} />
-          ) : (
-            <div className="chores-empty" style={{ padding: 48 }}>
-              {t('app.choresDisabled')}
-            </div>
-          )
         ) : activeView === 'music' ? (
           <MusicView
             activePlayer={music.activePlayer}
@@ -1241,15 +1239,17 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
           />
         ) : activeView === 'people' && members.length > 0 ? (
-          <PersonView
-            memberId={(members.find((m) => m.id === personFilter) ?? members.find((m) => m.role === 'child') ?? members[0]).id}
+          <PeopleView
             members={members}
+            person={personFilter}
+            onPerson={setPersonFilter}
+            managing={managingChores}
+            onManaging={setManagingChores}
             events={dashboardEvents}
             timeFormat={settings.timeFormat === '24h' ? '24h' : '12h'}
             currencySymbol={settings.currencySymbol || '$'}
             guestActive={guest.active}
             presenceIds={settings.homeControl.people}
-            onSelect={setPersonFilter}
           />
         ) : activeView === 'grocery' || activeView === 'tasks' ? (
           <ListsBoard settings={settings} onUpdateSettings={updateSettings} />
@@ -1345,7 +1345,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               onAddEvent={handleAddEvent}
               allowAddEvent={guest.canSee('createEvents')}
               onAddGroceryItem={() => setActiveView('grocery')}
-              onAddChore={() => handleChangeView('chores')}
+              onAddChore={() => { handleChangeView('people'); setManagingChores(true); }}
               onNavigateTimer={() => setActiveView('timer')}
               onImport={canImport ? () => setShowImport(true) : undefined}
               sidebarPosition={sidebarPos}

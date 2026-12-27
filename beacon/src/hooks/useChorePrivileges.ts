@@ -35,7 +35,7 @@ export async function reevaluatePrivileges(store: FamilyStore, resetTime?: strin
   const weekStartsOn = getChoreWeekStart();
   const decisions = privilegeDecisions(
     store.getMembersSync(),
-    store.getChoresSync(),
+    store.getTodayChoresSync(resetTime),
     store.getCompletionsSync(),
     today,
     null,
@@ -67,7 +67,7 @@ export function useChorePrivileges(members: FamilyMember[], chores: Chore[], rea
         const today = choreDayKey(undefined, null, resetTime);
         const decisions = privilegeDecisions(
           store.getMembersSync(),
-          store.getChoresSync(),
+          store.getTodayChoresSync(resetTime),
           store.getCompletionsSync(),
           today,
           null,

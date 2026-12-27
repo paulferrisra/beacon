@@ -43,9 +43,10 @@ export interface NavItem {
 /**
  * Fork: views reached from inside another view rather than the menu. Timer
  * opens from the + button, or from the running-timer chip at the bottom.
- * Tasks and shopping are one Lists view now (the `grocery` item).
+ * Tasks and shopping are one Lists view now (the `grocery` item). Chores are
+ * part of People.
  */
-export const IN_OTHER_VIEWS = new Set<SidebarView>(['leaderboard', 'recipes', 'timer', 'tasks']);
+export const IN_OTHER_VIEWS = new Set<SidebarView>(['leaderboard', 'chores', 'recipes', 'timer', 'tasks']);
 
 export const NAV_ITEMS: NavItem[] = [
   // Fork: to-do sits with chores; the timer sits under meals. Recipes and the

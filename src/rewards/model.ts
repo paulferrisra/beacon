@@ -70,6 +70,12 @@ export function rewardsFor(rewards: Reward[], memberId: string): Reward[] {
     .sort((a, b) => a.stars - b.stars || a.name.localeCompare(b.name));
 }
 
+/** The one to show when there's room for one: the best they can get now, else the closest to reach. */
+export function nextReward(rewards: Reward[], balance: number): Reward | undefined {
+  const byStars = [...rewards].sort((a, b) => a.stars - b.stars);
+  return byStars.filter((r) => r.stars <= balance).pop() ?? byStars[0];
+}
+
 export function starsSpent(redemptions: Redemption[], memberId: string): number {
   return redemptions.filter((r) => r.member_id === memberId).reduce((sum, r) => sum + r.stars, 0);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeRedemptions, normalizeRewards, rewardsFor, starBalance } from './model';
+import { nextReward, normalizeRedemptions, normalizeRewards, rewardsFor, starBalance } from './model';
 
 describe('rewards (fork)', () => {
   const rewards = normalizeRewards([
@@ -26,5 +26,12 @@ describe('rewards (fork)', () => {
     ]);
     expect(starBalance(32, spent, 'milo')).toBe(12);
     expect(starBalance(5, spent, 'ivy')).toBe(0);
+  });
+
+  it('shows the best reward within reach, else the closest one', () => {
+    expect(nextReward(rewards, 5)?.id).toBe('b');
+    expect(nextReward(rewards, 30)?.id).toBe('b');
+    expect(nextReward(rewards, 60)?.id).toBe('a');
+    expect(nextReward([], 60)).toBeUndefined();
   });
 });

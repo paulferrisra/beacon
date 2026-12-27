@@ -47,6 +47,7 @@ const {
   countCompletionsInPeriod,
   weekStartsOnFromSettings,
 } = require('./lib/chore-due.cjs');
+const { HANDOVERS_FILE, choresOnDay } = require('./lib/chore-handover.cjs');
 const { applyMealMigration, mergeMealPlan, writeMealPlan } = require('./lib/meal-plan-files.cjs');
 const { migrateFamilyPins, migrateKidDisplayStyles, toPublicMembers } = require('./lib/family-pins.cjs');
 const {
@@ -901,6 +902,9 @@ async function handleTool(name, args) {
       const todayStr = choreDayKey(undefined, null, resetTime);
       const memberName = (memberId) => members.find((m) => m.id === memberId)?.name || memberId;
 
+      // Fork: who has each chore today, after any handovers.
+      const onDay = new Map(choresOnDay(chores, loadJson(HANDOVERS_FILE), todayStr, weekStartsOn).map((c) => [c.id, c]));
+
       const result = chores.map((chore) => {
         const statusFor = (memberId) => choreDayStatus({
           chore,
@@ -911,10 +915,12 @@ async function handleTool(name, args) {
           resetTime,
           weekStartsOn,
         });
-        const assigned = Array.isArray(chore.assigned_to) ? chore.assigned_to : [];
+        const owners = Array.isArray(chore.assigned_to) ? chore.assigned_to : [];
+        const assigned = onDay.get(chore.id)?.assigned_to ?? owners;
         const entry = {
           ...chore,
-          assigned_to_names: assigned.map((id) => memberName(id)),
+          assigned_to_names: owners.map((id) => memberName(id)),
+          ...(assigned.join() !== owners.join() ? { today_with: assigned.map((id) => memberName(id)) } : {}),
           days_of_week: daysOfWeekLabel(chore),
           scheduled_today: isScheduledOn(chore, todayStr),
           completed_today_by: assigned

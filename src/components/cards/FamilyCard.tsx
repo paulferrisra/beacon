@@ -3,7 +3,7 @@ import type { DashboardCardProps } from '../../types/dashboard-cards';
 import type { FamilyMember } from '../../types/family';
 import { useTranslation } from '../../i18n';
 import { usePeopleToday, type PersonToday } from '../home/PeopleToday';
-import { eventPeople } from '../../person/model';
+import { nextOwnEvent, ownTitle } from '../../person/today-events';
 
 const R = 27;
 const C = 2 * Math.PI * R;
@@ -35,10 +35,7 @@ export function FamilyCard({ context }: DashboardCardProps) {
           const total = progress?.total ?? chores.length;
           const done = progress?.completed ?? chores.filter((c) => context.completedChoreIds.has(c.id)).length;
           const fraction = total > 0 ? done / total : 0;
-          const next = context.todayEvents
-            .filter((e) => !e.allDay && parseISO(e.end) > now)
-            .filter((e) => { const p = eventPeople(e, members); return p !== 'everyone' && p.includes(m.id); })
-            .sort((a, b) => a.start.localeCompare(b.start))[0];
+          const next = nextOwnEvent(context.todayEvents, m.id, members, now);
           const home = presenceFor(m, people);
           return (
             <button
@@ -63,7 +60,7 @@ export function FamilyCard({ context }: DashboardCardProps) {
                 <span className="family-tile-name">{m.name}</span>
                 <span className="family-tile-line">
                   {next
-                    ? `${format(parseISO(next.start), timePattern, { locale: dateLocale })} ${next.title.replace(new RegExp(`^${m.name.split(/\s+/)[0]}\\s*[–—:-]\\s*`, 'i'), '')}`
+                    ? `${format(parseISO(next.start), timePattern, { locale: dateLocale })} ${ownTitle(next.title, m)}`
                     : total > 0
                       ? t('person.choresDone', { done, total })
                       : t('person.freeToday')}

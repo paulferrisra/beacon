@@ -13,6 +13,10 @@ interface PersonPickerProps {
   presenceIds: string[];
   now: Date;
   timeFormat: '12h' | '24h';
+  /** Hung under each tile (the everyone board). */
+  below?: (member: FamilyMember) => React.ReactNode;
+  /** The column a dragged chore would drop on. */
+  dropOn?: string | null;
 }
 
 const first = (name: string) => name.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
@@ -22,7 +26,7 @@ const first = (name: string) => name.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
  * whose phone is in Home Assistant also shows home/out and today's comings
  * and goings. Names and home/out only, never where.
  */
-export function PersonPicker({ members, selectedId, onSelect, presenceIds, now, timeFormat }: PersonPickerProps) {
+export function PersonPicker({ members, selectedId, onSelect, presenceIds, now, timeFormat, below, dropOn }: PersonPickerProps) {
   const { t, dateLocale } = useTranslation();
   const people = usePeopleToday(presenceIds);
 
@@ -43,10 +47,10 @@ export function PersonPicker({ members, selectedId, onSelect, presenceIds, now, 
   };
 
   const shown = onSelect ? members : members.filter((m) => presenceOf(m));
-  if (shown.length === 0 || (onSelect && shown.length < 2 && people.length === 0)) return null;
+  if (shown.length === 0 || (!below && onSelect && shown.length < 2 && people.length === 0)) return null;
 
   return (
-    <ul className="person-pick" role={onSelect ? 'group' : undefined} aria-label={t(onSelect ? 'people.filter' : 'people.whereEveryone')}>
+    <ul className={`person-pick${below ? ' person-pick--board' : ''}`} role={onSelect ? 'group' : undefined} aria-label={t(onSelect ? 'people.filter' : 'people.whereEveryone')}>
       {shown.map((m) => {
         const presence = presenceOf(m);
         const state = !presence ? 'untracked' : presence.home === null ? 'unknown' : presence.home ? 'home' : 'out';
@@ -78,7 +82,7 @@ export function PersonPicker({ members, selectedId, onSelect, presenceIds, now, 
         const cls = `person-pick-tile person-pick-tile--${state}${active && onSelect ? ' person-pick-tile--active' : ''}`;
         const style = { '--person-color': m.color, '--person-ink': inkOn(m.color || '#3b82f6') } as React.CSSProperties;
         return (
-          <li key={m.id}>
+          <li key={m.id} style={below ? style : undefined} data-member={below ? m.id : undefined} className={dropOn === m.id ? 'everyone-drop' : undefined}>
             {onSelect ? (
               <button type="button" className={cls} style={style} aria-pressed={active} onClick={() => onSelect(m.id)}>
                 {body}
@@ -86,6 +90,7 @@ export function PersonPicker({ members, selectedId, onSelect, presenceIds, now, 
             ) : (
               <div className={cls} style={style}>{body}</div>
             )}
+            {below?.(m)}
           </li>
         );
       })}

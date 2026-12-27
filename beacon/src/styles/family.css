@@ -1269,7 +1269,7 @@
 .reward-bar { grid-area: bar; height: 8px; border-radius: 999px; background: var(--bg-hover); overflow: hidden; }
 .reward-bar > span { display: block; height: 100%; border-radius: inherit; background: #f5b400; }
 .reward-progress { grid-area: progress; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.reward-get { grid-area: get; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #f5b400; color: #3d2800; font: inherit; font-weight: 800; cursor: pointer; }
+.reward-get { grid-area: get; white-space: nowrap; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #f5b400; color: #3d2800; font: inherit; font-weight: 800; cursor: pointer; }
 .reward-edit { grid-area: edit; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: none; color: var(--text-muted); cursor: pointer; }
 .reward-edit:hover { background: var(--bg-hover); }
 .rewards-history { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--text-muted); }

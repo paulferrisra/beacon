@@ -34,15 +34,15 @@ describe('isTabHidden', () => {
 describe('splitMobileTabs', () => {
   it('matches the original bar when nothing is hidden', () => {
     const { bar, more } = splitMobileTabs([...HIDEABLE_TABS]);
-    expect(bar).toEqual(['dashboard', 'calendar', 'chores', 'music']);
-    expect(more).toEqual(['people', 'home', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'photos', 'timer', 'weather']);
+    expect(bar).toEqual(['dashboard', 'people', 'calendar', 'music']);
+    expect(more).toEqual(['home', 'chores', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'photos', 'timer', 'weather']);
   });
 
   it('gives a hidden tab\'s slot to the next shown tab', () => {
     const visible = HIDEABLE_TABS.filter((id) => id !== 'music' && id !== 'photos');
     const { bar, more } = splitMobileTabs(visible);
-    expect(bar).toEqual(['dashboard', 'people', 'calendar', 'chores']);
-    expect(more).toEqual(['home', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'timer', 'weather']);
+    expect(bar).toEqual(['dashboard', 'people', 'home', 'calendar']);
+    expect(more).toEqual(['chores', 'grocery', 'meals', 'recipes', 'tasks', 'leaderboard', 'timer', 'weather']);
   });
 
   it('leaves More empty when four or fewer tabs are shown', () => {
