@@ -336,3 +336,21 @@
 .cook-ingredient--needed::before { opacity: 1; }
 .cook-ingredient--needed:not(.cook-ingredient--done) .cook-tick { border-color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .cook-ingredient::before { transition: none; } }
+
+/* Sort and filters above the recipe grid. */
+.recipes-browse { display: flex; align-items: flex-start; gap: 12px; margin: -8px 0 24px; }
+.recipes-sort {
+  flex: none; height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.recipes-filters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.recipes-filters .cook-chip { flex: none; height: 44px; white-space: nowrap; }
+.recipes-clear {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; border: 0;
+  background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--text-muted); cursor: pointer;
+}
+@media (max-width: 760px) {
+  .recipes-browse { flex-direction: column; margin-top: 0; margin-bottom: 16px; }
+  .recipes-filters { align-self: stretch; flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+  .recipes-filters::-webkit-scrollbar { display: none; }
+}

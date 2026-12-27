@@ -1,5 +1,5 @@
 /**
- * Fork: the family cookbook. A grid of recipes, an import dialog (link,
+ * Fork: the family cookbook. A grid of recipes to sort and filter, an import dialog (link,
  * pasted text or photo) and the cook view.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -7,14 +7,20 @@ import type React from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, Clock, Heart, Link2, PenLine, Plus, Search, Type, X } from 'lucide-react';
 import type { HomeAssistantClient } from '../../api/homeassistant';
+import { localDayKey } from '../../api/date-keys';
 import { addIngredientsToGroceryList } from '../../api/grocery-write';
+import { useMealPlans } from '../../hooks/useMealPlans';
 import { useTranslation } from '../../i18n';
 import { beaconMediaFilename, importFileKind, MAX_IMPORT_BYTES } from '../../import/files';
 import { heicToJpeg } from '../../import/heic';
 import { readRecipePhoto } from '../../recipes/ai-read';
-import { createRecipeId, formatMinutes, normalizeRecipe, type CookbookRecipe } from '../../recipes/model';
+import { browseRecipes, isFiltered, NO_FILTERS, RECIPE_SORTS, TIME_LIMITS, type RecipeFilters, type RecipeSort } from '../../recipes/browse';
+import { createRecipeId, formatMinutes, normalizeRecipe, SEASONS, type CookbookRecipe } from '../../recipes/model';
 import { parseRecipeText } from '../../recipes/text-parse';
 import { importFromLink, useCookbook } from '../../recipes/useCookbook';
+import { expandDinners } from '../dinners/choices';
+import { agoText } from '../dinners/reason';
+import { daysSinceLast } from '../dinners/suggest';
 import { CookView } from './CookView';
 import { recipeImageUrl } from './image';
 
@@ -38,11 +44,12 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
   const [importing, setImporting] = useState(false);
   const [draft, setDraft] = useState<CookbookRecipe | null>(null);
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return recipes;
-    return recipes.filter((r) => r.name.toLowerCase().includes(q) || r.ingredients.some((line) => line.toLowerCase().includes(q)));
-  }, [query, recipes]);
+  const { entries } = useMealPlans();
+  const [sort, setSort] = useState<RecipeSort>('added');
+  const [filters, setFilters] = useState<RecipeFilters>(NO_FILTERS);
+  const today = localDayKey();
+  const since = useMemo(() => daysSinceLast(expandDinners(entries), today), [entries, today]);
+  const shown = useMemo(() => browseRecipes(recipes, { query, filters, sort, since }), [recipes, query, filters, sort, since]);
 
   const open = recipes.find((r) => r.id === openId) ?? null;
   const cooking = open != null;
@@ -80,6 +87,8 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
         </button>
       </header>
 
+      {recipes.length > 0 && <BrowseBar sort={sort} onSort={setSort} filters={filters} onFilters={setFilters} />}
+
       {shown.length === 0 ? (
         <p className="recipes-empty">{recipes.length === 0 ? t('recipes.empty') : t('recipes.noMatch')}</p>
       ) : (
@@ -100,6 +109,11 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
                 {recipe.totalMinutes ? (
                   <span className="recipe-card-meta"><Clock size={14} /> {formatMinutes(recipe.totalMinutes)}</span>
                 ) : null}
+                {(sort === 'oldest' || sort === 'recent') && (
+                  <span className="recipe-card-meta">
+                    {since.has(recipe.id) ? t('dinners.lastHad', { when: agoText(since.get(recipe.id)!, t) }) : t('dinners.notYet')}
+                  </span>
+                )}
               </button>
             </li>
           ))}
@@ -126,6 +140,45 @@ export function RecipesView({ getClient, aiTaskEntityId, groceryListId, onCookin
         />
       )}
     </section>
+  );
+}
+
+function BrowseBar({ sort, onSort, filters, onFilters }: {
+  sort: RecipeSort;
+  onSort: (sort: RecipeSort) => void;
+  filters: RecipeFilters;
+  onFilters: (filters: RecipeFilters) => void;
+}) {
+  const { t } = useTranslation();
+  const chip = (key: string, label: string, on: boolean, next: Partial<RecipeFilters>) => (
+    <button key={key} type="button" className={`cook-chip ${on ? 'cook-chip--on' : ''}`} aria-pressed={on} onClick={() => onFilters({ ...filters, ...next })}>
+      {label}
+    </button>
+  );
+  return (
+    <div className="recipes-browse">
+      <select className="recipes-sort" value={sort} onChange={(e) => onSort(e.target.value as RecipeSort)} aria-label={t('recipes.sort')}>
+        {RECIPE_SORTS.map((id) => <option key={id} value={id}>{t(`recipes.sort.${id}`)}</option>)}
+      </select>
+      <div className="recipes-filters" role="group" aria-label={t('recipes.filter')}>
+        {TIME_LIMITS.map((n) => chip(`t${n}`, t('recipes.upTo', { n }), filters.minutes === n, { minutes: filters.minutes === n ? null : n }))}
+        {SEASONS.map((season) => {
+          const on = filters.seasons.includes(season);
+          return chip(season, t(season === 'winter' ? 'dinners.winter' : 'dinners.summer'), on, {
+            seasons: on ? filters.seasons.filter((s) => s !== season) : [...filters.seasons, season],
+          });
+        })}
+        {chip('favourite', t('dinners.favourites'), filters.favourite, { favourite: !filters.favourite })}
+        {chip('regular', t('dinners.regulars'), filters.regular, { regular: !filters.regular })}
+        {chip('notHad', t('dinners.notYet'), filters.notHad, { notHad: !filters.notHad })}
+        {chip('side', t('recipes.sides'), filters.side, { side: !filters.side })}
+        {isFiltered(filters) && (
+          <button type="button" className="recipes-clear" onClick={() => onFilters(NO_FILTERS)}>
+            <X size={16} aria-hidden="true" /> {t('recipes.clearFilters')}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
