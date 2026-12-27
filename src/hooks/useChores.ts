@@ -263,15 +263,16 @@ export function useChores() {
 
       for (const comp of period) {
         if (comp.member_id === UNCREDITED_MEMBER_ID) continue;
-        const chore = choreMap.get(comp.chore_id);
-        if (!chore) continue;
+        // A deleted chore's value is kept on its completions.
+        const value = choreMap.get(comp.chore_id)?.value_cents ?? comp.value_cents;
+        if (value === undefined) continue;
 
         const existing = earningsMap.get(comp.member_id) ?? {
           member_id: comp.member_id,
           total_cents: 0,
           chore_count: 0,
         };
-        existing.total_cents += chore.value_cents;
+        existing.total_cents += value;
         existing.chore_count += 1;
         earningsMap.set(comp.member_id, existing);
       }

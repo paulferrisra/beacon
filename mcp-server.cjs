@@ -271,7 +271,8 @@ function calculateBalance(memberId) {
     .filter((c) => c.member_id === memberId)
     .reduce((sum, c) => {
       const chore = choreMap.get(c.chore_id);
-      return sum + (chore ? chore.value_cents || 0 : 0);
+      // Fork: a deleted chore's value is kept on its completions.
+      return sum + ((chore || c).value_cents || 0);
     }, 0);
 
   const paid = payouts
@@ -882,12 +883,12 @@ async function handleTool(name, args) {
         };
       }
       const removed = chores.splice(idx, 1)[0];
+      // Fork: people keep what they earned, so its value moves onto its completions first.
+      const completions = loadJson('beacon_completions.json');
+      saveJson('beacon_completions.json', completions.map((c) => (
+        c.chore_id === removed.id ? { ...c, value_cents: removed.value_cents || 0 } : c
+      )));
       saveJson('beacon_chores.json', chores);
-
-      // Also clean up completions for this chore
-      let completions = loadJson('beacon_completions.json');
-      completions = completions.filter((c) => c.chore_id !== removed.id);
-      saveJson('beacon_completions.json', completions);
 
       return { success: true, message: `Deleted chore "${removed.name}"` };
     }

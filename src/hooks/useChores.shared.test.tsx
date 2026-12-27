@@ -24,4 +24,21 @@ describe('chore changes reach the whole page', () => {
     await act(async () => { await list.result.current.uncompleteChore(id, 'milo'); });
     await waitFor(() => expect(rewards.result.current.earned.milo ?? 0).toBe(0));
   });
+
+  it('keeps the stars when the chore is deleted', async () => {
+    const list = renderHook(() => useChores());
+    const rewards = renderHook(() => useRewards(true));
+    await waitFor(() => expect(list.result.current.loaded).toBe(true));
+    await act(async () => {
+      await list.result.current.addChore({ name: 'Dishes', value_cents: 200, frequency: 'daily', assigned_to: ['milo'] });
+    });
+    const { id } = list.result.current.chores[0];
+    await act(async () => { await list.result.current.completeChore(id, 'milo'); });
+    await waitFor(() => expect(rewards.result.current.earned.milo).toBe(2));
+    await act(async () => { await list.result.current.removeChore(id); });
+    expect(list.result.current.chores).toHaveLength(0);
+    const [row] = await list.result.current.getEarningsForPeriod('1970-01-01', '2999-12-31');
+    expect(row).toEqual({ member_id: 'milo', total_cents: 200, chore_count: 1 });
+    await waitFor(() => expect(rewards.result.current.earned.milo).toBe(2));
+  });
 });

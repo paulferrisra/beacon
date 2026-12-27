@@ -184,6 +184,16 @@ export class FamilyStore {
     const chores = await this.getChores();
     const filtered = chores.filter((c) => c.id !== id);
     if (filtered.length === chores.length) return false;
+    // Fork: people keep what they earned, so its value moves onto its completions first.
+    const { value_cents } = chores.find((c) => c.id === id)!;
+    const completions = await this.getCompletions();
+    if (completions.some((c) => c.chore_id === id)) {
+      await saveData(
+        STORAGE_KEYS.completions,
+        completions.map((c) => (c.chore_id === id ? { ...c, value_cents } : c)),
+        { awaitServer: true },
+      );
+    }
     await saveData(STORAGE_KEYS.chores, filtered);
     return true;
   }
