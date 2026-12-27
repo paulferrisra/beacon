@@ -1,0 +1,19 @@
+/* Broom, sponge and basket are newer than the kitchen frame's emoji font (Android 8.1), so a
+   three-glyph subset of Noto Color Emoji ships with Beacon (licence: src/fonts/chore-emoji-OFL.txt).
+   Apple's own emoji come first: Safari may not draw this font's COLRv1 format.
+   To add an emoji, rebuild the subset, then update unicode-range and BUNDLED_EMOJI. */
+@font-face {
+  font-family: "Beacon Chore Emoji";
+  src: url("../fonts/chore-emoji.woff2") format("woff2");
+  unicode-range: U+1F9F9-1F9FA, U+1F9FD;
+  font-display: swap;
+}
+
+.chore-card-icon,
+.task-checklist-icon,
+.person-chore-icon,
+.focus-pill-icon,
+.focus-done-chip,
+.kid-task-emojis .fm-avatar-option {
+  font-family: var(--font-family-body), "Apple Color Emoji", "Beacon Chore Emoji";
+}
