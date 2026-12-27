@@ -20,6 +20,8 @@ interface KidPersonDisplayProps {
   guestActive?: boolean;
   onEnterGuest?: () => void;
   onExitGuest?: () => void;
+  /** Bumped when voice or text finishes a chore, so the list reloads. */
+  choresTick?: number;
 }
 
 /**
@@ -27,7 +29,7 @@ interface KidPersonDisplayProps {
  * triple-tap the hidden corner (a parent PIN when one is set) for the parent
  * menu: Settings or leave. The app runs the screensaver.
  */
-export function KidPersonDisplay({ memberId, settings, events, onExit, onOpenSettings, settingsOpen = false, guestActive = false, onEnterGuest, onExitGuest }: KidPersonDisplayProps) {
+export function KidPersonDisplay({ memberId, settings, events, onExit, onOpenSettings, settingsOpen = false, guestActive = false, onEnterGuest, onExitGuest, choresTick = 0 }: KidPersonDisplayProps) {
   const { t } = useTranslation();
   const { members } = useFamily();
   const member = members.find((m) => m.id === memberId);
@@ -61,6 +63,7 @@ export function KidPersonDisplay({ memberId, settings, events, onExit, onOpenSet
         currencySymbol={settings.currencySymbol || '$'}
         guestActive={guestActive}
         presenceIds={settings.homeControl?.people}
+        choresTick={choresTick}
       />
       {guestActive && <GuestBadge />}
       {parentMenuOpen ? (

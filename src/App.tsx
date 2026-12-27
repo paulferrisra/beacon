@@ -7,6 +7,7 @@ import { useEnsureEventRange } from './hooks/useEnsureEventRange';
 import { rangesForView } from './utils/event-fetch-range';
 import { useFamily } from './hooks/useFamily';
 import { useWeather } from './hooks/useWeather';
+import { photoWeatherText } from './types/weather-icons';
 import { useChores } from './hooks/useChores';
 import { useChorePrivileges } from './hooks/useChorePrivileges';
 import { Clock } from './components/Clock';
@@ -35,6 +36,7 @@ import { PersistentNowPlaying } from './components/NowPlayingBar';
 import { useMusic } from './hooks/useMusic';
 import { useNotifications } from './hooks/useNotifications';
 import { DisplayScreenSaver, ScreenSaver } from './components/ScreenSaver';
+import { BackgroundImage } from './components/BackgroundImage';
 import { NightMode } from './components/NightMode';
 import { ListsBoard } from './components/ListsBoard';
 import { MealsTabs, type MealsTab } from './components/MealsTabs';
@@ -80,16 +82,21 @@ import { attachDirectHaClient } from './api/home-sensor-stream';
 import { attachPhotoClient } from './api/photos';
 import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
 import { demoInitialView } from './demo/location';
+import { enterDemoMode, exitDemoMode, isDemoMode } from './demo/mode';
 import { normalizeNavigateView } from './voice/assist';
 import { isNative } from './native';
 import { PairDeviceScreen } from './components/PairDeviceScreen';
+import { SetupChecklist } from './components/SetupChecklist';
 import { useDevicePairing } from './hooks/useDevicePairing';
+import { useSetupChecklist } from './hooks/useSetupChecklist';
 import { isRemoteUiPreferenceOff, setRemoteUiPreference, useRemoteUiGate } from './hooks/useRemoteUiGate';
 import { REMOTE_UI_ENABLED, remoteUiSchemeAllowed } from './native/remote-ui';
 import { RemoteUiConnecting, RemoteUiFallback } from './components/RemoteUiFallback';
 import { clearAddonConnection, getAddonBaseUrl, saveAddonConnection } from './api/addon-connection';
 import { clearDeviceSession } from './api/device-session';
 import { removeSecureItem, StorageKeys } from './api/secure-storage';
+import { familyPinConfigured } from './display/hidden-gesture';
+import type { SettingsSection } from './components/SettingsView';
 
 function bootLocale(): string {
   try {
@@ -104,6 +111,7 @@ function bootLocale(): string {
 
 /** Drop the stored connection and return to the onboarding choice. */
 async function switchConnectionMode(): Promise<void> {
+  exitDemoMode();
   await clearAddonConnection();
   await clearDeviceSession();
   await Promise.all([
@@ -112,6 +120,23 @@ async function switchConnectionMode(): Promise<void> {
     removeSecureItem(StorageKeys.HA_TOKEN),
     removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
   ]);
+  window.location.reload();
+}
+
+/**
+ * App Review / try-before-pairing path: clear any server connection, seed
+ * fictional family data, and reload into the dashboard without a server.
+ */
+async function startDemoMode(): Promise<void> {
+  await clearAddonConnection();
+  await clearDeviceSession();
+  await Promise.all([
+    removeSecureItem(StorageKeys.ONBOARDED),
+    removeSecureItem(StorageKeys.HA_URL),
+    removeSecureItem(StorageKeys.HA_TOKEN),
+    removeSecureItem(StorageKeys.HA_REFRESH_TOKEN),
+  ]);
+  enterDemoMode();
   window.location.reload();
 }
 
@@ -133,7 +158,7 @@ function BootScreen() {
 const VISIT_IDLE_MS = 2 * 60 * 1000;
 
 export function App() {
-  const demoMode = import.meta.env.VITE_DEMO === 'true';
+  const demoMode = isDemoMode();
   const pairing = useDevicePairing(!demoMode);
 
   if (!demoMode && pairing.status === 'checking') {
@@ -146,6 +171,7 @@ export function App() {
         <PairDeviceScreen
           onPaired={pairing.markReady}
           onSwitchMode={getAddonBaseUrl() ? switchConnectionMode : undefined}
+          onTryDemo={() => { void startDemoMode(); }}
         />
       </I18nContext.Provider>
     );
@@ -215,7 +241,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     },
   } : undefined;
   const auth = useHaAuth();
-  const { client, connected } = useHomeAssistant();
+  const { client, connected, haStatus } = useHomeAssistant();
   const { isIngress, compact } = useIngressDetect();
   const {
     settings,
@@ -249,6 +275,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     removeMember,
   } = useFamily();
 
+  const [settingsFocusSection, setSettingsFocusSection] = useState<SettingsSection | null>(null);
+
   const {
     calendars: haCalendars,
     events: haEvents,
@@ -271,7 +299,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     defaultColor: localCal.calendar.color,
   });
 
-  const demoMode = import.meta.env.VITE_DEMO === 'true';
+  const demoMode = isDemoMode();
 
   // Merge HA + local calendars and events. The screenshot build substitutes
   // the fictional Rivera calendars so each family column has its own color.
@@ -327,7 +355,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     }
   }, [localCal, deleteHaEvent, guest.active]);
 
-  const { weather } = useWeather(client);
+  const { weather, error: weatherError } = useWeather(client);
+  const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
   const music = useMusic(client, connected, settings.musicDefaultPlayer);
   const {
     chores,
@@ -407,9 +436,25 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     return () => window.removeEventListener(EDIT_DASHBOARD_EVENT, open);
   }, []);
 
+  const setupChecklist = useSetupChecklist({
+    loaded: familyLoaded && settingsLoaded,
+    memberCount: members.length,
+    haCalendarCount: haCalendars.length,
+    weatherEntity: settings.weatherEntity,
+    hasFamilyPin: familyPinConfigured(members),
+    demoMode,
+    guestActive: guest.active,
+  });
+
+  const openSettingsSection = useCallback((section: SettingsSection) => {
+    setSettingsFocusSection(section);
+    setActiveView('settings');
+  }, []);
+
   // Kid Display (focus) mode — URL param wins, then device-local storage
   const [focusMemberId, setFocusMemberId] = useState<string | null>(() => getFocusMemberId());
   const [focusSettingsOpen, setFocusSettingsOpen] = useState(false);
+  const [focusChoresTick, setFocusChoresTick] = useState(0);
   const [intercomActive, setIntercomActive] = useState(false);
   const onIntercomActivity = useCallback((active: boolean) => {
     setIntercomActive(active);
@@ -866,6 +911,14 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     window.location.reload();
   }, []);
 
+  // Must stay above the loading/onboarding returns. Calling this hook only
+  // after those early exits changes the hook count between renders and
+  // React tears the tree down (minified error #310) once pairing finishes.
+  const handleRefreshChores = useCallback(() => {
+    void refreshChores();
+    setFocusChoresTick((tick) => tick + 1);
+  }, [refreshChores]);
+
   const handleOAuthStart = useCallback((haUrl: string) => {
     auth.startOAuth(haUrl);
   }, [auth]);
@@ -939,6 +992,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         onComplete={handleOnboardingComplete}
         onOAuthStart={handleOAuthStart}
         onAddonConnect={handleAddonConnect}
+        onTryDemo={() => { void startDemoMode(); }}
       />
     );
   }
@@ -952,7 +1006,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       placement={showNav ? (sidebarPos === 'right' ? 'sidebar-right' : sidebarPos === 'bottom' ? 'sidebar-bottom' : 'sidebar-left') : 'kiosk'}
       getClient={client}
       onNavigate={handleChangeView}
-      onRefreshChores={() => { void refreshChores(); }}
+      onRefreshChores={handleRefreshChores}
     />
   ) : null;
 
@@ -970,12 +1024,15 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       onUpdateMember={updateMember}
       onRemoveMember={removeMember}
       connected={connected}
+      haStatus={haStatus}
       haUrl={getConfig().ha_url}
       addonUrl={getAddonBaseUrl() ?? ''}
-      onDisconnectAddon={getAddonBaseUrl() ? switchConnectionMode : undefined}
+      onDisconnectAddon={getAddonBaseUrl() || demoMode ? switchConnectionMode : undefined}
       remoteUi={remoteUi}
+      demoMode={demoMode}
       calendars={calendars}
       onEnterFocusMode={handleEnterFocusMode}
+      focusSection={settingsFocusSection}
     />
   );
 
@@ -1006,6 +1063,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           guestActive={guest.active}
           onEnterGuest={guest.enter}
           onExitGuest={guest.exit}
+          choresTick={focusChoresTick}
         />
         {focusSettingsOpen && !guest.active ? (
           <FocusSettingsOverlay onClose={() => setFocusSettingsOpen(false)}>
@@ -1017,13 +1075,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             placement="kiosk"
             getClient={client}
             onNavigate={handleChangeView}
-            onRefreshChores={() => { void refreshChores(); }}
+            onRefreshChores={handleRefreshChores}
           />
         )}
         <IntercomCall onActivityChange={onIntercomActivity} />
         <AllDoneHost members={members} sound={settings.kidSounds} />
         {nightMode}
-        <DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} />
+        <DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} weatherText={weatherText} />
       </I18nContext.Provider>
     );
   }
@@ -1042,7 +1100,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   return (
     <I18nContext.Provider value={i18n}>
     <TimerProvider>
-    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}${cooking ? ' beacon--cooking' : ''} beacon--view-${activeView}`}>
+    <div className={`beacon ${showNav ? `beacon--sidebar-${sidebarPos}` : 'beacon--kiosk'} ${isIngress ? 'beacon--ingress' : ''} ${compact ? 'beacon--compact' : ''}${cooking ? ' beacon--cooking' : ''}${settings.backgroundImage || settings.backgroundImagePortrait ? ' beacon--with-background' : ''} beacon--view-${activeView}`}>
+      <BackgroundImage
+        imageId={settings.backgroundImage}
+        portraitImageId={settings.backgroundImagePortrait}
+        strength={settings.backgroundImageStrength}
+        blur={settings.backgroundImageBlur}
+      />
       {/* Kiosk hides the sidebar until the corner gesture (or Escape) reveals it. */}
       {(offerKioskGesture || offerGuestGesture) && (
         <HiddenCornerGesture
@@ -1060,6 +1124,13 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         />
       )}
       {guest.active && <GuestBadge />}
+      {setupChecklist.show && !focusMemberId && activeView !== 'settings' && (
+        <SetupChecklist
+          progress={setupChecklist.progress}
+          onOpenSection={openSettingsSection}
+          onSkip={setupChecklist.dismiss}
+        />
+      )}
       {showNav && (
         <Sidebar
           activeView={activeView}
@@ -1092,6 +1163,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               taskmateUsers={dashboardTasks.users}
               layout={settings.dashboardLayout}
               advancedDashboard={settings.advancedDashboard}
+              hideDashboardSidebar={settings.hideDashboardSidebar}
               timeFormat={settings.timeFormat}
               selectedDate={dashboardDate}
               onSelectedDateChange={setDashboardDate}
@@ -1110,6 +1182,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
               homeControl={settings.homeControl}
               grocyEnabled={settings.grocyEnabled}
               connected={connected}
+              mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
             />
             <OmniAdd
               onAddEvent={handleAddEvent}
@@ -1159,6 +1232,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
             mealTypes={settings.homeControl.dinnerOnly ? DINNER_ONLY : undefined}
             onCooking={setCooking}
             tabs={<MealsTabs active="week" onChange={setMealsTab} />}
+            mealieSkipDuplicates={settings.mealieSkipDuplicates === true}
           />
         ) : activeView === 'people' && members.length > 0 ? (
           <PersonView
@@ -1183,6 +1257,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           <HomeView settings={settings.homeControl} onOpenSettings={() => setActiveView('settings')} />
         ) : activeView === 'photos' ? (
           <PhotoFrame
+            showWeather={settings.showWeatherOnPhotos}
+            weatherText={weatherText}
             intervalSeconds={settings.photoInterval}
             photoDirectory={settings.photoDirectory}
             // Fork: Photos is a clean frame – no music overlay.
@@ -1302,6 +1378,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           locale={settings.locale}
           grocyEnabled={settings.grocyEnabled}
           useHaAgent={settings.magicImportUseHaAgent}
+          haConfigured={haStatus !== 'not_configured'}
           aiTaskEntityId={settings.magicImportAiTaskEntity}
           getClient={client}
           onCreateEvent={createEvent}
@@ -1349,6 +1426,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         photoDirectory={settings.photoDirectory}
         photoInterval={settings.photoInterval}
         photoTransition={settings.photoTransition}
+        showWeather={settings.showWeatherOnPhotos}
+        weatherText={weatherText}
         onScreensaver={() => setActiveView('dashboard')}
         suppressed={intercomActive}
       />

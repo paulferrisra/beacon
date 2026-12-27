@@ -31,9 +31,9 @@ async function startBeacon(env: Record<string, string>): Promise<Running> {
   await mkdir(dataDir, { recursive: true });
   await mkdir(dist, { recursive: true });
   await writeFile(join(dist, 'index.html'), '<!doctype html><title>Beacon</title>');
-  await cp(join(root, 'server.js'), join(dir, 'server.js'));
+  await cp(join(root, 'server.cjs'), join(dir, 'server.cjs'));
   await cp(join(root, 'lib'), join(dir, 'lib'), { recursive: true });
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.cjs'], {
     cwd: dir,
     env: {
       ...process.env,
@@ -222,6 +222,16 @@ describe('intercom signaling on the Beacon server', { timeout: 40_000 }, () => {
     expect(JSON.stringify(hello)).not.toContain('credential');
     await until(() => denWs.messages.find((message) => message.type === 'hello'), 'den hello');
     await until(() => hallWs.messages.find((message) => message.type === 'hello'), 'hall hello');
+
+    const closeKitchenCamera = await fetch(`${base}/beacon-api/intercom/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${kitchen.token}`,
+      },
+      body: JSON.stringify({ cameraEnabled: false }),
+    });
+    expect(closeKitchenCamera.status).toBe(200);
 
     kitchenWs.ws.send(JSON.stringify({
       type: 'invite',

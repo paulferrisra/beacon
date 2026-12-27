@@ -134,4 +134,42 @@ describe('Pop In and Call settings', () => {
       { deviceId: B, cameraEnabled: false },
     ]);
   });
+
+  it('shows the camera off by default (fork) and lets this screen turn it on and off', async () => {
+    const user = userEvent.setup();
+    const saved: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/beacon-auth/devices')) {
+        return json({
+          devices: [{ id: A, label: 'Kitchen', kind: 'device', current: true }],
+        });
+      }
+      if (url.includes('/beacon-api/intercom/settings')) {
+        const body = JSON.parse(String(init?.body));
+        saved.push(body);
+        return json({
+          ok: true,
+          deviceId: A,
+          screen: { allowPopIn: false, cameraEnabled: body.cameraEnabled === true, kid: false },
+        });
+      }
+      return json({
+        deviceId: A,
+        screen: { allowPopIn: false, kid: false },
+        canEditOthers: false,
+      });
+    }));
+
+    render(<IntercomSettings />);
+    const camera = await screen.findByRole('checkbox', { name: 'Camera' });
+    expect(camera).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Allow Pop In' })).not.toBeChecked();
+    await user.click(camera);
+    expect(saved[0]).toEqual({ deviceId: A, cameraEnabled: true });
+    expect(camera).toBeChecked();
+    await user.click(camera);
+    expect(saved[1]).toEqual({ deviceId: A, cameraEnabled: false });
+    expect(camera).not.toBeChecked();
+  });
 });

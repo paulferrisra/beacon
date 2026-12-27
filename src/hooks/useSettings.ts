@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { normalizeBackgroundImageSettings } from '../display/background-image';
 import { getConfig } from '../config';
 import { loadDataSync, loadServerData, saveData } from '../api/beacon-store';
 import {
@@ -16,6 +17,7 @@ import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
 import { DEFAULT_HOME_CONTROL, normalizeHomeControl, type HomeControlSettings } from '../home-control/settings';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
+import { isDemoMode } from '../demo/mode';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -40,6 +42,18 @@ export interface BeaconSettings {
   headingFont: FontSelection;
   /** Body face. Defaults to Inter, the face Beacon shipped with. */
   bodyFont: FontSelection;
+  /**
+   * Uploaded background picture, by its id on the Beacon server. Used on
+   * landscape screens, and on portrait screens without a portrait picture.
+   * Empty shows the theme's plain background.
+   */
+  backgroundImage: string;
+  /** Optional picture for portrait screens, by its id on the Beacon server. */
+  backgroundImagePortrait: string;
+  /** How much of the picture shows through the theme background, 10 to 100 percent. */
+  backgroundImageStrength: number;
+  /** Blur on the picture, 0 to 20 px. */
+  backgroundImageBlur: number;
   sidebarPosition: 'left' | 'right' | 'bottom';
   /**
    * Tabs left out of the sidebar, the phone's bottom bar and its More menu.
@@ -82,6 +96,12 @@ export interface BeaconSettings {
   /** Dashboard card for Grocy missing / low-stock products. Off until enabled. */
   grocyMissingEnabled: boolean;
   anylistEnabled: boolean;
+  /**
+   * Hide a read-only Mealie meal when Beacon already has the same title on
+   * that day and meal slot. Off keeps both meals, which is the previous
+   * planner behavior.
+   */
+  mealieSkipDuplicates: boolean;
   defaultGroceryList: string;
   groceryListIds: string[];
   /** Fork: Lists board column order (list ids). Lists not named go at the end. */
@@ -95,6 +115,7 @@ export interface BeaconSettings {
   photoDirectory: string;
   photoInterval: number;
   photoTransition: 'fade' | 'slide';
+  showWeatherOnPhotos: boolean;
   /**
    * Home sensors dashboard card. Off until a parent turns it on, so existing
    * installs keep the dashboard they already have. The card is also absent
@@ -114,6 +135,14 @@ export interface BeaconSettings {
   // Dashboard
   dashboardLayout: 'default' | 'classic' | 'compact';
   advancedDashboard: boolean;
+  /**
+   * Settings → Appearance → Hide Sidebar, right under Sidebar Position.
+   * Off by default. On removes the dashboard's right sidebar — the Menu,
+   * Tasks and shopping cards — from both the normal and the advanced
+   * dashboard layouts. The cards stay in the layout; turning it back off
+   * brings the sidebar back.
+   */
+  hideDashboardSidebar: boolean;
 
   // Display
   screenSaverEnabled: boolean;
@@ -213,6 +242,10 @@ function buildDefaults(): BeaconSettings {
     fontScale: 'normal',
     headingFont: DEFAULT_HEADING_FONT,
     bodyFont: DEFAULT_BODY_FONT,
+    backgroundImage: '',
+    backgroundImagePortrait: '',
+    backgroundImageStrength: 35,
+    backgroundImageBlur: 0,
     sidebarPosition: 'left',
     hiddenTabs: [],
 
@@ -230,6 +263,7 @@ function buildDefaults(): BeaconSettings {
     grocyExpiringEnabled: false,
     grocyMissingEnabled: false,
     anylistEnabled: false,
+    mealieSkipDuplicates: false,
     defaultGroceryList: '',
     groceryListIds: [],
     listsOrder: [],
@@ -240,12 +274,14 @@ function buildDefaults(): BeaconSettings {
     photoDirectory: config.photo_directory,
     photoInterval: config.photo_interval,
     photoTransition: 'fade',
+    showWeatherOnPhotos: false,
     homeSensorsEnabled: false,
     homeSensors: [],
     homeControl: DEFAULT_HOME_CONTROL,
 
     dashboardLayout: 'default',
     advancedDashboard: false,
+    hideDashboardSidebar: false,
 
     screenSaverEnabled: true,
     screenSaverMode: config.screen_saver_mode,
@@ -371,6 +407,7 @@ function withNormalizedFonts(settings: BeaconSettings): BeaconSettings {
     defaultCalendarView: normalizeCalendarLayout(settings.defaultCalendarView),
     hiddenTabs: normalizeHiddenTabs(settings.hiddenTabs),
     screenSaverMode: normalizeScreenSaverMode(settings.screenSaverMode),
+    ...normalizeBackgroundImageSettings(settings),
   };
 }
 
@@ -411,7 +448,7 @@ function initialSettings(): BeaconSettings {
   const defaults = buildDefaults();
   // The screenshot build writes fixtures before React starts. Read them on
   // the first paint so views don't flash the empty defaults.
-  if (import.meta.env.VITE_DEMO !== 'true') return withUnstoredDefaults(defaults, null);
+  if (!isDemoMode()) return withUnstoredDefaults(defaults, null);
   const stored = loadDataSync<Partial<BeaconSettings>>(STORAGE_KEY, {});
   return withUnstoredDefaults(withNormalizedFonts({ ...defaults, ...stored }), stored);
 }

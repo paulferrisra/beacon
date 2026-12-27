@@ -95,8 +95,9 @@ describe('Kid Display screen saver', () => {
     // Fork: Kid Display is KidPersonDisplay, and the dashboard saver also
     // pauses while cooking and goes back to the dashboard.
     expect(branch).toContain('<KidPersonDisplay');
-    expect(branch).toContain('<DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} />');
+    expect(branch).toContain('<DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} weatherText={weatherText} />');
     expect(branch).toContain('<IntercomCall onActivityChange={onIntercomActivity} />');
     expect(app).toMatch(/<ScreenSaver\b(?:(?!\/>)[\s\S])*suppressed=\{intercomActive\}/);
+    expect(app).toMatch(/<ScreenSaver\b(?:(?!\/>)[\s\S])*weatherText=\{weatherText\}/);
   });
 });

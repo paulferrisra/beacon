@@ -54,6 +54,11 @@ interface FocusViewProps {
   guestActive?: boolean;
   onEnterGuest?: () => void;
   onExitGuest?: () => void;
+  /**
+   * Bumped when voice/text assist completes a chore outside this view's
+   * useChores() store, so the Kid Display list reloads immediately.
+   */
+  choresTick?: number;
 }
 
 const PERIOD_KEY = {
@@ -79,6 +84,7 @@ export function FocusView({
   guestActive = false,
   onEnterGuest,
   onExitGuest,
+  choresTick = 0,
 }: FocusViewProps) {
   const { t, dateLocale } = useTranslation();
   const { members, updateMember } = useFamily();
@@ -86,6 +92,13 @@ export function FocusView({
   const choresApi = useChores();
 
   const member = members.find((m) => m.id === memberId);
+  // Optimistic Make it mine overrides so color/avatar/buddy update before the
+  // shared family store finishes writing.
+  const [mineDraft, setMineDraft] = useState<{
+    color?: string;
+    avatar?: string;
+    kidBuddy?: KidBuddyId;
+  } | null>(null);
 
   const now = useTickingNow(1000);
 
@@ -98,6 +111,24 @@ export function FocusView({
     }, 5 * 60 * 1000);
     return () => clearInterval(timer);
   }, [refreshRoutines, refreshChores]);
+
+  useEffect(() => {
+    if (choresTick <= 0) return;
+    void refreshChores();
+  }, [choresTick, refreshChores]);
+
+  useEffect(() => {
+    setMineDraft(null);
+  }, [memberId]);
+
+  useEffect(() => {
+    if (!member || !mineDraft) return;
+    const caughtUp =
+      (mineDraft.color === undefined || mineDraft.color === member.color)
+      && (mineDraft.avatar === undefined || mineDraft.avatar === member.avatar)
+      && (mineDraft.kidBuddy === undefined || mineDraft.kidBuddy === member.kidBuddy);
+    if (caughtUp) setMineDraft(null);
+  }, [member, mineDraft]);
 
   const taps = useRef<number[]>([]);
   const exitGestureRef = useRef<HiddenCornerGestureHandle>(null);
@@ -181,6 +212,10 @@ export function FocusView({
 
   if (!member) return null;
 
+  const displayColor = mineDraft?.color ?? member.color;
+  const displayAvatar = mineDraft?.avatar ?? member.avatar;
+  const buddy = normalizeKidBuddy(mineDraft?.kidBuddy ?? member.kidBuddy);
+
   const period = getTimeOfDay(now);
   const older = normalizeKidDisplayStyle(member.kidDisplayStyle) === 'older';
   const younger = !older;
@@ -205,8 +240,7 @@ export function FocusView({
   const timeFormat = settings.timeFormat === '24h' ? '24h' : '12h';
   const intensity = normalizeKidCelebration(settings.kidCelebration);
   const sounds = settings.kidSounds !== false;
-  const ink = inkOn(member.color || '#22c55e');
-  const buddy = normalizeKidBuddy(member.kidBuddy);
+  const ink = inkOn(displayColor || '#22c55e');
   const routineTotal = current?.tasks.length ?? 0;
   const glow = routineTotal > 0
     ? current!.tasks.filter((task) => routinesApi.isTaskCompletedToday(current!.id, task.id, memberId)).length / routineTotal
@@ -240,8 +274,8 @@ export function FocusView({
         onDone ? 'focus-view--visit' : '',
       ].filter(Boolean).join(' ')}
       style={{
-        '--focus-accent': member.color,
-        '--focus-accent-rgb': rgbChannels(member.color) ?? undefined,
+        '--focus-accent': displayColor,
+        '--focus-accent-rgb': rgbChannels(displayColor) ?? undefined,
         '--focus-ink': ink,
       } as CSSProperties}
     >
@@ -258,9 +292,9 @@ export function FocusView({
           <div className="focus-member">
             <span
               className="focus-avatar"
-              style={{ boxShadow: `0 0 0 3px ${member.color}` }}
+              style={{ boxShadow: `0 0 0 3px ${displayColor}` }}
             >
-              {member.avatar}
+              {displayAvatar}
             </span>
             {kidMakeItMineEnabled(member) ? (
               <button type="button" className="focus-mine" aria-label={t('focus.makeItMine')} onClick={() => setMineOpen(true)}>
@@ -355,8 +389,8 @@ export function FocusView({
       {showParty ? (
         <FocusCelebration
           title={showParty}
-          avatar={member.avatar}
-          color={member.color || '#22c55e'}
+          avatar={displayAvatar}
+          color={displayColor || '#22c55e'}
           buddy={buddy}
           stars={current?.tasks.length ?? 0}
           intensity={intensity}
@@ -366,10 +400,11 @@ export function FocusView({
 
       {mineOpen ? (
         <FocusMakeItMine
-          color={member.color}
-          avatar={member.avatar}
+          color={displayColor}
+          avatar={displayAvatar}
           buddy={buddy}
           onChange={(patch: { color?: string; avatar?: string; kidBuddy?: KidBuddyId }) => {
+            setMineDraft((prev) => ({ ...(prev ?? {}), ...patch }));
             void updateMember(member.id, patch);
           }}
           onClose={() => setMineOpen(false)}

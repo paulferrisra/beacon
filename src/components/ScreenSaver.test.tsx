@@ -15,6 +15,8 @@ const PHOTOS = [
   { url: '/photos/two.jpg', caption: 'Two', source: 'local' as const },
 ];
 
+const WEATHER = '⛅ 34°F · Partly cloudy';
+
 function Host({
   mode = 'clock' as ScreenSaverMode,
   dimTimeoutMin = 1,
@@ -37,6 +39,8 @@ function Host({
       <main data-testid="prior-view">Calendar</main>
       <ScreenSaver
         enabled
+        showWeather
+        weatherText={WEATHER}
         dimTimeoutMin={dimTimeoutMin}
         screenSaverTimeoutMin={screenSaverTimeoutMin}
         mode={mode}
@@ -90,6 +94,7 @@ describe('screen saver mode', () => {
     expect(screen.getByTestId('screensaver-overlay')).toHaveAttribute('data-screensaver-mode', 'clock');
     expect(screen.getByTestId('screensaver-clock')).toHaveTextContent('2:45');
     expect(screen.getByTestId('screensaver-clock')).toHaveTextContent('Saturday, December 12');
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(getPhotos).not.toHaveBeenCalled();
     expect(screen.getByTestId('prior-view')).toBe(view);
@@ -104,6 +109,7 @@ describe('screen saver mode', () => {
     expect(screen.getByRole('img', { name: 'One' })).toHaveAttribute('src', '/photos/one.jpg');
     expect(screen.getByTestId('screensaver-photo')).toHaveClass('screensaver-photo--slide');
     expect(screen.queryByTestId('screensaver-clock')).not.toBeInTheDocument();
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
     expect(getPhotos).toHaveBeenCalledWith(
       ['ha_media', 'local', 'google_photos'],
       '/media/family',
@@ -127,12 +133,24 @@ describe('screen saver mode', () => {
     expect(screen.getByTestId('screensaver-photo')).toHaveClass('screensaver-photo--fade');
     const clock = screen.getByTestId('screensaver-clock');
     expect(clock).toHaveTextContent('2:45');
+    expect(clock).toHaveTextContent(WEATHER);
     expect(clock).toHaveStyle({ left: '22%', top: '29%' });
 
     await idleFor(30_000);
 
     expect(clock).toHaveStyle({ left: '78%', top: '71%' });
+    expect(clock).toHaveTextContent(WEATHER);
     expect(screen.getByRole('img', { name: 'One' })).toBeInTheDocument();
+  });
+
+  it('keeps the photo clock without weather when disabled or missing', async () => {
+    const { rerender } = render(<ScreenSaver mode="photos_clock" screenSaverTimeoutMin={1} weatherText={WEATHER} />);
+    await idleFor(60_000);
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
+    rerender(<ScreenSaver mode="photos_clock" screenSaverTimeoutMin={1} showWeather />);
+    expect(screen.getByTestId('screensaver-clock')).toBeInTheDocument();
+    expect(screen.getByTestId('screensaver-photo')).toBeInTheDocument();
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
   });
 
   it('falls back to the clock when no photos load', async () => {
@@ -153,6 +171,7 @@ describe('screen saver mode', () => {
 
     await idleFor(60_000);
 
+    expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
     expect(screen.getByTestId('screensaver-overlay')).toHaveAttribute('data-screensaver-mode', 'clock');
     expect(screen.getByTestId('screensaver-clock')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -176,6 +195,36 @@ describe('screen saver mode', () => {
     await idleFor(50_000);
     expect(screen.getByTestId('screensaver-overlay')).toBeInTheDocument();
   });
+
+  it.each([
+    ['clock', 'clock', 1, 'screensaver-overlay'],
+    ['photos', 'photos', 1, 'screensaver-overlay'],
+    ['photos with clock', 'photos_clock', 1, 'screensaver-overlay'],
+    ['dim', 'clock', 10, 'screensaver-dim'],
+  ] as const)('consumes the mouse click used to wake %s', async (_label, mode, timeout, overlayId) => {
+    const onParentClick = vi.fn();
+    const onViewClick = vi.fn();
+    render(<div onClick={onParentClick}><Host mode={mode} screenSaverTimeoutMin={timeout} /></div>);
+    const view = screen.getByTestId('prior-view');
+    view.addEventListener('click', onViewClick);
+    await idleFor(60_000);
+
+    fireEvent.mouseDown(screen.getByTestId(overlayId));
+    const clickTarget = screen.queryByTestId(overlayId) ?? view;
+    fireEvent.mouseUp(clickTarget);
+    fireEvent.click(clickTarget);
+
+    expect(screen.queryByTestId(overlayId)).not.toBeInTheDocument();
+    expect(onViewClick).not.toHaveBeenCalled();
+    expect(onParentClick).not.toHaveBeenCalled();
+
+    fireEvent.click(view);
+    expect(onViewClick).toHaveBeenCalledTimes(1);
+    expect(onParentClick).toHaveBeenCalledTimes(1);
+  });
+
+  // Fork: upstream cancels the waking touchstart here. The fork keeps the overlay
+  // until its own click instead; see the touch tests below.
 
   it.each([
     ['key press', () => fireEvent.keyDown(window, { key: 'a' })],

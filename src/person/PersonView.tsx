@@ -22,6 +22,8 @@ interface PersonViewProps {
   presenceIds?: string[];
   /** Switch person. Left out on the locked Kid Display. */
   onSelect?: (memberId: string) => void;
+  /** Bumped when voice or text finishes a chore, so the list reloads. */
+  choresTick?: number;
 }
 
 const COMING_UP_DAYS = 6;
@@ -46,14 +48,14 @@ function sortEvents(list: CalendarEvent[]): CalendarEvent[] {
  * chores and rewards. Opened from the People menu, the dashboard's family
  * card or the people bar; also the locked Kid Display.
  */
-export function PersonView({ memberId, members, events, timeFormat, currencySymbol, guestActive = false, presenceIds = [], onSelect }: PersonViewProps) {
+export function PersonView({ memberId, members, events, timeFormat, currencySymbol, guestActive = false, presenceIds = [], onSelect, choresTick = 0 }: PersonViewProps) {
   const { t, dateLocale } = useTranslation();
   const now = useTickingNow(60_000);
   const choresApi = useChores();
   const member = members.find((m) => m.id === memberId);
 
   const { refresh } = choresApi;
-  useEffect(() => { void refresh(); }, [refresh, memberId]);
+  useEffect(() => { void refresh(); }, [refresh, memberId, choresTick]);
 
   const mine = useMemo(() => events.filter((e) => {
     const people = eventPeople(e, members);

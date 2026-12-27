@@ -57,6 +57,7 @@ const {
   toPublicMembers,
 } = require('./lib/family-pins.cjs');
 const { saveKidPhoto, readKidPhoto, deleteKidPhoto } = require('./lib/kid-photos.cjs');
+const { saveBackgroundImage, readBackgroundImage, deleteBackgroundImage } = require('./lib/background-image.cjs');
 const { handleVerifyPin } = require('./lib/verify-pin.cjs');
 const {
   credentialRequired,
@@ -282,6 +283,33 @@ function handleProtectedRuntimeConfig(req, res) {
   json(res, 200, buildRuntimeConfig(process.env));
 }
 
+/**
+ * Whether Home Assistant is configured on this Beacon process, and whether
+ * /api/config answers. Settings uses this so standalone without HA_URL /
+ * HA_TOKEN does not show a green Connected status.
+ */
+async function handleHaStatus(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    json(res, 405, { error: 'Method not allowed' });
+    return;
+  }
+  const mode = HA_MODE === 'addon' ? 'addon' : 'standalone';
+  const configured = mode === 'addon'
+    ? !!HA_ACCESS_TOKEN
+    : !!(haConnection.haUrl && HA_ACCESS_TOKEN);
+  if (!configured) {
+    json(res, 200, { configured: false, ok: false, mode });
+    return;
+  }
+  try {
+    const result = await haRequestTimed('GET', '/api/config');
+    const ok = !!(result && result.status >= 200 && result.status < 300);
+    json(res, 200, { configured: true, ok, mode });
+  } catch {
+    json(res, 200, { configured: true, ok: false, mode });
+  }
+}
+
 function handleSessionStatus(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     json(res, 405, { error: 'Method not allowed' });
@@ -424,7 +452,12 @@ function handlePairingCodeRotate(req, res) {
 }
 
 async function serveStatic(req, res) {
-  let filePath = path.join(DIST, req.url === '/' ? '/index.html' : req.url.split('?')[0]);
+  // Query strings (for example /?display=<memberId>) must still serve the SPA.
+  // Comparing req.url to '/' alone 404s those deep links: path.join(DIST, '/')
+  // resolves to the dist directory, stat succeeds, and readFile then fails.
+  const rawPath = decodeURIComponent(String(req.url || '/').split('?')[0].split('#')[0] || '/');
+  const requestPath = rawPath === '/' ? '/index.html' : rawPath;
+  let filePath = path.join(DIST, requestPath);
 
   // Path traversal guard
   const resolved = path.resolve(filePath);
@@ -435,7 +468,10 @@ async function serveStatic(req, res) {
   }
 
   try {
-    await fsp.stat(filePath);
+    const st = await fsp.stat(filePath);
+    if (st.isDirectory()) {
+      filePath = path.join(DIST, 'index.html');
+    }
   } catch {
     filePath = path.join(DIST, 'index.html');
   }
@@ -858,6 +894,56 @@ async function handleKidPhoto(req, res) {
     }
     if (req.method === 'DELETE' && id) {
       const ok = await deleteKidPhoto(DATA_DIR, id);
+      res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok }));
+      return;
+    }
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+  } catch (err) {
+    const status = err.status || 400;
+    if (!res.headersSent) {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+  }
+}
+
+/**
+ * Dashboard background images. Same session gate as /beacon-data.
+ * One image per orientation (landscape, portrait), 2.5 MB each.
+ */
+async function handleBackgroundImage(req, res) {
+  const pathname = (req.url || '').split('?')[0];
+  const prefix = '/beacon-data/background-image/';
+  const id = pathname.startsWith(prefix) ? decodeURIComponent(pathname.slice(prefix.length)) : '';
+  try {
+    if (req.method === 'POST' && pathname === '/beacon-data/background-image') {
+      const bodyBuf = await collectBody(req, 4 * 1024 * 1024);
+      const payload = JSON.parse((bodyBuf || '{}').toString('utf8'));
+      const saved = await saveBackgroundImage(DATA_DIR, payload);
+      res.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(saved));
+      return;
+    }
+    if (req.method === 'GET' && id) {
+      const file = await readBackgroundImage(DATA_DIR, id);
+      if (!file) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Not found' }));
+        return;
+      }
+      // A new upload gets a new id, so a long cache is safe.
+      res.writeHead(200, {
+        'Content-Type': file.contentType,
+        'Cache-Control': 'private, max-age=604800, immutable',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(file.body);
+      return;
+    }
+    if (req.method === 'DELETE' && id) {
+      const ok = await deleteBackgroundImage(DATA_DIR, id);
       res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok }));
       return;
@@ -1901,6 +1987,10 @@ function handleRequest(req, res) {
     handleKidPhoto(req, res);
     return;
   }
+  if ((req.url || '').split('?')[0] === '/beacon-data/background-image' || (req.url || '').split('?')[0].startsWith('/beacon-data/background-image/')) {
+    handleBackgroundImage(req, res);
+    return;
+  }
   if (req.url.startsWith('/beacon-data/')) {
     handleDataApi(req, res);
     return;
@@ -1936,6 +2026,15 @@ function handleRequest(req, res) {
   // Full runtime config. Same session, access token, or ingress gate as other /beacon-api routes.
   if (pathname === '/beacon-api/runtime-config') {
     handleProtectedRuntimeConfig(req, res);
+    return;
+  }
+
+  // Home Assistant configured + reachable. Same session gate as runtime-config.
+  if (pathname === '/beacon-api/ha-status') {
+    handleHaStatus(req, res).catch((err) => {
+      console.warn(`[beacon] ha-status failed: ${err.message}`);
+      if (!res.headersSent) json(res, 500, { error: 'ha_status_failed' });
+    });
     return;
   }
 
@@ -2186,6 +2285,8 @@ function startBeaconServer() {
     process.exit(1);
   });
 }
+
+module.exports = { startBeaconServer };
 
 if (require.main === module) {
   startBeaconServer();

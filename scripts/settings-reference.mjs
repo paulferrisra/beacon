@@ -29,7 +29,18 @@ const COPY = {
   fontScale: { labelKey: 'settings.appearance.fontSizeLabel', descriptionKey: 'settings.appearance.fontSizeSublabel' },
   headingFont: { labelKey: 'settings.appearance.headingFontLabel' },
   bodyFont: { labelKey: 'settings.appearance.bodyFontLabel' },
+  backgroundImage: {
+    labelKey: 'settings.appearance.backgroundTitle',
+    description: 'Id of the uploaded landscape picture shown behind the screens, stored on the Beacon server so every paired screen shows it. Portrait screens use it too when no portrait picture is set. Empty shows the plain theme background.',
+  },
+  backgroundImagePortrait: {
+    labelKey: 'settings.appearance.backgroundPortraitLabel',
+    description: 'Id of an optional uploaded picture for portrait screens (taller than wide). Empty uses the landscape picture, cropped to fit.',
+  },
+  backgroundImageStrength: { labelKey: 'settings.appearance.backgroundStrengthLabel', description: 'Percent of the picture shown over the theme background, 10 to 100.' },
+  backgroundImageBlur: { labelKey: 'settings.appearance.backgroundBlurLabel', description: 'Blur on the picture in px, 0 to 20.' },
   sidebarPosition: { labelKey: 'settings.appearance.sidebarPositionLabel', description: 'Which edge the navigation sits on.' },
+  hideDashboardSidebar: { labelKey: 'settings.appearance.hideSidebarLabel', descriptionKey: 'settings.appearance.hideSidebarSublabel' },
   hiddenTabs: {
     labelKey: 'settings.appearance.sidebarTabsTitle',
     description: 'Tab ids left out of the sidebar, the phone tab bar and its More menu, on every screen. Settings cannot be hidden, and at least one other tab stays. Only the menus change: the page of a hidden tab still opens by number key or a beacon_navigate event, so automations keep working.',
@@ -56,6 +67,7 @@ const COPY = {
   grocyExpiringEnabled: { labelKey: 'settings.integrations.grocyExpiringLabel', descriptionKey: 'settings.integrations.grocyExpiringSublabel' },
   grocyMissingEnabled: { labelKey: 'settings.integrations.grocyMissingLabel', descriptionKey: 'settings.integrations.grocyMissingSublabel' },
   anylistEnabled: { labelKey: 'settings.integrations.anylistLabel', descriptionKey: 'settings.integrations.anylistSublabel' },
+  mealieSkipDuplicates: { labelKey: 'settings.integrations.mealieSkipDuplicatesLabel', descriptionKey: 'settings.integrations.mealieSkipDuplicatesSublabel' },
   defaultGroceryList: { labelKey: 'settings.integrations.defaultGroceryListLabel', descriptionKey: 'settings.integrations.defaultGroceryListSublabel' },
   listsOrder: { label: 'Lists order', description: 'Fork: Lists board column order, as list ids. Lists not named go at the end.' },
   listsHidden: { label: 'Hidden lists', description: 'Fork: lists kept but off the Lists board until shown again.' },
@@ -66,6 +78,7 @@ const COPY = {
   photoDirectory: { labelKey: 'settings.integrations.sourceDirectoryLabel', descriptionKey: 'settings.integrations.sourceDirectorySublabel' },
   photoInterval: { labelKey: 'settings.integrations.slideshowIntervalLabel', descriptionKey: 'settings.integrations.slideshowIntervalSublabel', unit: 'seconds' },
   photoTransition: { labelKey: 'settings.integrations.transitionStyleLabel', description: 'How the photo frame moves between pictures.' },
+  showWeatherOnPhotos: { labelKey: 'settings.integrations.photoWeatherLabel', descriptionKey: 'settings.integrations.photoWeatherSublabel' },
   homeSensorsEnabled: {
     labelKey: 'settings.integrations.homeSensorsLabel',
     description: 'Show the Home sensors dashboard card. Off until enabled, so existing dashboards stay as they are. Add the card in dashboard edit mode. It is not part of the Family or Classic presets, it is hidden from guests, and it is not on Kid Display.',

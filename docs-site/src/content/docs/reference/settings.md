@@ -34,6 +34,10 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `fontScale` | Font Size | `'normal' / 'large' / 'extra-large'` | normal | Adjust for viewing distance on wall displays |
 | `headingFont` | Heading font | `FontSelection` | builtin: fraunces | Heading face. Defaults to Fraunces, the face Beacon shipped with. |
 | `bodyFont` | Body font | `FontSelection` | builtin: inter | Body face. Defaults to Inter, the face Beacon shipped with. |
+| `backgroundImage` | Background image | `string` | (empty) | Id of the uploaded landscape picture shown behind the screens, stored on the Beacon server so every paired screen shows it. Portrait screens use it too when no portrait picture is set. Empty shows the plain theme background. |
+| `backgroundImagePortrait` | Portrait | `string` | (empty) | Id of an optional uploaded picture for portrait screens (taller than wide). Empty uses the landscape picture, cropped to fit. |
+| `backgroundImageStrength` | Image strength | `number` | 35 | Percent of the picture shown over the theme background, 10 to 100. |
+| `backgroundImageBlur` | Blur | `number` | 0 | Blur on the picture in px, 0 to 20. |
 | `sidebarPosition` | Sidebar Position | `'left' / 'right' / 'bottom'` | left | Which edge the navigation sits on. |
 | `hiddenTabs` | Sidebar Tabs | `HideableTab[]` | [] | Tab ids left out of the sidebar, the phone tab bar and its More menu, on every screen. Settings cannot be hidden, and at least one other tab stays. Only the menus change: the page of a hidden tab still opens by number key or a beacon_navigate event, so automations keep working. |
 
@@ -59,6 +63,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `grocyExpiringEnabled` | Expiring products | `boolean` | false | Show products nearing their best-before date. Hidden if the Grocy sensor is missing. |
 | `grocyMissingEnabled` | Low stock | `boolean` | false | Show products below their minimum stock. Hidden if the Grocy sensor is missing. |
 | `anylistEnabled` | AnyList Integration | `boolean` | false | Shared shopping lists |
+| `mealieSkipDuplicates` | Skip duplicate meals | `boolean` | false | Hide a Mealie meal when Beacon already has the same title on that day and meal slot. Matching ignores capital letters and extra spaces. Off keeps both meals. |
 | `defaultGroceryList` | Default Grocery List | `string` | (empty) | List shown when opening grocery view |
 | `groceryListIds` | Grocery Lists | `string[]` | [] | Select which HA todo entities are grocery/shopping lists |
 | `shoppingEntity` | Shopping Card Entity | `string` | (empty) | HA todo list for sidebar shopping card |
@@ -66,6 +71,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `photoDirectory` | Source Directory | `string` | /media/beacon/photos | A /media path, or any Home Assistant media-source id. Browse to pick a folder. Uses add-on option `photo_directory` when Home Assistant provides it. |
 | `photoInterval` | Slideshow Interval | `number` | 30 seconds | Seconds between photo changes. Uses add-on option `photo_interval` when Home Assistant provides it. |
 | `photoTransition` | Transition Style | `'fade' / 'slide'` | fade | How the photo frame moves between pictures. |
+| `showWeatherOnPhotos` | Show weather on photos | `boolean` | false | Show current weather below the clock in Photo Frame and the photo screensaver. |
 | `homeSensorsEnabled` | Home sensors card | `boolean` | false | Show the Home sensors dashboard card. Off until enabled, so existing dashboards stay as they are. Add the card in dashboard edit mode. It is not part of the Family or Classic presets, it is hidden from guests, and it is not on Kid Display. |
 | `homeSensors` | Sensors | `HomeSensorPick[]` | [] | Entities to show, each with an optional friendly name and icon. Empty until you pick them. The picker lists only entities the Home Assistant token can read. A reading that has not been updated for 3 hours is shown as stale instead of the last value. |
 | `homeControl` | Home page | `HomeControlSettings` | {"lights":[],"scenes":[],"indoorTemp":"","heatingTarget":"","priceSensor":"","appliances":[{"name":"Dishwasher","minutes":120,"mode":"start"},{"name":"Washing machine","minutes":120,"mode":"finish"}],"spotifyPlayer":"","playlists":[],"dinnerOnly":false,"heatingStatus":"","lock":"","doorSensor":"","goodnightScene":"","hideDashboardEdit":false,"people":[],"emailImport":{"calendar":"","senders":[]}} | Fork: what the Home tab shows. Lights and switches, scenes, the indoor temperature sensor, the heating target number (PumpSteer), the Nord Pool price sensor, and appliances with run lengths for the best-time-to-run list. The server only lets the browser switch the entities picked here. |
@@ -76,6 +82,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | --- | --- | --- | --- | --- |
 | `dashboardLayout` | Layout | `'default' / 'classic' / 'compact'` | default | Pick a preset layout |
 | `advancedDashboard` | Advanced Dashboard | `boolean` | false | Enable customizable dashboard widgets and layouts |
+| `hideDashboardSidebar` | Hide Sidebar | `boolean` | false | Hide the dashboard side menu with meal, task and shopping cards on both dashboard layouts |
 
 ### Display
 
