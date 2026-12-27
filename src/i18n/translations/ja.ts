@@ -476,6 +476,8 @@ export const ja: Record<TranslationKey, string> = {
   'settings.integrations.shoppingEntityLabel': '買い物カードのエンティティ',
   'settings.integrations.shoppingEntitySublabel': 'サイドバーの買い物カードに使う HA の ToDo リスト',
   'settings.integrations.musicAssistantTitle': 'Music Assistant',
+  'settings.integrations.musicPlayersLabel': 'スピーカー',
+  'settings.integrations.musicPlayersSublabel': 'Beaconは選択したものだけを操作できます',
   'settings.integrations.defaultPlayerLabel': 'デフォルトのプレーヤー',
   'settings.integrations.defaultPlayerSublabel': '標準で使用するメディアプレーヤー',
   'settings.integrations.photosTitle': '写真',
@@ -819,6 +821,7 @@ export const ja: Record<TranslationKey, string> = {
   // ---- music view ----
   'music.noPlayers': 'メディアプレーヤーがありません',
   'music.noPlayersDesc': 'Home Assistantでメディアプレーヤーを接続して、ここから音楽を制御してください。',
+  'music.controlFailed': 'スピーカーを操作できませんでした',
   'music.selectPlayer': 'プレーヤーを選択',
   'music.nowPlaying': '再生中',
   'music.volume': '音量',

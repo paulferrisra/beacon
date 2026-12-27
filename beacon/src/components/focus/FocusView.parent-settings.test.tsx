@@ -42,6 +42,7 @@ const baseSettings = {
   groceryListIds: [],
   shoppingEntity: '',
   musicDefaultPlayer: '',
+  musicPlayers: [],
   photoDirectory: '/media/beacon/photos',
   photoInterval: 30,
   photoTransition: 'fade',

@@ -112,6 +112,8 @@ export interface BeaconSettings {
   dashboardTaskLists: string[];
   shoppingEntity: string;
   musicDefaultPlayer: string;
+  /** Fork: speakers Beacon may control. The server refuses music calls to any other. */
+  musicPlayers: string[];
   photoDirectory: string;
   photoInterval: number;
   photoTransition: 'fade' | 'slide';
@@ -271,6 +273,7 @@ function buildDefaults(): BeaconSettings {
     dashboardTaskLists: ['beacon-todo'],
     shoppingEntity: '',
     musicDefaultPlayer: '',
+    musicPlayers: [],
     photoDirectory: config.photo_directory,
     photoInterval: config.photo_interval,
     photoTransition: 'fade',
@@ -389,7 +392,14 @@ export function withMagicImportDefault(
 
 function withHomeSensors(settings: BeaconSettings): BeaconSettings {
   const normalized = normalizeHomeSensorSettings(settings);
-  return { ...settings, ...normalized, homeControl: normalizeHomeControl(settings.homeControl) };
+  return {
+    ...settings,
+    ...normalized,
+    homeControl: normalizeHomeControl(settings.homeControl),
+    musicPlayers: Array.isArray(settings.musicPlayers)
+      ? settings.musicPlayers.filter((id) => typeof id === 'string' && id.startsWith('media_player.'))
+      : [],
+  };
 }
 
 function withUnstoredDefaults(

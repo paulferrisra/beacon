@@ -66,8 +66,12 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `mealieSkipDuplicates` | Skip duplicate meals | `boolean` | false | Hide a Mealie meal when Beacon already has the same title on that day and meal slot. Matching ignores capital letters and extra spaces. Off keeps both meals. |
 | `defaultGroceryList` | Default Grocery List | `string` | (empty) | List shown when opening grocery view |
 | `groceryListIds` | Grocery Lists | `string[]` | [] | Select which HA todo entities are grocery/shopping lists |
+| `listsOrder` | Lists order | `string[]` | [] | Fork: Lists board column order, as list ids. Lists not named go at the end. |
+| `listsHidden` | Hidden lists | `string[]` | [] | Fork: lists kept but off the Lists board until shown again. |
+| `dashboardTaskLists` | Dashboard task lists | `string[]` | ["beacon-todo"] | Fork: lists whose items show in the dashboard's Tasks card. |
 | `shoppingEntity` | Shopping Card Entity | `string` | (empty) | HA todo list for sidebar shopping card |
 | `musicDefaultPlayer` | Default Player | `string` | (empty) | Media player used by default |
+| `musicPlayers` | Speakers | `string[]` | [] | Beacon can only control the ones you tick |
 | `photoDirectory` | Source Directory | `string` | /media/beacon/photos | A /media path, or any Home Assistant media-source id. Browse to pick a folder. Uses add-on option `photo_directory` when Home Assistant provides it. |
 | `photoInterval` | Slideshow Interval | `number` | 30 seconds | Seconds between photo changes. Uses add-on option `photo_interval` when Home Assistant provides it. |
 | `photoTransition` | Transition Style | `'fade' / 'slide'` | fade | How the photo frame moves between pictures. |
@@ -98,7 +102,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `kioskRevealGesture` | Reveal navigation gesture | `boolean` | true | On by default. In kiosk mode, long-press the top corner for 2 seconds or tap it 3 times quickly to show the sidebar. Hold Escape on a keyboard. It hides again after 15 seconds of inactivity. A family PIN is required when one is set. |
 | `guestPin` | Guest PIN | `string` | (empty) | 4-6 digits. Empty means guest mode is off. Guest mode limits what this Beacon screen shows. It is not a security boundary. Home Assistant and Beacon stay reachable on the network. Clearing or changing this PIN ends an active guest session, including one restored after reload. |
 | `guestTimeoutHours` | Guest timeout | `number / null` | 4 | Hours before guest mode ends on its own. Null means no timeout. A family PIN can leave guest mode. When no family PIN is set, the guest PIN leaves it, or the corner gesture alone when neither PIN is set. Default is 4 hours. |
-| `voiceButton` | Voice button | `boolean` | true | Show hold-to-talk on the wall. On by default in the Home Assistant add-on. The mic needs HTTPS or localhost; ingress over HTTPS works, and a plain HTTP kiosk keeps the text box. The Android app (v1.65.4 and later) has no hold-to-talk mic: there this setting is called "Assist button", and it shows or hides the button for typing a command. |
+| `voiceButton` | Voice button | `boolean` | true | Show hold-to-talk on the wall. On by default in the Home Assistant add-on. The mic needs HTTPS or localhost; ingress over HTTPS works, and a plain HTTP kiosk shows no button. The Android app (v1.65.4 and later) has no hold-to-talk mic: there this setting is called "Assist button", and it shows or hides the button for typing a command. |
 | `magicImport` | Magic Import | `boolean` | true | Show Import on the dashboard and calendar. On by default in the Home Assistant add-on. Pasted text is processed by your Home Assistant conversation agent, or a local parser. |
 | `magicImportUseHaAgent` | Magic Import: use Home Assistant conversation agent | `boolean` | true | On by default. When on, pasted text is processed by your Home Assistant conversation agent, or a local parser if that agent is unavailable. When off, Beacon always uses the local parser. Beacon itself sends the text nowhere. It stays in your home unless your Home Assistant conversation agent is a cloud service; in that case HA sends it to that provider. |
 | `magicImportAiTaskEntity` | Magic Import: AI Task entity for photos | `string` | (empty) | Empty by default. Photos and scanned PDFs are processed by this Home Assistant AI Task entity. Beacon itself sends the file nowhere else. A cloud entity sends the file to that provider. Needs Home Assistant 2025.8 or newer and an admin token so the photo can be uploaded to the local media source for the task, then removed. Text in a PDF still uses the conversation agent or the local parser. |
@@ -118,7 +122,7 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 | `choresEnabled` | Enable Chores | `boolean` | true | Show chore tracking and rewards |
 | `choresResetTime` | Daily Reset Time | `string` | 00:00 | When the chore day starts (HH:mm). Privilege switches, chore-event local_date, "what chores are left," and streaks use this same day. Unset, empty, or invalid values are treated as 00:00 (local midnight). |
 | `streakDays` | Streak Duration | `number` | 7 days | Days needed to maintain a streak |
-| `currencySymbol` | Currency Symbol | `string` | $ | Symbol shown beside chore rewards. |
+| `currencySymbol` | Currency Symbol | `string` | \u2b50 | Symbol shown beside chore rewards. |
 | `payoutSchedule` | Payout Schedule | `'weekly' / 'monthly'` | weekly | How often chore earnings are totaled. |
 
 ## Family member fields

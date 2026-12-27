@@ -38,7 +38,25 @@ function formatTime(seconds: number | undefined): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-export function MusicView({
+export function MusicView(props: MusicViewProps) {
+  const { t } = useTranslation();
+  // Empty state when no media players found
+  if (props.players.length === 0) {
+    return (
+      <div className="music-view" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 40 }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>🎵</div>
+          <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: 8 }}>{t('music.noPlayers')}</h2>
+          <p style={{ fontSize: '0.9rem' }}>{t('music.noPlayersDesc')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return <PlayerView {...props} />;
+}
+
+function PlayerView({
   players,
   activePlayer,
   selectedPlayerId,
@@ -51,19 +69,6 @@ export function MusicView({
   onSetVolume,
 }: MusicViewProps) {
   const { t } = useTranslation();
-  // Empty state when no media players found
-  if (players.length === 0) {
-    return (
-      <div className="music-view" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 40 }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🎵</div>
-          <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: 8 }}>{t('music.noPlayers')}</h2>
-          <p style={{ fontSize: '0.9rem' }}>{t('music.noPlayersDesc')}</p>
-        </div>
-      </div>
-    );
-  }
-
   const player = activePlayer || players.find((p) => p.entity_id === selectedPlayerId) || players[0] || null;
   const isPlaying = player?.state === 'playing';
 

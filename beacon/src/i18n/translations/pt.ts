@@ -476,6 +476,8 @@ export const pt: Record<TranslationKey, string> = {
   'settings.integrations.shoppingEntityLabel': 'Entidade do cartão de compras',
   'settings.integrations.shoppingEntitySublabel': 'Lista de tarefas do HA para o cartão de compras da barra lateral',
   'settings.integrations.musicAssistantTitle': 'Music Assistant',
+  'settings.integrations.musicPlayersLabel': 'Alto-falantes',
+  'settings.integrations.musicPlayersSublabel': 'O Beacon só pode controlar os que você marcar',
   'settings.integrations.defaultPlayerLabel': 'Leitor predefinido',
   'settings.integrations.defaultPlayerSublabel': 'Leitor multimédia usado por predefinição',
   'settings.integrations.photosTitle': 'Fotos',
@@ -819,6 +821,7 @@ export const pt: Record<TranslationKey, string> = {
   // ---- music view ----
   'music.noPlayers': 'Nenhum reprodutor de mídia',
   'music.noPlayersDesc': 'Conecte um reprodutor de mídia no Home Assistant para controlar música aqui.',
+  'music.controlFailed': 'Não foi possível controlar o alto-falante',
   'music.selectPlayer': 'Selecionar reprodutor',
   'music.nowPlaying': 'Tocando agora',
   'music.volume': 'Volume',

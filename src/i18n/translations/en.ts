@@ -517,6 +517,8 @@ export const en = {
   'settings.integrations.shoppingEntityLabel': 'Shopping Card Entity',
   'settings.integrations.shoppingEntitySublabel': 'HA todo list for sidebar shopping card',
   'settings.integrations.musicAssistantTitle': 'Music Assistant',
+  'settings.integrations.musicPlayersLabel': 'Speakers',
+  'settings.integrations.musicPlayersSublabel': 'Beacon can only control the ones you tick',
   'settings.integrations.defaultPlayerLabel': 'Default Player',
   'settings.integrations.defaultPlayerSublabel': 'Media player used by default',
   'settings.integrations.photosTitle': 'Photos',
@@ -936,8 +938,9 @@ export const en = {
   'streak.best': 'Best:',
 
   // ---- music view ----
-  'music.noPlayers': 'No Media Players',
-  'music.noPlayersDesc': 'Connect a media player in Home Assistant to control music from here.',
+  'music.noPlayers': 'No speakers',
+  'music.noPlayersDesc': 'Tick your speakers under Settings → Integrations.',
+  'music.controlFailed': 'Couldn’t control the speaker',
   'music.selectPlayer': 'Select Player',
   'music.nowPlaying': 'Now Playing',
   'music.volume': 'Volume',

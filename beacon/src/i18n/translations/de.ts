@@ -476,6 +476,8 @@ export const de: Record<TranslationKey, string> = {
   'settings.integrations.shoppingEntityLabel': 'Entität für Einkaufskarte',
   'settings.integrations.shoppingEntitySublabel': 'HA-To-do-Liste für die Einkaufskarte in der Seitenleiste',
   'settings.integrations.musicAssistantTitle': 'Music Assistant',
+  'settings.integrations.musicPlayersLabel': 'Lautsprecher',
+  'settings.integrations.musicPlayersSublabel': 'Beacon kann nur die ausgewählten steuern',
   'settings.integrations.defaultPlayerLabel': 'Standard-Player',
   'settings.integrations.defaultPlayerSublabel': 'Standardmäßig verwendeter Medienplayer',
   'settings.integrations.photosTitle': 'Fotos',
@@ -819,6 +821,7 @@ export const de: Record<TranslationKey, string> = {
   // ---- music view ----
   'music.noPlayers': 'Keine Mediaplayer',
   'music.noPlayersDesc': 'Verbinde einen Mediaplayer in Home Assistant, um hier Musik zu steuern.',
+  'music.controlFailed': 'Lautsprecher konnte nicht gesteuert werden',
   'music.selectPlayer': 'Player auswählen',
   'music.nowPlaying': 'Läuft gerade',
   'music.volume': 'Lautstärke',

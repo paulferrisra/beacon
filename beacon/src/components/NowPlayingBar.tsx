@@ -25,6 +25,7 @@ interface NowPlayingBarProps {
 export function PersistentNowPlaying({
   hiddenTabs,
   activeView,
+  pausedHere,
   player,
   onPlay,
   onPause,
@@ -35,8 +36,9 @@ export function PersistentNowPlaying({
 }: NowPlayingBarProps & {
   hiddenTabs: readonly string[];
   activeView: string;
+  pausedHere?: boolean;
 }) {
-  if (!showNowPlayingBar({ hiddenTabs, activeView, playerState: player?.state })) {
+  if (!showNowPlayingBar({ hiddenTabs, activeView, playerState: player?.state, pausedHere })) {
     return null;
   }
   return (

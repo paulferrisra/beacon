@@ -476,6 +476,8 @@ export const it: Record<TranslationKey, string> = {
   'settings.integrations.shoppingEntityLabel': 'Entità della scheda Spesa',
   'settings.integrations.shoppingEntitySublabel': 'Lista di attività HA per la scheda Spesa nella barra laterale',
   'settings.integrations.musicAssistantTitle': 'Music Assistant',
+  'settings.integrations.musicPlayersLabel': 'Altoparlanti',
+  'settings.integrations.musicPlayersSublabel': 'Beacon può controllare solo quelli selezionati',
   'settings.integrations.defaultPlayerLabel': 'Player predefinito',
   'settings.integrations.defaultPlayerSublabel': 'Player multimediale usato per impostazione predefinita',
   'settings.integrations.photosTitle': 'Foto',
@@ -819,6 +821,7 @@ export const it: Record<TranslationKey, string> = {
   // ---- music view ----
   'music.noPlayers': 'Nessun lettore multimediale',
   'music.noPlayersDesc': 'Collega un lettore multimediale in Home Assistant per controllare la musica da qui.',
+  'music.controlFailed': 'Impossibile controllare l’altoparlante',
   'music.selectPlayer': 'Seleziona lettore',
   'music.nowPlaying': 'In riproduzione',
   'music.volume': 'Volume',

@@ -476,6 +476,8 @@ export const fr: Record<TranslationKey, string> = {
   'settings.integrations.shoppingEntityLabel': 'Entité de la carte Courses',
   'settings.integrations.shoppingEntitySublabel': 'Liste de tâches HA pour la carte Courses de la barre latérale',
   'settings.integrations.musicAssistantTitle': 'Music Assistant',
+  'settings.integrations.musicPlayersLabel': 'Enceintes',
+  'settings.integrations.musicPlayersSublabel': 'Beacon ne peut contrôler que celles cochées',
   'settings.integrations.defaultPlayerLabel': 'Lecteur par défaut',
   'settings.integrations.defaultPlayerSublabel': 'Lecteur multimédia utilisé par défaut',
   'settings.integrations.photosTitle': 'Photos',
@@ -819,6 +821,7 @@ export const fr: Record<TranslationKey, string> = {
   // ---- music view ----
   'music.noPlayers': 'Aucun lecteur multimédia',
   'music.noPlayersDesc': 'Connectez un lecteur multimédia dans Home Assistant pour contrôler la musique ici.',
+  'music.controlFailed': 'Impossible de contrôler l’enceinte',
   'music.selectPlayer': 'Sélectionner un lecteur',
   'music.nowPlaying': 'En cours de lecture',
   'music.volume': 'Volume',

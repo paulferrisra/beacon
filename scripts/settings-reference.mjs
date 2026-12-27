@@ -74,6 +74,7 @@ const COPY = {
   dashboardTaskLists: { label: 'Dashboard task lists', description: "Fork: lists whose items show in the dashboard's Tasks card." },
   groceryListIds: { labelKey: 'settings.integrations.groceryListsLabel', descriptionKey: 'settings.integrations.groceryListsSublabel' },
   shoppingEntity: { labelKey: 'settings.integrations.shoppingEntityLabel', descriptionKey: 'settings.integrations.shoppingEntitySublabel' },
+  musicPlayers: { labelKey: 'settings.integrations.musicPlayersLabel', descriptionKey: 'settings.integrations.musicPlayersSublabel' },
   musicDefaultPlayer: { labelKey: 'settings.integrations.defaultPlayerLabel', descriptionKey: 'settings.integrations.defaultPlayerSublabel' },
   photoDirectory: { labelKey: 'settings.integrations.sourceDirectoryLabel', descriptionKey: 'settings.integrations.sourceDirectorySublabel' },
   photoInterval: { labelKey: 'settings.integrations.slideshowIntervalLabel', descriptionKey: 'settings.integrations.slideshowIntervalSublabel', unit: 'seconds' },

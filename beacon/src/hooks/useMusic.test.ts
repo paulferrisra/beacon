@@ -2,17 +2,19 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HomeAssistantClient } from '../api/homeassistant';
 import type { MediaPlayer } from '../types/music';
+import { subscribeToasts } from '../ui/toast';
 import { useMusic } from './useMusic';
 
 const music = vi.hoisted(() => ({
   getMediaPlayers: vi.fn(),
+  pause: vi.fn(),
 }));
 
 vi.mock('../api/music', () => ({
   getMediaPlayers: (...args: unknown[]) => music.getMediaPlayers(...args),
   parseMediaPlayer: (entity: unknown) => entity,
   play: vi.fn(),
-  pause: vi.fn(),
+  pause: (...args: unknown[]) => music.pause(...args),
   next: vi.fn(),
   previous: vi.fn(),
   setVolume: vi.fn(),
@@ -107,5 +109,58 @@ describe('useMusic default player', () => {
       expect(next.result.current.selectedPlayerId).toBe('media_player.living_room');
     });
     next.unmount();
+  });
+});
+
+describe('useMusic controls', () => {
+  const ROOMS = ['media_player.living_room', 'media_player.kitchen'];
+
+  beforeEach(() => {
+    music.pause.mockReset();
+    music.pause.mockResolvedValue(undefined);
+    music.getMediaPlayers.mockReset();
+    music.getMediaPlayers.mockResolvedValue([
+      player('media_player.living_room', 'playing'),
+      player('media_player.kitchen', 'playing'),
+      player('media_player.den', 'playing'),
+    ]);
+  });
+
+  it('offers only the speakers ticked in Settings', async () => {
+    const { result } = renderHook(() => useMusic(() => client, true, '', ['media_player.den']));
+    await waitFor(() => expect(result.current.players).toHaveLength(1));
+    expect(result.current.activePlayer?.entity_id).toBe('media_player.den');
+  });
+
+  it('offers none when nothing is ticked', async () => {
+    const { result } = renderHook(() => useMusic(() => client, true, '', []));
+    await waitFor(() => expect(music.getMediaPlayers).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(result.current.players).toEqual([]);
+    expect(result.current.activePlayer).toBeNull();
+  });
+
+  it('shows a pause at once and stays on that speaker while another plays', async () => {
+    const { result } = renderHook(() => useMusic(() => client, true, '', ROOMS));
+    await waitFor(() => expect(result.current.activePlayer?.entity_id).toBe(ROOMS[0]));
+    let finish: () => void = () => undefined;
+    music.pause.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+    act(() => { void result.current.pause(); });
+    expect(result.current.activePlayer).toMatchObject({ entity_id: ROOMS[0], state: 'paused' });
+    expect(result.current.pausedHere).toBe(true);
+    await act(async () => finish());
+    expect(music.pause).toHaveBeenCalledWith(client, ROOMS[0]);
+  });
+
+  it('takes the pause back and says so when it fails', async () => {
+    const toasts: string[] = [];
+    const stop = subscribeToasts((notice) => toasts.push(notice.messageKey));
+    const { result } = renderHook(() => useMusic(() => client, true, '', ROOMS));
+    await waitFor(() => expect(result.current.activePlayer?.entity_id).toBe(ROOMS[0]));
+    music.pause.mockRejectedValue(new Error('403'));
+    await act(async () => { await result.current.pause(); });
+    expect(result.current.activePlayer).toMatchObject({ entity_id: ROOMS[0], state: 'playing' });
+    expect(toasts).toEqual(['music.controlFailed']);
+    stop();
   });
 });

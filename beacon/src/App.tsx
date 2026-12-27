@@ -356,7 +356,12 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
 
   const { weather, error: weatherError } = useWeather(client);
   const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
-  const music = useMusic(client, connected, settings.musicDefaultPlayer);
+  // Fork: only the speakers the server lets Beacon control (lib/ha-proxy-policy.cjs).
+  const music = useMusic(client, connected, settings.musicDefaultPlayer, [
+    ...settings.musicPlayers,
+    settings.musicDefaultPlayer.trim(),
+    settings.homeControl.spotifyPlayer,
+  ].filter(Boolean));
   const {
     chores,
     chartChores,
@@ -1413,6 +1418,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         hiddenTabs={settings.hiddenTabs}
         activeView={activeView}
         player={music.activePlayer}
+        pausedHere={music.pausedHere}
         onPlay={() => music.play(music.activePlayer!.entity_id)}
         onPause={() => music.pause(music.activePlayer!.entity_id)}
         onNext={() => music.next(music.activePlayer!.entity_id)}

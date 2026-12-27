@@ -476,6 +476,8 @@ export const ko: Record<TranslationKey, string> = {
   'settings.integrations.shoppingEntityLabel': '장보기 카드 엔티티',
   'settings.integrations.shoppingEntitySublabel': '사이드바 장보기 카드에 사용할 HA 할 일 목록',
   'settings.integrations.musicAssistantTitle': 'Music Assistant',
+  'settings.integrations.musicPlayersLabel': '스피커',
+  'settings.integrations.musicPlayersSublabel': 'Beacon은 선택한 스피커만 제어할 수 있습니다',
   'settings.integrations.defaultPlayerLabel': '기본 재생기',
   'settings.integrations.defaultPlayerSublabel': '기본으로 사용되는 미디어 재생기',
   'settings.integrations.photosTitle': '사진',
@@ -819,6 +821,7 @@ export const ko: Record<TranslationKey, string> = {
   // ---- music view ----
   'music.noPlayers': '미디어 플레이어 없음',
   'music.noPlayersDesc': 'Home Assistant에서 미디어 플레이어를 연결하여 여기에서 음악을 제어하세요.',
+  'music.controlFailed': '스피커를 제어할 수 없습니다',
   'music.selectPlayer': '플레이어 선택',
   'music.nowPlaying': '재생 중',
   'music.volume': '볼륨',

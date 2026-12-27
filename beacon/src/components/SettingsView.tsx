@@ -49,7 +49,7 @@ import { DailyResetTimeField } from './DailyResetTimeField';
 import { FamilyNameField } from './FamilyNameField';
 import { PhotoSourceSettings } from './PhotoSourceSettings';
 import { normalizeScreenSaverMode } from '../display/screen-saver-mode';
-import { EntityPicker } from './cards/EntityPicker';
+import { EntityMultiPicker, EntityPicker } from './cards/EntityPicker';
 import { HomeControlSettingsGroup } from './HomeControlSettings';
 import { PRIVILEGE_DOMAINS } from '../api/chore-privileges';
 import { guestPinProblem } from '../display/guest-mode';
@@ -63,6 +63,8 @@ import { IN_OTHER_VIEWS, NAV_ITEMS as ALL_SIDEBAR_TABS } from './Sidebar';
 const SIDEBAR_TABS = ALL_SIDEBAR_TABS.filter((item) => !IN_OTHER_VIEWS.has(item.id));
 import { VoiceSetupSettings } from './VoiceSetupSettings';
 import { holdToTalkAvailable } from '../voice/assist';
+
+const MUSIC_DOMAINS = ['media_player'];
 
 // ---------------------------------------------------------------------------
 // Types
@@ -2074,6 +2076,21 @@ export function SettingsView({
 
       <div className="settings-group">
         <div className="settings-group-title">{t('settings.integrations.musicAssistantTitle')}</div>
+        <div className="settings-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
+          <div>
+            <div className="settings-row-label">{t('settings.integrations.musicPlayersLabel')}</div>
+            <div className="settings-row-sublabel">{t('settings.integrations.musicPlayersSublabel')}</div>
+          </div>
+          <EntityMultiPicker
+            selectedIds={settings.musicPlayers}
+            domains={MUSIC_DOMAINS}
+            onToggle={(id) => onUpdateSettings({
+              musicPlayers: settings.musicPlayers.includes(id)
+                ? settings.musicPlayers.filter((item) => item !== id)
+                : [...settings.musicPlayers, id],
+            })}
+          />
+        </div>
         <div className="settings-row">
           <div>
             <div className="settings-row-label">{t('settings.integrations.defaultPlayerLabel')}</div>

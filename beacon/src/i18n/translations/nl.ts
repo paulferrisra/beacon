@@ -476,6 +476,8 @@ export const nl: Record<TranslationKey, string> = {
   'settings.integrations.shoppingEntityLabel': 'Entiteit voor boodschappenkaart',
   'settings.integrations.shoppingEntitySublabel': 'HA-takenlijst voor de boodschappenkaart in de zijbalk',
   'settings.integrations.musicAssistantTitle': 'Music Assistant',
+  'settings.integrations.musicPlayersLabel': 'Luidsprekers',
+  'settings.integrations.musicPlayersSublabel': 'Beacon kan alleen de aangevinkte bedienen',
   'settings.integrations.defaultPlayerLabel': 'Standaardspeler',
   'settings.integrations.defaultPlayerSublabel': 'Standaard gebruikte mediaspeler',
   'settings.integrations.photosTitle': "Foto's",
@@ -819,6 +821,7 @@ export const nl: Record<TranslationKey, string> = {
   // ---- music view ----
   'music.noPlayers': 'Geen mediaspelers',
   'music.noPlayersDesc': 'Verbind een mediaspeler in Home Assistant om hier muziek te bedienen.',
+  'music.controlFailed': 'Kon de luidspreker niet bedienen',
   'music.selectPlayer': 'Speler selecteren',
   'music.nowPlaying': 'Nu bezig',
   'music.volume': 'Volume',
