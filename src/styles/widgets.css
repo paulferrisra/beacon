@@ -466,7 +466,7 @@
   position: fixed;
   z-index: 75;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
   transform: translateX(-50%);
   display: flex;
   max-width: min(92vw, 440px);
@@ -482,7 +482,7 @@
 }
 
 .beacon--sidebar-bottom .timer-chip-wrap {
-  bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
 }
 
 .timer-chip {
@@ -542,7 +542,7 @@
 @media (max-width: 768px) {
   .timer-chip-wrap {
     left: 50%;
-    bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
   }
 }
 

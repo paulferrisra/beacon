@@ -140,9 +140,23 @@ a:focus:not(:focus-visible) {
 .beacon {
   height: 100vh;
   display: grid;
+  /* Fork: the view, then the now-playing bar. The second row is empty unless music plays. */
+  grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
   background: var(--bg-primary);
 }
+
+.beacon > .beacon-main { grid-row: 1; }
+
+/* Fork: without a set place the bar landed under the menu, 64px below the screen. */
+.beacon > .now-playing-bar { grid-row: 2; }
+@media (min-width: 769px) {
+  .beacon--sidebar-left:not(.beacon--compact) > .now-playing-bar { grid-column: 2; }
+  .beacon--sidebar-right:not(.beacon--compact) > .now-playing-bar { grid-column: 1; }
+}
+
+/* Fork: floating buttons sit above the bar while it shows. */
+.beacon:has(> .now-playing-bar) { --now-playing-height: 64px; }
 
 /* Sidebar LEFT (default) */
 .beacon--sidebar-left {
@@ -181,7 +195,7 @@ a:focus:not(:focus-visible) {
 .beacon {
   --fab-left: calc(16px + env(safe-area-inset-left, 0px));
   --fab-right: calc(24px + env(safe-area-inset-right, 0px));
-  --fab-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  --fab-bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
   --voice-assist-size: 52px;
   /* Cluster box used by Import / Call / Done-tray clearance. Vertical stack
      by default (mic above type); compact landscape switches to a row. */
@@ -194,7 +208,7 @@ a:focus:not(:focus-visible) {
   --voice-assist-cluster-width: var(--voice-assist-size);
   --voice-assist-cluster-height: calc(var(--voice-assist-size) * 2 + 10px);
   --fab-left: calc(16px + env(safe-area-inset-left, 0px));
-  --fab-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  --fab-bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
 }
 
 /* Phones (<=768px) hide the rail; the media block below resets these. */
@@ -210,7 +224,7 @@ a:focus:not(:focus-visible) {
 
 .beacon--sidebar-bottom,
 .beacon--compact {
-  --fab-bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px));
+  --fab-bottom: calc(var(--mobile-tab-bar-height, 72px) + 16px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
 }
 
 /* Sidebar BOTTOM */
@@ -2001,7 +2015,7 @@ a:focus:not(:focus-visible) {
     padding-bottom: var(--mobile-tab-bar-height);
     --fab-left: calc(16px + env(safe-area-inset-left, 0px));
     --fab-right: calc(16px + env(safe-area-inset-right, 0px));
-    --fab-bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+    --fab-bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
   }
 
   .beacon .beacon-main,
@@ -2236,14 +2250,8 @@ a:focus:not(:focus-visible) {
     bottom: var(--mobile-tab-bar-height);
   }
 
-  /* --- Now playing bar: fixed above tab bar on mobile --- */
-  .now-playing-bar {
-    position: fixed;
-    bottom: var(--mobile-tab-bar-height);
-    left: 0;
-    right: 0;
-    z-index: 80;
-    margin-bottom: 0;
+  /* --- Now playing bar: its grid row already sits above the tab bar --- */
+  .beacon > .now-playing-bar {
     border-radius: 0;
   }
 }
@@ -2722,12 +2730,12 @@ a:focus:not(:focus-visible) {
     --voice-assist-size: 48px;
     --voice-assist-cluster-width: calc(var(--voice-assist-size) * 2 + 8px);
     --voice-assist-cluster-height: var(--voice-assist-size);
-    --fab-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    --fab-bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
   }
 
   .beacon--sidebar-bottom,
   .beacon--compact {
-    --fab-bottom: calc(var(--mobile-tab-bar-height, 72px) + 12px + env(safe-area-inset-bottom, 0px));
+    --fab-bottom: calc(var(--mobile-tab-bar-height, 72px) + 12px + env(safe-area-inset-bottom, 0px) + var(--now-playing-height, 0px));
   }
 
   .btn--fab {
