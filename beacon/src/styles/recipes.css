@@ -112,7 +112,7 @@
 .cook-ingredient--done .cook-tick { background: var(--color-brand, var(--accent)); border-color: var(--color-brand, var(--accent)); color: var(--color-ink, #000); }
 .cook-ingredient-heading { font-weight: 700; font-size: 17px; margin: 16px 0 4px; }
 
-.cook-steps { overflow-y: auto; padding: 24px 40px 80px; }
+.cook-steps { overflow-y: auto; padding: 24px 40px 16px; }
 .cook-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 860px; }
 .cook-section { font-size: 20px; margin: 20px 0 4px; }
 .cook-step {
@@ -132,7 +132,7 @@
   .cook-bar { padding: 8px 12px; }
   .cook-body { display: block; overflow-y: auto; }
   .cook-side { border-right: 0; padding: 16px; overflow: visible; }
-  .cook-steps { padding: 8px 8px 180px; overflow: visible; }
+  .cook-steps { padding: 8px 8px 16px; overflow: visible; }
   .recipe-editor-cols { grid-template-columns: 1fr; }
 }
 
@@ -323,9 +323,10 @@
 @keyframes cook-time-ring { to { background: var(--color-brand, var(--accent)); } }
 .cook-step--done .cook-time:not(.cook-time--running) { color: var(--text-muted); }
 
-/* The selected step moves to the top; the space below lets the last one get there too. */
+/* The selected step moves to the top, as far as the last step allows: earlier steps beat empty space. */
 .cook-steps li { scroll-margin-top: 12px; }
-.cook-steps { padding-bottom: calc(100vh - 220px); }
+/* Clear of the floating countdown. */
+.cook--timing .cook-steps { padding-bottom: 80px; }
 /* Ingredients the selected step mentions. */
 .cook-ingredient { position: relative; z-index: 0; }
 .cook-ingredient::before {

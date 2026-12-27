@@ -185,7 +185,7 @@ export function CookView({ recipe, recipes = [], backLabel, onBack, onEdit, onDe
   const image = recipeImageUrl(recipe.image);
 
   return (
-    <div className="cook" style={{ '--cook-text': `${COOK_TEXT_SIZES[textSize]}px` } as CSSProperties}>
+    <div className={`cook ${timers?.timers.some((timer) => timer.status === 'running') ? 'cook--timing' : ''}`} style={{ '--cook-text': `${COOK_TEXT_SIZES[textSize]}px` } as CSSProperties}>
       <header className="cook-bar">
         <button type="button" className="cook-bar-back" onClick={onBack}>
           <ArrowLeft size={22} /> {backLabel ?? t('recipes.back')}
