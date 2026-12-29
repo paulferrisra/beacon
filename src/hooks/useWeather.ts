@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { HomeAssistantClient } from '../api/homeassistant';
 import { WeatherData } from '../types';
-import { getConfig } from '../config';
-import { haFetch, hasToken } from '../api/ha-rest';
+import { hasToken } from '../api/ha-rest';
 import { DEMO_WEATHER } from '../demo/fixtures';
 import { isDemoMode } from '../demo/mode';
+import { getWeatherEntity, preferredWeatherEntity, resolveWeatherEntity, subscribeWeatherEntity } from '../weather-extra/entity';
 
 const REFRESH_INTERVAL = 10 * 60 * 1000; // 10 minutes
 
@@ -13,19 +13,23 @@ export function useWeather(getClient: () => HomeAssistantClient | null) {
   const [weather, setWeather] = useState<WeatherData | null>(demo ? DEMO_WEATHER : null);
   const [error, setError] = useState<string | null>(null);
 
+  const picked = useSyncExternalStore(subscribeWeatherEntity, getWeatherEntity, getWeatherEntity);
+
   const fetchWeather = useCallback(async () => {
     if (demo) return;
     const client = getClient();
-    const configEntity = getConfig().weather_entity;
+    const stale = () => getWeatherEntity() !== picked;
 
     // Try WebSocket client first
     if (client?.isConnected) {
       try {
-        const data = await client.getWeather(configEntity);
+        const data = await client.getWeather(preferredWeatherEntity());
+        if (stale()) return;
         setWeather(data);
         setError(null);
         return;
       } catch (err) {
+        if (stale()) return;
         setError(err instanceof Error ? err.message : 'Failed to fetch weather');
       }
     }
@@ -33,28 +37,8 @@ export function useWeather(getClient: () => HomeAssistantClient | null) {
     // Fall back to REST API (proxy mode)
     if (hasToken()) {
       try {
-        // Try the configured entity first, then auto-discover
-        let entity = null;
-
-        if (configEntity) {
-          try {
-            entity = await haFetch(`/api/states/${configEntity}`) as {
-              entity_id: string;
-              state: string;
-              attributes: Record<string, unknown>;
-            };
-          } catch { /* entity doesn't exist, try discovery */ }
-        }
-
-        // Auto-discover first weather entity if configured one doesn't exist
-        if (!entity) {
-          const states = await haFetch('/api/states') as Array<{
-            entity_id: string;
-            state: string;
-            attributes: Record<string, unknown>;
-          }>;
-          entity = states.find(s => s.entity_id.startsWith('weather.'));
-        }
+        const entity = await resolveWeatherEntity();
+        if (stale()) return;
 
         if (entity && typeof entity.attributes.temperature === 'number') {
           const attrs = entity.attributes;
@@ -71,10 +55,11 @@ export function useWeather(getClient: () => HomeAssistantClient | null) {
           setWeather(null);
         }
       } catch (err) {
+        if (stale()) return;
         setError(err instanceof Error ? err.message : 'Failed to fetch weather');
       }
     }
-  }, [demo, getClient]);
+  }, [demo, getClient, picked]);
 
   useEffect(() => {
     fetchWeather();

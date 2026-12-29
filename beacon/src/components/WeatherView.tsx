@@ -1,10 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { format, parseISO, isSameDay } from 'date-fns';
 import { RefreshCw, ChevronDown, Droplets, Wind } from 'lucide-react';
 import { weatherIcon, conditionLabel } from '../types/weather-icons';
-import { haFetch, callHaService, hasToken } from '../api/ha-rest';
-import { getConfig } from '../config';
-import { resolveWeatherEntity } from '../weather-extra/useHourlyForecast';
+import { callHaService, hasToken } from '../api/ha-rest';
+import { getWeatherEntity, resolveWeatherEntity, subscribeWeatherEntity } from '../weather-extra/entity';
 import { TodayHours } from '../weather-extra/TodayHours';
 import { useTranslation } from '../i18n';
 
@@ -50,6 +49,7 @@ export function WeatherView() {
   const [hourlyLoading, setHourlyLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const picked = useSyncExternalStore(subscribeWeatherEntity, getWeatherEntity, getWeatherEntity);
 
   const fetchHourly = useCallback(async (entityId: string) => {
     try {
@@ -80,39 +80,13 @@ export function WeatherView() {
       setLoading(true);
       setError(null);
 
-      // Discover weather entity — try configured, then auto-discover
-      const configEntity = getConfig().weather_entity;
-      let entity: { entity_id: string; state: string; attributes: Record<string, unknown> } | null = null;
-
-      // Fork: prefer an entity that has an hourly forecast.
-      try {
-        entity = await resolveWeatherEntity();
-      } catch { /* fall through to upstream discovery */ }
-
-      // Try configured entity first
-      if (!entity && configEntity) {
-        try {
-          entity = await haFetch(`/api/states/${configEntity}`) as typeof entity;
-        } catch { /* entity doesn't exist, fall through to discovery */ }
-      }
-
-      // Auto-discover if configured entity doesn't exist
+      const entity = await resolveWeatherEntity();
       if (!entity) {
-        const states = await haFetch('/api/states') as Array<{
-          entity_id: string;
-          state: string;
-          attributes: Record<string, unknown>;
-        }>;
-        const found = states.find(s => s.entity_id.startsWith('weather.'));
-        if (!found) {
-          setError(t('weatherView.noEntityFound'));
-          setLoading(false);
-          return;
-        }
-        entity = found;
+        setError(t('weatherView.noEntityFound'));
+        return;
       }
 
-      const entityId = entity!.entity_id;
+      const entityId = entity.entity_id;
 
       const attrs = entity.attributes;
       setCurrent({
@@ -156,7 +130,7 @@ export function WeatherView() {
     fetchData();
     const interval = setInterval(fetchData, 10 * 60 * 1000);
     return () => clearInterval(interval);
-  }, [fetchData]);
+  }, [fetchData, picked]);
 
   const handleDayClick = (datetime: string) => {
     setSelectedDay(prev => prev === datetime ? null : datetime);

@@ -1,30 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { callHaService, haFetch, hasToken } from '../api/ha-rest';
-import { getConfig } from '../config';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { callHaService, hasToken } from '../api/ha-rest';
+import { getWeatherEntity, resolveWeatherEntity, subscribeWeatherEntity } from './entity';
 import { supportsHourly, type HourlyForecast } from './rain';
-
-interface HaState {
-  entity_id: string;
-  state: string;
-  attributes: Record<string, unknown>;
-}
-
-/**
- * The configured weather entity when it has an hourly forecast, otherwise
- * the first weather entity that does, otherwise the first one at all.
- */
-export async function resolveWeatherEntity(): Promise<HaState | null> {
-  const configured = getConfig().weather_entity;
-  if (configured) {
-    try {
-      const state = await haFetch(`/api/states/${configured}`) as HaState | null;
-      if (state && supportsHourly(state.attributes)) return state;
-    } catch { /* fall through */ }
-  }
-  const states = await haFetch('/api/states') as HaState[];
-  const weather = (states ?? []).filter((s) => s.entity_id.startsWith('weather.'));
-  return weather.find((s) => supportsHourly(s.attributes)) ?? weather[0] ?? null;
-}
 
 export async function fetchHourly(entityId: string): Promise<HourlyForecast[]> {
   const result = await callHaService('weather', 'get_forecasts', { entity_id: entityId, type: 'hourly' }, true) as
@@ -36,15 +13,19 @@ export async function fetchHourly(entityId: string): Promise<HourlyForecast[]> {
 /** Hourly forecast for the dashboard, refreshed every 30 minutes. */
 export function useHourlyForecast(): HourlyForecast[] {
   const [hours, setHours] = useState<HourlyForecast[]>([]);
+  const picked = useSyncExternalStore(subscribeWeatherEntity, getWeatherEntity, getWeatherEntity);
   const load = useCallback(async () => {
     if (!hasToken()) return;
+    // A slow answer for the previous pick must not replace the new one.
+    const stale = () => getWeatherEntity() !== picked;
     try {
       const entity = await resolveWeatherEntity();
-      if (entity && supportsHourly(entity.attributes)) setHours(await fetchHourly(entity.entity_id));
+      const next = entity && supportsHourly(entity.attributes) ? await fetchHourly(entity.entity_id) : [];
+      if (!stale()) setHours(next);
     } catch {
-      setHours([]);
+      if (!stale()) setHours([]);
     }
-  }, []);
+  }, [picked]);
   useEffect(() => {
     load();
     const timer = setInterval(load, 30 * 60 * 1000);

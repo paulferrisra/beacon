@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { ForecastDay } from '../types';
-import { callHaService, haFetch, hasToken } from '../api/ha-rest';
-import { getConfig } from '../config';
+import { callHaService, hasToken } from '../api/ha-rest';
+import { getWeatherEntity, resolveWeatherEntity, subscribeWeatherEntity } from '../weather-extra/entity';
 import { DEMO_FORECAST } from '../demo/fixtures';
 import { isDemoMode } from '../demo/mode';
 
@@ -15,27 +15,15 @@ export function useWeatherForecast(): ForecastDay[] {
   const demo = isDemoMode();
   const [forecast, setForecast] = useState<ForecastDay[]>(demo ? DEMO_FORECAST : []);
 
+  const picked = useSyncExternalStore(subscribeWeatherEntity, getWeatherEntity, getWeatherEntity);
+
   const fetchForecast = useCallback(async () => {
     if (demo || !hasToken()) return;
 
     try {
-      // Resolve weather entity — try configured, then auto-discover
-      const configEntity = getConfig().weather_entity;
-      let entityId = '';
-
-      if (configEntity) {
-        try {
-          await haFetch(`/api/states/${configEntity}`);
-          entityId = configEntity;
-        } catch { /* doesn't exist, fall through */ }
-      }
-
-      if (!entityId) {
-        const states = (await haFetch('/api/states')) as Array<{ entity_id: string }>;
-        const found = states.find((s) => s.entity_id.startsWith('weather.'));
-        if (!found) return;
-        entityId = found.entity_id;
-      }
+      const entity = await resolveWeatherEntity();
+      if (!entity) return;
+      const entityId = entity.entity_id;
 
       const result = (await callHaService(
         'weather',
@@ -61,11 +49,11 @@ export function useWeatherForecast(): ForecastDay[] {
         tempLow: (f.templow as number) ?? 0,
       }));
 
-      setForecast(days);
+      if (getWeatherEntity() === picked) setForecast(days);
     } catch {
       // Silently ignore — weather is supplementary
     }
-  }, [demo]);
+  }, [demo, picked]);
 
   useEffect(() => {
     fetchForecast();

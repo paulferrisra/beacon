@@ -1894,13 +1894,15 @@ export function SettingsView({
             <div className="settings-row-label">{t('settings.integrations.weatherEntityLabel')}</div>
             <div className="settings-row-sublabel">{t('settings.integrations.weatherEntitySublabel')}</div>
           </div>
-          <input
-            type="text"
-            className="settings-input"
-            value={settings.weatherEntity}
-            onChange={(e) => onUpdateSettings({ weatherEntity: e.target.value })}
-          placeholder="weather.home"
-        />
+          <div style={{ minWidth: 240, maxWidth: 360, flex: 1 }}>
+            <EntityPicker
+              id="weather-entity"
+              value={settings.weatherEntity}
+              domains={['weather']}
+              emptyLabel={t('settings.integrations.autoFirstAvailable')}
+              onChange={(weatherEntity) => onUpdateSettings({ weatherEntity })}
+            />
+          </div>
         </div>
       </div>
 

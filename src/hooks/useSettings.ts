@@ -12,6 +12,7 @@ import { normalizeCalendarLayout, type CalendarLayout } from '../types';
 import { isAddOn } from '../utils/ha-env';
 import { publishChoreResetTime } from '../api/chore-reset-time';
 import { publishChoreWeekStart } from '../api/chore-week-start';
+import { publishWeatherEntity } from '../weather-extra/entity';
 import { normalizeHomeSensorSettings, type HomeSensorPick } from '../home-sensors/settings';
 import { applyCalendarViewFilterMigration } from './useCalendarViewFilter';
 import { normalizeHiddenTabs, type HideableTab } from '../display/hidden-tabs';
@@ -567,6 +568,10 @@ export function useSettings() {
     publishChoreResetTime(settings.choresResetTime);
     publishChoreWeekStart(settings.weekStartsOn);
   }, [loaded, settings.choresResetTime, settings.weekStartsOn]);
+
+  useEffect(() => {
+    if (loaded) publishWeatherEntity(settings.weatherEntity);
+  }, [loaded, settings.weatherEntity]);
 
   /** Update one or more settings fields. Changes apply immediately. */
   const updateSettings = useCallback(
