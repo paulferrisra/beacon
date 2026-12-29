@@ -172,7 +172,7 @@ To create a long-lived access token: open your HA profile page (click your name 
 
 ### Available tools
 
-The MCP server exposes 10 tools. All tool names are prefixed with `beacon_`.
+All tool names are prefixed with `beacon_`.
 
 #### List tools
 
@@ -200,7 +200,41 @@ The MCP server exposes 10 tools. All tool names are prefixed with `beacon_`.
 { "list_name": "grocery", "item": "milk" }
 ```
 
-List names are resolved by fuzzy match. You can pass a friendly name (`"grocery"`) or an entity ID (`"todo.shopping_list"`).
+**`beacon_update_list_item`** -- Change an item's text. The amount is part of it.
+
+```json
+{ "list_name": "shopping", "item": "Milk, 6", "text": "Milk, 8" }
+```
+
+**`beacon_remove_list_item`** -- Take an item off without counting it as bought.
+
+```json
+{ "list_name": "shopping", "item": "Milk" }
+```
+
+`"shopping"` or `"grocery"` is the list Beacon shops from. Other names match Beacon's own lists first, then Home Assistant's. Pass an entity ID (`"todo.shopping_list"`) to be sure of a Home Assistant list.
+
+#### Shopping tools
+
+**`beacon_get_shopping`** -- The shopping list, notes, past shops and the coming dinners' ingredients. `days` sets how many days of dinners (default 7).
+
+**`beacon_set_shopping_note`** -- Remember how the family buys something. An empty note removes it.
+
+```json
+{ "item": "Milk", "note": "Oat, long-life. Stock up to 12 on offer." }
+```
+
+**`beacon_willys_search`** -- Search Willys, in Swedish, for products, prices and offers. Up to 10 searches at once. Willys only answers from Sweden.
+
+```json
+{ "queries": ["havredryck", "kaffe"] }
+```
+
+**`beacon_willys_fill_basket`** -- Bring the Willys basket up to these amounts, after a person has said yes. Needs the Willys login saved in Beacon's settings. It never checks out.
+
+```json
+{ "items": [{ "code": "100040001_ST", "qty": 8 }], "confirmed": true }
+```
 
 #### Calendar tools
 

@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { loadData, loadDataSync } from '../api/beacon-store';
+import { loadData, loadDataSync, saveData } from '../api/beacon-store';
 import { useSaveEdits } from './useSaveEdits';
 
 /**
@@ -23,6 +23,14 @@ export interface LocalTaskList {
 
 const STORAGE_KEY = 'beacon-local-tasks';
 const LISTS_KEY = 'beacon-local-task-lists';
+/** Fork: how often an open screen looks for changes made elsewhere. */
+const REFRESH_MS = 30_000;
+
+/** Fork: one edit at a time, across every part of the screen that shows a list. */
+let saving: Promise<unknown> = Promise.resolve();
+
+/** Fork: keeps what's there when nothing changed, so the screen isn't drawn again. */
+const unlessSame = <T,>(next: T) => (prev: T): T => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 
 // Default built-in lists
 const DEFAULT_LISTS: LocalTaskList[] = [
@@ -41,19 +49,34 @@ export function useLocalTasks() {
 
   // Fork: persist edits, never just opening.
   const listsLoaded = useSaveEdits(LISTS_KEY, lists);
-  const tasksLoaded = useSaveEdits(STORAGE_KEY, tasks);
+
+  /**
+   * Fork: shows the edit at once, and saves it onto the stored copy rather than
+   * this screen's. Another phone or Claude may have changed the list since.
+   */
+  const editTasks = useCallback((change: (tasks: LocalTask[]) => LocalTask[]) => {
+    setTasks(change);
+    saving = saving.then(async () => {
+      await saveData(STORAGE_KEY, change(await loadData<LocalTask[]>(STORAGE_KEY, [])), { awaitServer: true });
+    }).catch(() => { /* saving is best-effort */ });
+  }, []);
 
   /** Re-fetch tasks and lists from server. */
   const refresh = useCallback(async () => {
-    const [serverLists, serverTasks] = await Promise.all([
-      loadData<LocalTaskList[]>(LISTS_KEY, DEFAULT_LISTS),
-      loadData<LocalTask[]>(STORAGE_KEY, []),
-    ]);
-    listsLoaded(serverLists);
-    tasksLoaded(serverTasks);
-    setLists(serverLists);
-    setTasks(serverTasks);
-  }, [listsLoaded, tasksLoaded]);
+    // Fork: wait for edits being saved, and read again if one was made meanwhile.
+    for (let edits: unknown = null; edits !== saving;) {
+      edits = saving;
+      await saving;
+      const [serverLists, serverTasks] = await Promise.all([
+        loadData<LocalTaskList[]>(LISTS_KEY, DEFAULT_LISTS),
+        loadData<LocalTask[]>(STORAGE_KEY, []),
+      ]);
+      if (edits !== saving) continue;
+      listsLoaded(serverLists);
+      setLists(unlessSame(serverLists));
+      setTasks(unlessSame(serverTasks));
+    }
+  }, [listsLoaded]);
 
   // Fetch from server on mount
   useEffect(() => {
@@ -73,6 +96,15 @@ export function useLocalTasks() {
     };
   }, [refresh]);
 
+  // Fork: the kitchen screen is never hidden, so it looks now and then too.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      void refresh();
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
   const getTasksForList = useCallback((listId: string) => {
     return tasks.filter(t => t.listId === listId);
   }, [tasks]);
@@ -85,23 +117,22 @@ export function useLocalTasks() {
       listId,
       createdAt: new Date().toISOString(),
     };
-    setTasks(prev => [...prev, task]);
+    editTasks(prev => [...prev, task]);
     return task;
-  }, []);
+  }, [editTasks]);
 
   const toggleTask = useCallback((taskId: string) => {
-    setTasks(prev => prev.map(t =>
-      t.id === taskId
-        ? t.status === 'needs_action'
-          ? { ...t, status: 'completed', completedAt: new Date().toISOString() }
-          : { ...t, status: 'needs_action', completedAt: undefined }
-        : t
+    // What the tap meant on this screen, so a tick elsewhere isn't undone by it.
+    const done = tasks.find(t => t.id === taskId)?.status === 'needs_action';
+    const completedAt = done ? new Date().toISOString() : undefined;
+    editTasks(prev => prev.map(t =>
+      t.id === taskId ? { ...t, status: done ? 'completed' : 'needs_action', completedAt } : t
     ));
-  }, []);
+  }, [editTasks, tasks]);
 
   const removeTask = useCallback((taskId: string) => {
-    setTasks(prev => prev.filter(t => t.id !== taskId));
-  }, []);
+    editTasks(prev => prev.filter(t => t.id !== taskId));
+  }, [editTasks]);
 
   const addList = useCallback((name: string) => {
     const list: LocalTaskList = {
@@ -114,8 +145,8 @@ export function useLocalTasks() {
 
   const removeList = useCallback((listId: string) => {
     setLists(prev => prev.filter(l => l.id !== listId));
-    setTasks(prev => prev.filter(t => t.listId !== listId));
-  }, []);
+    editTasks(prev => prev.filter(t => t.listId !== listId));
+  }, [editTasks]);
 
   return {
     lists,

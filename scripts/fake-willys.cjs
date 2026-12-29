@@ -14,6 +14,9 @@ const PRODUCTS = [
   { code: '100126409_KG', name: 'Banan Eko Klass 1', manufacturer: 'Chiquita', productLine2: 'Colombia, ca 180g', price: '26,90 kr' },
   { code: '100020001_ST', name: 'Tomatsoppa', manufacturer: 'Garant', productLine2: 'GARANT, 500g', price: '21,00 kr', outOfStock: true },
   { code: '100030001_ST', name: 'Pappkasse', manufacturer: 'Willys', productLine2: 'WILLYS', price: '7,00 kr' },
+  { code: '100040001_ST', name: 'Havredryck Lång Hållbarhet', manufacturer: 'Garant', productLine2: 'GARANT, 1l', price: '17,90 kr', comparePrice: '17,90 kr', comparePriceUnit: 'l', potentialPromotions: [
+    { conditionLabel: '4 för', rewardLabel: '50,00', qualifyingCount: 4, redeemLimitLabel: 'Max 2 köp', campaignType: 'LOYALTY', comparePrice: '12,50 kr', validUntil: Date.parse('2099-01-03T22:59:59Z') },
+  ] },
 ];
 const row = (code, n) => ({ ...PRODUCTS.find((p) => p.code === code), quantity: code.endsWith('_KG') ? n * 180 : n, pickQuantity: n, pickUnit: { code: 'pieces' } });
 

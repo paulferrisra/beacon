@@ -34,14 +34,14 @@ Code Mode exposes two tools instead of the classic per-operation set, so agents 
 
 | Tool | What it does |
 |------|----------------|
-| `search` | Search the `beacon.*` catalog by `query` and/or `domain` (`chores`, `lists`, `calendar`, `meals`, `family`, `weather`, `media`, `settings`, `devices`) |
+| `search` | Search the `beacon.*` catalog by `query` and/or `domain` (`chores`, `lists`, `shopping`, `calendar`, `meals`, `family`, `weather`, `media`, `settings`, `devices`) |
 | `execute` | Run a short async JavaScript snippet with an injected `beacon` SDK (no `process` / `require` / `fs` / `fetch`; 8s timeout) |
 
 - **HTTP:** point the client at `…/mcp/code` for Code Mode only. Classic clients keep using `…/mcp`.
 - **stdio:** `MCP_MODE=code` or `--code-mode`.
 - **`MCP_MODE`:** `classic` (default), `code`, or `both` for `/mcp` and stdio. `/mcp/code` is always Code Mode.
 
-SDK namespaces: `beacon.chores.*`, `beacon.lists.*`, `beacon.calendar.*`, `beacon.meals.*`, `beacon.family.*`, `beacon.weather.*`, `beacon.media.*`, plus `beacon.settings.get` / `update` and `beacon.devices.list`.
+SDK namespaces: `beacon.chores.*`, `beacon.lists.*`, `beacon.shopping.*`, `beacon.calendar.*`, `beacon.meals.*`, `beacon.family.*`, `beacon.weather.*`, `beacon.media.*`, plus `beacon.settings.get` / `update` and `beacon.devices.list`.
 
 ## Environment Variables
 
@@ -65,12 +65,20 @@ The Claude Code plugin does not start the server and does not use the variables 
 ## Tools by area
 
 ### Lists
-- `beacon_add_list_item` — Add an item to a Home Assistant todo list
+- `beacon_add_list_item` — Add an item to a list, on Beacon or in Home Assistant
 - `beacon_get_list_items` — Get all items from a list
 - `beacon_check_item` — Mark an item completed
 - `beacon_uncheck_item` — Mark an item as needs_action
+- `beacon_update_list_item` — Change an item's text, amount included
+- `beacon_remove_list_item` — Take an item off without counting it as bought
 
-List names are matched against `todo.*` entities: an exact entity ID first, then a case-insensitive match on the friendly name or entity ID.
+`shopping` is the list Beacon shops from. Other names match Beacon's own lists first, then `todo.*` entities by entity ID or friendly name.
+
+### Shopping
+- `beacon_get_shopping` — The list, notes, past shops and coming dinners
+- `beacon_set_shopping_note` — Remember how the family buys something
+- `beacon_willys_search` — Willys products, prices and offers
+- `beacon_willys_fill_basket` — Fill the Willys basket after a yes. Never checks out
 
 ### Calendar
 - `beacon_get_calendar` — Events from every calendar for today plus `days_ahead` days

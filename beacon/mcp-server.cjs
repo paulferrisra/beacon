@@ -58,6 +58,7 @@ const {
   readSkillResource,
   resolvePluginRoot,
 } = require('./lib/plugin-catalog.cjs');
+const { SHOPPING_TOOLS, createShoppingTools } = require('./lib/shopping-mcp.cjs');
 const {
   CODE_MODE_TOOLS,
   resolveMcpMode,
@@ -289,11 +290,11 @@ function calculateBalance(memberId) {
 const TOOLS = [
   {
     name: 'beacon_add_list_item',
-    description: 'Add an item to a grocery or todo list in Home Assistant.',
+    description: 'Add an item to a shopping or to-do list, on Beacon or in Home Assistant.',
     inputSchema: {
       type: 'object',
       properties: {
-        list_name: { type: 'string', description: 'Name or entity_id of the todo list (e.g. "grocery", "todo.shopping_list")' },
+        list_name: { type: 'string', description: 'Name or id of the list. "shopping" is the one Beacon shops from; todo.* is a Home Assistant list' },
         item: { type: 'string', description: 'The item text to add' },
       },
       required: ['list_name', 'item'],
@@ -305,7 +306,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        list_name: { type: 'string', description: 'Name or entity_id of the todo list' },
+        list_name: { type: 'string', description: 'Name or id of the list. "shopping" is the one Beacon shops from' },
       },
       required: ['list_name'],
     },
@@ -316,7 +317,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        list_name: { type: 'string', description: 'Name or entity_id of the todo list' },
+        list_name: { type: 'string', description: 'Name or id of the list. "shopping" is the one Beacon shops from' },
         item: { type: 'string', description: 'The item text to mark as completed' },
       },
       required: ['list_name', 'item'],
@@ -328,7 +329,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        list_name: { type: 'string', description: 'Name or entity_id of the todo list' },
+        list_name: { type: 'string', description: 'Name or id of the list. "shopping" is the one Beacon shops from' },
         item: { type: 'string', description: 'The item text to uncheck' },
       },
       required: ['list_name', 'item'],
@@ -530,53 +531,19 @@ const TOOLS = [
       required: ['entries'],
     },
   },
+  ...SHOPPING_TOOLS,
 ];
+
+const shopping = createShoppingTools({ dataDir: DATA_DIR, haRequest, resolveHaList: resolveListEntityId });
 
 // ---------------------------------------------------------------------------
 // Tool handlers
 // ---------------------------------------------------------------------------
 
 async function handleTool(name, args) {
+  // Fork: lists (Beacon's own too), shopping and Willys.
+  if (shopping.handles(name)) return shopping.call(name, args);
   switch (name) {
-    // ---- Lists ----
-    case 'beacon_add_list_item': {
-      const entityId = await resolveListEntityId(args.list_name);
-      await haRequest('POST', '/api/services/todo/add_item', {
-        entity_id: entityId,
-        item: args.item,
-      });
-      return { success: true, message: `Added "${args.item}" to ${entityId}` };
-    }
-
-    case 'beacon_get_list_items': {
-      const entityId = await resolveListEntityId(args.list_name);
-      const resp = await haRequest('POST', '/api/services/todo/get_items?return_response', {
-        entity_id: entityId,
-      });
-      const items = resp?.service_response?.[entityId]?.items || [];
-      return { entity_id: entityId, items };
-    }
-
-    case 'beacon_check_item': {
-      const entityId = await resolveListEntityId(args.list_name);
-      await haRequest('POST', '/api/services/todo/update_item', {
-        entity_id: entityId,
-        item: args.item,
-        status: 'completed',
-      });
-      return { success: true, message: `Checked off "${args.item}" in ${entityId}` };
-    }
-
-    case 'beacon_uncheck_item': {
-      const entityId = await resolveListEntityId(args.list_name);
-      await haRequest('POST', '/api/services/todo/update_item', {
-        entity_id: entityId,
-        item: args.item,
-        status: 'needs_action',
-      });
-      return { success: true, message: `Unchecked "${args.item}" in ${entityId}` };
-    }
-
     // ---- Calendar ----
     case 'beacon_get_calendar': {
       const daysAhead = args.days_ahead ?? 0;

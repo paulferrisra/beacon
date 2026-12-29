@@ -76,6 +76,21 @@ describe('Willys', () => {
     expect(fake.state.logins).toBe(0);
   });
 
+  it('passes on the offer, but not one that has ended', async () => {
+    const milk = { code: '100040001_ST', name: 'Havredryck Lång Hållbarhet', detail: 'GARANT, 1l', price: '17,90 kr', compare: '17,90 kr/l' };
+    expect(await willys.search('havredryck')).toEqual([{
+      ...milk, offer: { deal: '4 för 50,00', needs: 4, limit: 'Max 2 köp', compare: '12,50 kr', members: true, until: '2099-01-03' },
+    }]);
+    const answer = (potentialPromotions: unknown) => createWillys({ file, fetch: async (url: string) => new Response(JSON.stringify(
+      url.includes('/search') ? { results: [{ code: MILK, name: 'Mjölk', price: '19,50 kr', potentialPromotions }] } : url.includes('csrf') ? 'token' : {},
+    )) });
+    const offer = async (promos: unknown) => (await answer(promos).search('mjölk'))[0].offer;
+    expect(await offer([{ conditionLabel: '2 för', rewardLabel: '30,00', validUntil: 1000 }])).toBeUndefined();
+    expect(await offer([{ conditionLabel: 'Spara 8,00 kr/st', rewardLabel: '16,90/st', qualifyingCount: 1 }])).toEqual({ deal: '16,90/st, Spara 8,00 kr/st' });
+    expect(await offer([null, {}])).toBeUndefined();
+    expect(await offer('odd')).toBeUndefined();
+  });
+
   it('brings the basket up to what is wanted, once', async () => {
     await willys.saveLogin(USER, PASSWORD);
     fake.state.cart.set(MILK, 1);
