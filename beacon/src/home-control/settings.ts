@@ -50,6 +50,12 @@ export interface HomeControlSettings {
   emailImport: EmailImportSettings;
   /** Fork: whose phone gets drop-off and pick-up reminders: member id → mobile_app_… */
   ridePhones: Record<string, string>;
+  /** Fork: the robot vacuum. Beacon can start, pause and dock it. */
+  vacuum: string;
+  /** Fork: its battery sensor (newer Home Assistant keeps the battery apart from the vacuum). */
+  vacuumBattery: string;
+  /** Fork: more sensors for the dashboard's "something's wrong" line. */
+  watch: string[];
 }
 
 export interface EmailImportSettings {
@@ -62,6 +68,7 @@ export interface EmailImportSettings {
 export const LIGHT_DOMAINS = ['light', 'switch'] as const;
 export const SCENE_DOMAINS = ['scene'] as const;
 export const PERSON_DOMAINS = ['person'] as const;
+export const WATCH_DOMAINS = ['sensor', 'binary_sensor'] as const;
 
 export const DEFAULT_APPLIANCES: ApplianceRun[] = [
   { name: 'Dishwasher', minutes: 120, mode: 'start' },
@@ -86,6 +93,9 @@ export const DEFAULT_HOME_CONTROL: HomeControlSettings = {
   people: [],
   emailImport: { calendar: '', senders: [] },
   ridePhones: {},
+  vacuum: '',
+  vacuumBattery: '',
+  watch: [],
 };
 
 const ENTITY_ID = /^[A-Za-z0-9_]+\.[A-Za-z0-9_-]+$/;
@@ -169,6 +179,9 @@ export function normalizeHomeControl(value: unknown): HomeControlSettings {
     people: entityList(record.people, PERSON_DOMAINS).slice(0, 8),
     emailImport: emailImportOf(record.emailImport),
     ridePhones: ridePhonesOf(record.ridePhones),
+    vacuum: entityOf(record.vacuum, ['vacuum']),
+    vacuumBattery: entityOf(record.vacuumBattery, ['sensor']),
+    watch: entityList(record.watch, WATCH_DOMAINS).slice(0, 20),
   };
 }
 
@@ -181,6 +194,8 @@ export function homeControlEntities(settings: HomeControlSettings): string[] {
     settings.heatingTarget,
     settings.priceSensor,
     settings.heatingStatus,
+    settings.vacuum,
+    settings.vacuumBattery,
     ...doorEntities(settings),
   ].filter(Boolean);
 }

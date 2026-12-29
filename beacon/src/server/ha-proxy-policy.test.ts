@@ -215,6 +215,7 @@ describe('proxySettingsFromStore', () => {
       homeTargets: [],
       homeSpotify: [],
       homeLocks: [],
+      homeVacuums: [],
     });
   });
 
@@ -237,7 +238,7 @@ describe('proxySettingsFromStore', () => {
   it('allows nothing entity-scoped when the store is empty', () => {
     const scope = proxySettingsFromStore({});
     expect(scope).toEqual({
-      musicPlayers: [], toggleEntities: [], privilegeEntities: [], homeLights: [], homeScenes: [], homeTargets: [], homeSpotify: [], homeLocks: [],
+      musicPlayers: [], toggleEntities: [], privilegeEntities: [], homeLights: [], homeScenes: [], homeTargets: [], homeSpotify: [], homeLocks: [], homeVacuums: [],
     });
     expect(decision('GET', '/api/states', null, scope).allowed).toBe(true);
     expect(decision('POST', '/api/services/todo/get_items', { entity_id: 'todo.grocery' }, scope).allowed).toBe(true);
@@ -261,6 +262,9 @@ describe('Home page entities (fork)', () => {
     expectAllowed('POST', '/api/services/light/toggle', { entity_id: 'light.kok' }, store);
     expectAllowed('POST', '/api/services/light/turn_on', { entity_id: 'light.kok', brightness_pct: 40 }, store);
     expectAllowed('POST', '/api/services/switch/turn_off', { entity_id: 'switch.lampa' }, store);
+    // The screensaver's Turn off button sends one list per domain.
+    expectAllowed('POST', '/api/services/light/turn_off', { entity_id: ['light.kok'] }, store);
+    expectDenied('POST', '/api/services/light/turn_off', { entity_id: ['light.kok', 'light.sovrum'] }, store);
   });
 
   it('activates picked scenes and sets the picked heating target only', () => {
@@ -297,6 +301,26 @@ describe('Front door (fork)', () => {
     expectDenied('POST', '/api/services/lock/unlock', { entity_id: 'lock.ytterdorr' }, store);
     expectDenied('POST', '/api/services/lock/open', { entity_id: 'lock.ytterdorr' }, store);
     expectDenied('POST', '/api/services/lock/lock', { entity_id: 'lock.garage' }, store);
+  });
+});
+
+describe('Robot vacuum (fork)', () => {
+  const store = { beaconSettings: { homeControl: { vacuum: 'vacuum.robot' } } };
+
+  it('starts, pauses and docks the picked vacuum', () => {
+    for (const service of ['start', 'pause', 'return_to_base']) {
+      expectAllowed('POST', `/api/services/vacuum/${service}`, { entity_id: 'vacuum.robot' }, store);
+    }
+  });
+
+  it('refuses every other vacuum and every other vacuum service', () => {
+    expectDenied('POST', '/api/services/vacuum/start', { entity_id: 'vacuum.other' }, store);
+    expectDenied('POST', '/api/services/vacuum/start', { entity_id: ['vacuum.robot', 'vacuum.other'] }, store);
+    expectDenied('POST', '/api/services/vacuum/start', { entity_id: 'vacuum.robot', area_id: 'kok' }, store);
+    for (const service of ['send_command', 'locate', 'stop', 'clean_area', 'set_fan_speed']) {
+      expectDenied('POST', `/api/services/vacuum/${service}`, { entity_id: 'vacuum.robot' }, store);
+    }
+    expectDenied('POST', '/api/services/vacuum/start', { entity_id: 'vacuum.robot' }, { beaconSettings: {} });
   });
 });
 

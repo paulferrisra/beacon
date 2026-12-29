@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { callHaService, getAllEntityStates, getEntityState, haFetch } from '../api/ha-rest';
 import { homeControlEntities, type HomeControlSettings } from './settings';
+import type { VacuumAction } from './vacuum';
 
 export interface HaState {
   entity_id: string;
@@ -152,6 +153,17 @@ export function useHomeControl(settings: HomeControlSettings) {
     return 'done';
   }, [refresh, settings.doorSensor, settings.lock, settings.goodnightScene]);
 
+  /** Fork: start, pause or dock the robot vacuum. */
+  const vacuumDo = useCallback(async (action: VacuumAction) => {
+    const id = settings.vacuum;
+    if (!id) return;
+    try {
+      await callHaService('vacuum', action, { entity_id: id });
+    } finally {
+      setTimeout(refresh, 1500);
+    }
+  }, [refresh, settings.vacuum]);
+
   return {
     entities,
     states,
@@ -164,5 +176,6 @@ export function useHomeControl(settings: HomeControlSettings) {
     setBrightness,
     activateScene,
     setTarget,
+    vacuumDo,
   };
 }

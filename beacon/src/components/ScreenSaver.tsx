@@ -10,6 +10,7 @@ import type { BeaconSettings } from '../hooks/useSettings';
 import { usePhotos } from '../hooks/usePhotos';
 import { useTranslation } from '../i18n';
 import type { PhotoTransition } from '../types/photos';
+import { LightsOffButton } from './home/LightsOffButton';
 
 const POSITION_INTERVAL = 30_000; // move clock every 30s
 const PHOTO_SOURCES = ['ha_media', 'local', 'google_photos'] as const;
@@ -28,6 +29,8 @@ interface ScreenSaverProps {
   photoTransition?: PhotoTransition;
   /** Fork: called when the screensaver starts, so the app can go back to the dashboard. */
   onScreensaver?: () => void;
+  /** Fork: the Home page's lights, for the Turn off button. Left out on Kid Display and for guests. */
+  lights?: string[];
   showWeather?: boolean;
   weatherText?: string;
   /**
@@ -85,6 +88,7 @@ export function ScreenSaver({
   photoInterval = 30,
   photoTransition = 'fade',
   onScreensaver,
+  lights,
   showWeather = false,
   weatherText,
   suppressed = false,
@@ -202,6 +206,9 @@ export function ScreenSaver({
     return () => clearInterval(interval);
   }, [showClock]);
 
+  // Fork: keep the clock above the Turn off button in the bottom corner.
+  const clockRange = lights?.length ? 58 : 70;
+
   // Move screensaver clock position periodically to prevent burn-in
   useEffect(() => {
     if (!showClock) return;
@@ -209,14 +216,14 @@ export function ScreenSaver({
     const move = () => {
       setPosition({
         x: 15 + Math.random() * 70, // 15%–85%
-        y: 15 + Math.random() * 70,
+        y: 15 + Math.random() * clockRange,
       });
     };
 
     move(); // initial position
     const interval = setInterval(move, POSITION_INTERVAL);
     return () => clearInterval(interval);
-  }, [showClock]);
+  }, [showClock, clockRange]);
 
   if (!enabled || phase === 'awake') return null;
 
@@ -258,6 +265,7 @@ export function ScreenSaver({
           {photoWeather && <div className="photo-frame-weather">{photoWeather}</div>}
         </div>
       )}
+      {lights && lights.length > 0 && <LightsOffButton lights={lights} />}
     </div>
   );
 }

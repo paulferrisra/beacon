@@ -8,6 +8,7 @@ import {
   LIGHT_DOMAINS,
   PERSON_DOMAINS,
   SCENE_DOMAINS,
+  WATCH_DOMAINS,
   emailList,
   type ApplianceRun,
   type HomeControlSettings,
@@ -27,7 +28,7 @@ export function HomeControlSettingsGroup({
   const { t } = useTranslation();
   const patch = (part: Partial<HomeControlSettings>) => onChange({ ...value, ...part });
 
-  const toggleIn = (key: 'lights' | 'scenes' | 'people', domains: readonly string[]) => (entityId: string) => {
+  const toggleIn = (key: 'lights' | 'scenes' | 'people' | 'watch', domains: readonly string[]) => (entityId: string) => {
     if (!domains.includes(entityId.split('.')[0])) return;
     const list = value[key];
     patch({ [key]: list.includes(entityId) ? list.filter((id) => id !== entityId) : [...list, entityId] });
@@ -175,6 +176,43 @@ export function HomeControlSettingsGroup({
           <div className="settings-row-sublabel">{t('settings.home.peopleSublabel')}</div>
         </div>
         <EntityMultiPicker selectedIds={value.people} domains={PERSON_DOMAINS} onToggle={toggleIn('people', PERSON_DOMAINS)} />
+      </div>
+
+      <div className="settings-row">
+        <div>
+          <div className="settings-row-label">{t('settings.home.vacuumLabel')}</div>
+          <div className="settings-row-sublabel">{t('settings.home.vacuumSublabel')}</div>
+        </div>
+        <div style={{ minWidth: 240, maxWidth: 360, flex: 1 }}>
+          <EntityPicker
+            id="home-vacuum"
+            value={value.vacuum}
+            domains={['vacuum']}
+            emptyLabel={t('common.none')}
+            onChange={(vacuum) => patch({ vacuum })}
+          />
+        </div>
+      </div>
+
+      <div className="settings-row">
+        <div className="settings-row-label">{t('settings.home.vacuumBatteryLabel')}</div>
+        <div style={{ minWidth: 240, maxWidth: 360, flex: 1 }}>
+          <EntityPicker
+            id="home-vacuum-battery"
+            value={value.vacuumBattery}
+            domains={['sensor']}
+            emptyLabel={t('common.none')}
+            onChange={(vacuumBattery) => patch({ vacuumBattery })}
+          />
+        </div>
+      </div>
+
+      <div className="settings-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
+        <div>
+          <div className="settings-row-label">{t('settings.home.watchLabel')}</div>
+          <div className="settings-row-sublabel">{t('settings.home.watchSublabel')}</div>
+        </div>
+        <EntityMultiPicker selectedIds={value.watch} domains={WATCH_DOMAINS} onToggle={toggleIn('watch', WATCH_DOMAINS)} />
       </div>
 
       <div className="settings-row">

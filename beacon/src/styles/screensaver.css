@@ -140,3 +140,14 @@
     margin-top: 8px;
   }
 }
+
+/* Fork: turn the lights off without waking the screen. */
+.screensaver-lights {
+  position: absolute; right: 32px; bottom: 32px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 28px;
+  border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; background: rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.85); font: inherit; font-size: 20px; cursor: pointer;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.screensaver-lights strong { font-weight: 600; color: #fff; }
+.screensaver-lights:disabled { opacity: 0.6; cursor: default; }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { DoorClosed, Lightbulb, LightbulbOff, Minus, Moon, Plus, Sparkles, Thermometer, Zap } from 'lucide-react';
+import { Bot, DoorClosed, Lightbulb, LightbulbOff, Minus, Moon, Plus, Sparkles, Thermometer, Zap } from 'lucide-react';
 import { hasToken } from '../api/ha-rest';
 import { useTranslation } from '../i18n';
 import type { HomeControlSettings } from '../home-control/settings';
@@ -13,9 +13,11 @@ import {
   type PriceSlot,
 } from '../home-control/prices';
 import { doorStatus, heatingStatus } from '../home-control/door';
+import { vacuumStatus } from '../home-control/vacuum';
 import { PeopleToday } from './home/PeopleToday';
 import { DoorPanel } from './home/DoorPanel';
 import { HeatingStatusLine } from './home/HeatingStatusLine';
+import { VacuumPanel } from './home/VacuumPanel';
 
 function friendlyName(state: HaState | undefined, fallback: string): string {
   const name = state?.attributes.friendly_name;
@@ -591,6 +593,10 @@ export function HomeView({ settings, onOpenSettings }: {
     home.now,
   );
 
+  const vacuum = vacuumStatus(
+    settings.vacuum ? home.states[settings.vacuum] : undefined,
+    settings.vacuumBattery ? home.states[settings.vacuumBattery] : undefined,
+  );
   return (
     <div className="home-view">
       <div className="home-column">
@@ -613,7 +619,7 @@ export function HomeView({ settings, onOpenSettings }: {
           </section>
         )}
       </div>
-      {(hasDoor || settings.people.length > 0 || settings.lights.length > 0 || settings.scenes.length > 0 || settings.goodnightScene) && (
+      {(hasDoor || settings.people.length > 0 || settings.lights.length > 0 || settings.scenes.length > 0 || settings.goodnightScene || vacuum) && (
         <div className="home-column">
           {/* Fork: lights first – they get used most. */}
           {(settings.lights.length > 0 || settings.scenes.length > 0 || settings.goodnightScene) && (
@@ -633,6 +639,12 @@ export function HomeView({ settings, onOpenSettings }: {
               <h2 className="home-card-title"><DoorClosed size={20} strokeWidth={1.75} /> {t('door.title')}</h2>
               {hasDoor && <DoorPanel status={door} onLock={home.lockDoor} />}
               <PeopleToday ids={settings.people} locale={locale} />
+            </section>
+          )}
+          {vacuum && (
+            <section className="home-card" aria-label={t('vacuum.title')}>
+              <h2 className="home-card-title"><Bot size={20} strokeWidth={1.75} /> {t('vacuum.title')}</h2>
+              <VacuumPanel status={vacuum} onAction={home.vacuumDo} />
             </section>
           )}
         </div>

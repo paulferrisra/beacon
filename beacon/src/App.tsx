@@ -1420,6 +1420,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         showWeather={settings.showWeatherOnPhotos}
         weatherText={weatherText}
         onScreensaver={() => setActiveView('dashboard')}
+        lights={guest.active ? undefined : settings.homeControl.lights}
         suppressed={intercomActive}
       />
 

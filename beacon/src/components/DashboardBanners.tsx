@@ -10,10 +10,12 @@ import { callBeaconAction, getBeaconAction } from '../api/ha-rest';
 import { localDayKey } from '../api/date-keys';
 import { countdownBars, type CountdownBar } from '../countdowns/model';
 import { useCountdowns } from '../countdowns/useCountdowns';
+import type { HomeControlSettings } from '../home-control/settings';
 import { useTranslation } from '../i18n';
 import { RidesBanner } from '../rides/RidesBanner';
 import type { CalendarEvent } from '../types';
 import type { FamilyMember } from '../types/family';
+import { AttentionLine } from './home/AttentionLine';
 
 interface EmailImport {
   id: string;
@@ -185,18 +187,21 @@ function EmailImports() {
   );
 }
 
-export function DashboardBanners({ members, events = [], timeFormat = '24h', rides = false }: {
+export function DashboardBanners({ members, events = [], timeFormat = '24h', rides = false, homeControl }: {
   members: FamilyMember[];
   events?: CalendarEvent[];
   timeFormat?: string;
   /** Show the drop-off and pick-up line. Off for guests. */
   rides?: boolean;
+  /** Show the "something's wrong" line. Left out for guests. */
+  homeControl?: HomeControlSettings;
 }) {
   const countdowns = useCountdowns();
   const today = localDayKey(new Date());
   const bars = countdownBars(countdowns, members, today);
   return (
     <div className="dash-banners">
+      {homeControl && <AttentionLine settings={homeControl} />}
       {bars.length > 0 && (
         <ul className="countdowns">
           {bars.map((bar) => <CountdownRow key={bar.id} bar={bar} />)}

@@ -647,6 +647,18 @@
 .home-door--compact.home-door--alert { color: #b42318; font-weight: 600; }
 .home-door-compact-text { min-width: 0; }
 
+/* --- Robot vacuum (fork) --- */
+.home-vacuum { flex-wrap: wrap; }
+.home-vacuum-actions { margin-left: auto; }
+
+/* --- Something's wrong line (fork) --- */
+.attention-line {
+  flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 16px;
+  border-radius: 14px; border: 1px solid #ebb983; background: var(--bg-surface); color: var(--text-primary); font-size: 16px; font-weight: 600;
+}
+.attention-line svg { flex: none; color: #b8460a; }
+[data-theme="dark"] .attention-line svg { color: #fb923c; }
+
 /* --- Heating status (fork) --- */
 .home-heat-status {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; padding-top: 16px;
